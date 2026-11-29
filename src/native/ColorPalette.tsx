@@ -142,7 +142,11 @@ export function ColorPalette({options,onSelect,value,disabled=false,label,onChan
     const insetLeft=parseFloat(padding.paddingLeft)||0,insetRight=parseFloat(padding.paddingRight)||0;
     const paint=(edge:HTMLSpanElement|null,distance:number)=>{
       const opacity=Math.max(0,Math.min(1,(distance-1)/20)).toFixed(3);
-      if(edge&&edge.style.opacity!==opacity)edge.style.opacity=opacity;
+      // Keep opacity on each filter, so the wrapper doesn't isolate its backdrop.
+      for(const layer of edge?.children??[]){
+        const style=(layer as HTMLElement).style;
+        if(style.opacity!==opacity)style.opacity=opacity;
+      }
     };
     const update=()=>{
       const maximum=Math.max(0,row.scrollWidth-row.clientWidth),position=Math.max(0,Math.min(maximum,row.scrollLeft));
@@ -177,8 +181,8 @@ export function ColorPalette({options,onSelect,value,disabled=false,label,onChan
         onContextMenu={event=>{event.preventDefault();edit(event.currentTarget,color);}}
       ><span style={{backgroundColor:color}}/></button>)}
     </div>
-    <span ref={leftEdge} className="native-palette-edge native-palette-edge-left" aria-hidden="true"/>
-    <span ref={rightEdge} className="native-palette-edge native-palette-edge-right" aria-hidden="true"/>
+    <span ref={leftEdge} className="native-palette-edge native-palette-edge-left" aria-hidden="true"><span/><span/><span/></span>
+    <span ref={rightEdge} className="native-palette-edge native-palette-edge-right" aria-hidden="true"><span/><span/><span/></span>
     </div>
     </div>
     {open && createPortal(<div ref={popover} id={id} className="native-color-popover" role="dialog" aria-label={`${label} picker`} style={position} onKeyDown={event => event.stopPropagation()}>

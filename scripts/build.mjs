@@ -1,0 +1,13 @@
+import { build } from 'esbuild';
+import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
+await mkdir('dist', {recursive:true});
+await build({entryPoints:['src/index.ts','src/react.tsx','src/editor.ts'],bundle:true,format:'esm',platform:'browser',target:'es2022',outdir:'dist',external:['react','react-dom','react/jsx-runtime'],splitting:true,jsx:'automatic'});
+
+async function cleanDeclarations(directory) {
+ for(const entry of await readdir(directory,{withFileTypes:true})) {
+  const path=`${directory}/${entry.name}`;
+  if(entry.isDirectory()) {if(entry.name!=='studio')await cleanDeclarations(path);}
+  else if(path.endsWith('.d.ts'))await writeFile(path,(await readFile(path,'utf8')).replace(/^import ['"][^'"]+\.css['"];?\s*$/gm,''));
+ }
+}
+await cleanDeclarations('dist');

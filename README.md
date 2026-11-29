@@ -1,0 +1,92 @@
+# Dots Kit
+
+Interactive characters for the web. A typed browser SDK, React component, and four-tab character editor with local saves and custom colors.
+
+![Editor](docs/editor.jpg)
+
+## Install
+
+```sh
+npm install github:KumarVandit/dots-kit
+npx dots-kit assets public
+```
+
+Serve the copied `public/orbit` directory on the same origin as your app. The renderer uses WebGL2 and WebAssembly.
+
+## Browser
+
+```ts
+import { createDot, Category } from '@kumarvandit/dots-kit';
+
+const dot = await createDot(document.querySelector<HTMLElement>('#character')!, {
+  preset: 'alfred',
+});
+
+await dot.color('#42B8A5');
+await dot.select(Category.Accessory, 'beret');
+await dot.color('#FF6A40', { accessory: 'beret' });
+dot.setView({ mode: 'orbit', zoom: 1.3 });
+
+// When the host is removed:
+dot.destroy();
+```
+
+Give the host a width and height, for example `400px` × `400px`. Call `destroy()` on teardown to release the renderer and its resources.
+
+## React
+
+```tsx
+import { Dot } from '@kumarvandit/dots-kit/react';
+
+export function Companion() {
+  return <Dot preset="blue_beret" style={{ width: 400, height: 400 }} />;
+}
+```
+
+`Dot` accepts `appearance`, `assetsBase`, `activity`, a controlled `view`, and `onChange` / `onViewChange` / `onReady` / `onError` callbacks. Its ref exposes the same handle as `createDot`. Server rendering creates a sized host; the renderer starts in the browser.
+
+The editor component is available from `@kumarvandit/dots-kit/editor`; import `@kumarvandit/dots-kit/editor.css` for its styles. It accepts a renderer slot and controlled preview/command callbacks.
+
+With the dev server running, try [the browser example](http://127.0.0.1:3428/examples/browser.html) or [the React example](http://127.0.0.1:3428/examples/react.html).
+
+## Character controls
+
+| Method | Use |
+| --- | --- |
+| `select(category, id)` | Change shape, body palette, eyes, glasses, or accessory |
+| `color(hex, target?)` | Apply a custom RGB color to the body or selected accessory |
+| `accessoryColor(accessory, id)` | Choose a built-in accessory color; an empty ID restores its original paint |
+| `reaction('wave' \| 'signature')` | Play a reaction; availability depends on the character |
+| `setView({ mode, zoom, yaw, pitch, panX, panY })` | Inspect the character with Play, Orbit, or Pan |
+| `setActivity(0…9)` | Switch between interactive Play and character activities |
+| `state()` / `restore(bytes)` | Copy or restore an appearance |
+| `snapshot()` | Capture a transparent neutral-pose PNG and appearance bytes |
+| `destroy()` | Release the character |
+
+Angles use radians. Zoom ranges from 0.5 to 3. Orbit supports full horizontal rotation, vertical tilt, wheel zoom, shift/right-drag panning, and touch pinch/pan. Play uses the character's elastic grab interaction.
+
+The catalog contains 108 presets, 11 shapes, 9 eye styles, 6 glasses options, and 8 accessories. `loadCatalog()` and `loadAppearance(preset?)` load metadata and appearance bytes. Compatibility is enforced by the renderer: one accessory at a time, with headphones and bow ties supported on the ear shapes.
+
+## Editor
+
+```sh
+npm install
+npm run dev
+```
+
+Open [localhost:3428](http://127.0.0.1:3428/). The editor opens with Shape, Eyes, Glasses, and Accessories. Custom colors support HSV and hex input; save them for reuse or remove them with **Edit colors**. **Save** stores the character and preview locally. The character library shows your saved characters and eight starting presets, with the rest under **More characters**. Saved characters can be deleted individually.
+
+Local saves belong to the current browser and origin. The SDK's appearance bytes can also be stored by your app using `encodeAppearance` / `decodeAppearance`.
+
+## Development
+
+```sh
+npm test
+npm run build
+```
+
+`build:sdk` creates the JavaScript modules, types, and editor stylesheet. `build:studio` builds the standalone editor. Builds, tests, and packaging run locally.
+
+## License
+
+The integration code is MIT licensed. Bundled components retain their applicable terms and notices; see [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).

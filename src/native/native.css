@@ -1,0 +1,68 @@
+.native-customizer {
+  --native-surface: #181818;
+  --native-preview: #282828;
+  --native-text: #f5f5f5;
+  --native-muted: #929292;
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  grid-template-rows: minmax(0, 1fr);
+  width: min(100%, 800px);
+  height: 512px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--native-surface);
+  color: var(--native-text);
+  font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+.native-customizer button, .native-customizer input { font: inherit; }
+.native-customizer button { -webkit-tap-highlight-color: transparent; }
+.native-customizer button:focus-visible, .native-name:focus-visible { outline: 2px solid #f5f5f5; outline-offset: 3px; }
+.native-customizer button:disabled { opacity: .45; cursor: not-allowed; }
+.native-controls { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.native-controls-header { display: flex; height: 64px; flex-shrink: 0; align-items: center; gap: 12px; padding: 0 16px; }
+.native-icon-button { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; padding: 0; border: 0; border-radius: 50%; color: var(--native-muted); background: transparent; cursor: pointer; }
+.native-icon-button:hover { color: var(--native-text); background: #ffffff0b; }
+.native-tabs { display: flex; min-width: 0; gap: 20px; overflow-x: auto; scrollbar-width: none; }
+.native-tabs::-webkit-scrollbar { display: none; }
+.native-tabs button { display: flex; min-height: 36px; flex-shrink: 0; align-items: center; padding: 0; border: 0; background: transparent; color: var(--native-muted); font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.native-tabs button[aria-selected='true'] { color: var(--native-text); font-weight: 600; }
+.native-options-scroll { min-height: 0; flex: 1; overflow-y: auto; padding: 0 24px 16px; scrollbar-width: thin; scrollbar-color: #ffffff26 transparent; }
+.native-option-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.native-option { display: flex; position: relative; aspect-ratio: 1; min-width: 0; width: 100%; align-items: center; justify-content: center; padding: 8px; border: 1px solid transparent; border-radius: 16px; background: transparent; color: var(--native-text); cursor: pointer; overflow: hidden; }
+.native-option.is-selected { border-color: var(--native-text); box-shadow: inset 0 0 0 1px var(--native-text); }
+.native-shape-mask { display: block; width: 64px; height: 64px; max-width: 100%; max-height: 100%; background: var(--native-text); mask-size: contain; mask-repeat: no-repeat; mask-position: center; -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; }
+.native-option-fallback { display: flex; height: 100%; align-items: center; justify-content: center; padding: 4px; color: var(--native-muted); font-size: 12px; line-height: 1.3; text-align: center; }
+.native-thumbnail { display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; }
+.native-thumbnail-canvas { width: 100%; height: 100%; transform: translateY(10%) scale(1.25); pointer-events: none; }
+.native-hidden { visibility: hidden; }
+.native-thumbnail-loading { position: absolute; width: 64px; height: 64px; border-radius: 50%; background: #ffffff09; animation: native-loading 1.2s ease-in-out infinite alternate; }
+.native-palette-region { flex-shrink: 0; padding: 0 20px 20px; }
+.native-palette { display: flex; align-items: center; justify-content: space-between; gap: 3px; overflow-x: auto; padding: 8px; border: 1px solid #ffffff12; border-radius: 999px; background: var(--native-surface); scrollbar-width: none; }
+.native-swatch { display: flex; width: 40px; height: 40px; flex: 0 0 40px; align-items: center; justify-content: center; padding: 2px; border: 2px solid transparent; border-radius: 50%; background: transparent; cursor: pointer; }
+.native-swatch.is-selected { border-color: var(--native-text); }
+.native-swatch > span { width: 100%; height: 100%; border-radius: 50%; }
+.native-preview-panel { position: relative; display: flex; min-width: 0; min-height: 0; flex-direction: column; gap: 16px; padding: 56px 32px 32px; border-left: 1px solid #ffffff0d; background: var(--native-preview); }
+.native-close { position: absolute; top: 16px; right: 16px; }
+.native-name { display: block; width: 100%; min-width: 0; padding: 0; border: 0; border-radius: 4px; background: transparent; color: white; font-size: 46px !important; font-weight: 650 !important; line-height: 1.1; text-align: center; outline-offset: 6px; }
+.native-renderer { position: relative; display: flex; min-height: 0; flex: 1; align-items: center; justify-content: center; margin: 0 -32px; overflow: hidden; }
+.native-renderer > iframe { width: 100%; height: 100%; border: 0; background: transparent; }
+.native-save { width: 100%; height: 38px; flex-shrink: 0; padding: 0 18px; border: 0; border-radius: 999px; color: #282828; background: #fff; font-size: 14px !important; font-weight: 500; cursor: pointer; }
+.native-error { margin: 0; padding: 0 24px 16px; color: #ff9b95; font-size: 12px; line-height: 1.4; }
+@media (hover: hover) and (pointer: fine) { .native-option:not(.is-selected):hover { background: #ffffff0a; } .native-tabs button:hover { color: var(--native-text); } .native-save:hover { background: #eee; } }
+@keyframes native-loading { to { opacity: .4; } }
+@media (max-width: 767px) and (min-width: 640px) { .native-option-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .native-tabs { gap: 14px; } .native-tabs button { font-size: 13px; } .native-controls-header { gap: 8px; padding: 0 12px; } }
+@media (max-width: 639px) {
+  .native-customizer { display: flex; height: auto; flex-direction: column; border-radius: 18px; }
+  .native-preview-panel { order: 0; gap: 12px; min-height: 320px; padding: 40px 28px 20px; border-left: 0; border-bottom: 1px solid #ffffff0d; }
+  .native-name { font-size: 34px !important; }
+  .native-renderer { min-height: 170px; margin: 0 -28px; }
+  .native-controls { order: 1; height: 480px; }
+  .native-options-scroll { padding-right: 16px; padding-left: 16px; }
+  .native-option-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .native-palette-region { padding: 0 12px 16px; }
+  .native-tabs { gap: 16px; }
+  .native-tabs button { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .native-thumbnail-loading { animation: none; } }
+.native-original-color { display:block; margin:0 0 7px auto; padding:0; border:0; background:transparent; color:#aaa; font-size:11px !important; cursor:pointer; }

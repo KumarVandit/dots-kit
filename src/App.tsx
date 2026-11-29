@@ -1,0 +1,92 @@
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {NativeCharacter,type NativeCharacterHandle,type InspectionView} from './native/NativeCharacter.js';
+import {NativeCustomizer,type NativeCommand,type NativePreview} from './native/NativeCustomizer.js';
+import {decodeAppearance,encodeAppearance,readNativeSave,writeNativeSave,clearNativeSave} from './native/state.js';
+import {MAX_CHARACTERS,readCharacterLibrary,writeCharacterLibrary,type SavedCharacter} from './native/library.js';
+import {applyCustomColor,readCustomColor,clearCustomColor,isNamedAppearance,readHistoricalBodyColor} from './native/custom-colors.js';
+import './native/studio.css';
+
+type Preset={id:string;title:string;appearance:string};
+type View='editor'|'characters'|'canvas';
+const FRONT:InspectionView={mode:'play',zoom:1,yaw:0,pitch:0,panX:0,panY:0};
+
+function PresetTile({preset,thumbnail,onVisible,onSelect}:{preset:Preset;thumbnail?:string|null;onVisible(id:string,visible:boolean):void;onSelect():void}) {
+ const element=useRef<HTMLButtonElement>(null);
+ useEffect(()=>{if(!element.current)return;const observer=new IntersectionObserver(([entry])=>onVisible(preset.id,entry.isIntersecting),{rootMargin:'120px'});observer.observe(element.current);return()=>{observer.disconnect();onVisible(preset.id,false);};},[preset.id]);
+ return <button ref={element} className="native-preset-card" onClick={onSelect} aria-label={`Customize ${preset.title}`}><span className="native-preset-portrait">{thumbnail?<img src={thumbnail} alt=""/>:<span className="native-preset-loading"/>}</span><span>{preset.title}</span></button>;
+}
+
+export default function App(){
+ const [view,setView]=useState<View>('editor'),[name,setName]=useState('dot'),[initialState,setInitialState]=useState<Uint8Array|null>(null);
+ const [preview,setPreview]=useState<NativePreview|null>(null),[presets,setPresets]=useState<Preset[]>([]),[busy,setBusy]=useState(true),[error,setError]=useState('');
+ const [library,setLibrary]=useState<SavedCharacter[]>([]),[all,setAll]=useState(false),[savedMessage,setSavedMessage]=useState('');
+ const [inspection,setInspection]=useState<InspectionView>(FRONT),[bounds,setBounds]=useState({left:-2000,top:0,width:512,height:512});
+ const native=useRef<NativeCharacterHandle>(null),slot=useRef<HTMLDivElement>(null),defaults=useRef<Uint8Array|null>(null),currentId=useRef<string|null>(null);
+ const visiblePresets=useRef(new Map<string,boolean>()),colorTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined),savedTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+ const latestPreview=useRef(preview);latestPreview.current=preview;
+ useEffect(()=>{const controller=new AbortController();void Promise.all([fetch('/orbit/catalog.json',{signal:controller.signal}).then(r=>r.json()),fetch('/orbit/default-appearance.json',{signal:controller.signal}).then(r=>r.json())]).then(([catalog,base])=>{
+   setPresets(catalog.presets);defaults.current=decodeAppearance(base.state);
+   const candidate=readNativeSave(),items=readCharacterLibrary(),match=items.find(item=>item.appearance===candidate?.appearance&&item.name===candidate?.name),saved=match?candidate:null;
+   if(candidate&&!match)clearNativeSave();setLibrary(items);setName(saved?.name??'dot');setInitialState(saved?decodeAppearance(saved.appearance):defaults.current.slice());currentId.current=match?.id??null;
+ }).catch(error=>{if(!controller.signal.aborted){setError(error.message);setBusy(false);}});return()=>{controller.abort();clearTimeout(colorTimer.current);clearTimeout(savedTimer.current);};},[]);
+ useLayoutEffect(()=>{if(view==='characters'){setBounds({left:-2000,top:0,width:512,height:512});return;}const element=slot.current;if(!element)return;const measure=()=>{const r=element.getBoundingClientRect();setBounds({left:r.left,top:r.top,width:Math.max(1,r.width),height:Math.max(1,r.height)});};measure();const observer=new ResizeObserver(measure);observer.observe(element);window.addEventListener('resize',measure);window.addEventListener('scroll',measure,true);return()=>{observer.disconnect();window.removeEventListener('resize',measure);window.removeEventListener('scroll',measure,true);};},[view,initialState]);
+ useEffect(()=>{if(view!=='characters'||!preview?.presets.length)return;for(const[id,visible]of visiblePresets.current)if(visible)void native.current?.command({action:'preset-thumbnail',value:id,visible:true}).catch(()=>{});},[view,preview?.presets.length]);
+ async function execute(request:NativeCommand&{state?:Uint8Array;visible?:boolean}){if(!native.current)return;setError('');try{const reply=await native.current.command(request);if(reply.rejected)setError('That combination is unavailable.');return reply;}catch(error){setBusy(false);setError(error instanceof Error?error.message:'Could not update the character.');}}
+ const colorRevision=useRef(0),pendingTint=useRef<{hex:string;target:'body'|{accessory:string}}|null>(null);
+ async function command(request:NativeCommand){
+   clearTimeout(colorTimer.current);pendingTint.current=null;colorRevision.current++;setBusy(true);setSavedMessage('');
+   try {
+     const state=latestPreview.current?.state;
+     const target=request.action==='select'&&request.category===1?'body':request.action==='color'&&request.accessory?{accessory:request.accessory}:null;
+     if(state&&target&&readCustomColor(state,target))await execute({action:'restore',state:clearCustomColor(state,target)});
+     await execute(request);
+   }catch(error){setBusy(false);setError(error instanceof Error?error.message:'Could not apply color.');}
+ }
+ async function applyTint(tint:{hex:string;target:'body'|{accessory:string}},version:number){
+   try {
+     let state=latestPreview.current?.state;if(!state)return;
+     if(isNamedAppearance(state)){
+       const body=latestPreview.current?.catalog[1]?.find(item=>item.selected);
+       const originalBody=body?.color??readHistoricalBodyColor(state);
+       if(tint.target!=='body'&&!originalBody)throw new Error('Choose a body color before recoloring this character.');
+       const reply=await execute({action:'select',category:1,value:body?.id==='pink'?'blue':'pink'});
+       if(!reply?.preview||reply.rejected)throw new Error('Could not customize this character.');
+       state=reply.preview.state;
+       if(tint.target!=='body'&&originalBody)state=applyCustomColor(state,originalBody,'body');
+     }
+     if(version!==colorRevision.current)return;
+     await execute({action:'restore',state:applyCustomColor(state,tint.hex,tint.target)});
+   }catch(error){setError(error instanceof Error?error.message:'Could not apply color.');}
+ }
+ function customColor(hex:string,target:'body'|{accessory:string}){
+   clearTimeout(colorTimer.current);setSavedMessage('');pendingTint.current={hex,target};const version=++colorRevision.current;
+   colorTimer.current=setTimeout(()=>{const tint=pendingTint.current;pendingTint.current=null;if(tint)void applyTint(tint,version);},120);
+ }
+ function visible(id:string,value:boolean){if(visiblePresets.current.get(id)===value)return;visiblePresets.current.set(id,value);void native.current?.command({action:'preset-thumbnail',value:id,visible:value}).catch(()=>{});}
+ function load(preset:Preset){clearTimeout(colorTimer.current);currentId.current=null;setName(preset.title);setView('editor');setBusy(true);void execute({action:'restore',state:decodeAppearance(preset.appearance)});}
+ function newDot(){if(!defaults.current)return;currentId.current=null;setName('dot');setView('editor');setBusy(true);void execute({action:'restore',state:defaults.current.slice()});}
+ function openSaved(item:SavedCharacter){load({id:item.id,title:item.name,appearance:item.appearance});currentId.current=item.id;}
+ function deleteSaved(id:string){try{const next=library.filter(item=>item.id!==id);writeCharacterLibrary(next);setLibrary(next);if(currentId.current===id){currentId.current=null;clearNativeSave();}}catch{setError('Could not update local storage.');}}
+ async function save(){clearTimeout(colorTimer.current);if(!preview)return;try{
+   const tint=pendingTint.current;pendingTint.current=null;if(tint)await applyTint(tint,colorRevision.current);
+   const result=await execute({action:'snapshot'});if(!result?.state||!result.png)throw new Error('The character is still preparing. Try saving again.');
+   const appearance=encodeAppearance(result.state),safeName=name.trim()||'dot';
+   const existing=currentId.current??library.find(item=>item.appearance===appearance&&item.name===safeName)?.id;
+   if(!existing&&library.length>=MAX_CHARACTERS)throw new Error('Your library is full. Delete a saved character first.');
+   const bitmap=await createImageBitmap(new Blob([new Uint8Array(result.png)],{type:'image/png'}));const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const context=canvas.getContext('2d');if(!context){bitmap.close();throw new Error('Could not save preview.');}context.drawImage(bitmap,0,0,128,128);bitmap.close();
+   const item:SavedCharacter={id:existing??crypto.randomUUID(),name:safeName,appearance,thumbnail:canvas.toDataURL('image/webp',.82)};
+   const next=existing?library.map(value=>value.id===existing?item:value):[...library,item];writeCharacterLibrary(next);writeNativeSave({version:1,name:safeName,appearance});setLibrary(next);currentId.current=item.id;setName(safeName);setSavedMessage('Saved');clearTimeout(savedTimer.current);savedTimer.current=setTimeout(()=>setSavedMessage(''),1600);
+ }catch(error){setError(error instanceof Error?error.message:'Could not save locally.');}}
+ const renderer=<div ref={slot} className="native-slot-anchor"/>;
+ const shown=all?presets:presets.slice(0,8);
+ return <main className={`native-studio native-view-${view}`}>
+  {view==='editor'&&<NativeCustomizer preview={preview} name={name} onNameChange={setName} onCommand={request=>void command(request)} onSave={()=>void save()} onClose={()=>setView('canvas')} onBrowsePresets={()=>setView('characters')} renderer={renderer} busy={busy} error={error} onCustomColor={customColor} savedMessage={savedMessage}/>}
+  {view==='characters'&&<section className="native-library" aria-label="Characters"><header><button className="native-text-button" onClick={()=>setView('editor')}>Back</button><h1>Characters</h1><button className="native-text-button" onClick={newDot} disabled={!preview}>New dot</button></header>
+   <div className="native-library-content">{library.length>0&&<><h2>Saved</h2><div className="native-library-grid native-saved-grid">{library.map(item=><div className="native-saved-card" key={item.id}><button className="native-preset-card" onClick={()=>openSaved(item)} aria-label={`Edit ${item.name}`}><span className="native-preset-portrait">{item.thumbnail&&<img src={item.thumbnail} alt=""/>}</span><span>{item.name}</span></button><button className="native-delete-character" aria-label={`Delete ${item.name}`} title={`Delete ${item.name}`} onClick={()=>deleteSaved(item.id)}>×</button></div>)}</div></>}
+   <div className="native-library-grid">{shown.map(preset=><PresetTile key={preset.id} preset={preset} thumbnail={preview?.presets.find(item=>item.id===preset.id)?.thumbnail} onVisible={visible} onSelect={()=>load(preset)}/>)}</div><button className="native-text-button native-more-characters" onClick={()=>setAll(value=>!value)}>{all?'Fewer characters':'More characters'}</button></div>{error&&<p className="native-stage-error" role="alert">{error}</p>}
+  </section>}
+  {view==='canvas'&&<section className="native-canvas" aria-label="Character canvas"><header><button className="native-text-button" onClick={()=>setView('editor')}>Edit</button><h1>{name}</h1><button className="native-text-button" onClick={()=>{setInspection(FRONT);}}>Reset view</button></header><div className="native-playground">{renderer}</div><div className="native-canvas-toolbar" role="toolbar" aria-label="Canvas controls"><button aria-pressed={inspection.mode==='play'} onClick={()=>setInspection({...FRONT,zoom:inspection.zoom})}>Play</button><button aria-pressed={inspection.mode==='orbit'} onClick={()=>setInspection({...inspection,mode:'orbit'})}>Orbit</button><button aria-label="Zoom out" disabled={inspection.zoom<=.5} onClick={()=>setInspection({...inspection,zoom:Math.max(.5,inspection.zoom/1.2)})}>−</button><output aria-label="Zoom level">{Math.round(inspection.zoom*100)}%</output><button aria-label="Zoom in" disabled={inspection.zoom>=3} onClick={()=>setInspection({...inspection,zoom:Math.min(3,inspection.zoom*1.2)})}>+</button></div>{error&&<p className="native-stage-error" role="alert">{error}</p>}</section>}
+  {initialState&&<div className="native-engine-layer" style={bounds} aria-hidden={view==='characters'}><NativeCharacter ref={native} initialState={initialState} inspection={view==='canvas'?inspection:undefined} onInspectionChange={setInspection} onPreview={setPreview} onBusy={setBusy} onError={setError}/>{busy&&!preview&&<span className="native-engine-loading" role="status">Loading</span>}</div>}
+  {!initialState&&error&&<p className="native-startup-error" role="alert">{error}</p>}
+ </main>;
+}

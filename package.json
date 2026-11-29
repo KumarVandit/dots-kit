@@ -1,0 +1,79 @@
+{
+  "name": "@kumarvandit/dots-kit",
+  "version": "0.1.0",
+  "description": "Interactive character SDK and editor for the web.",
+  "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KumarVandit/dots-kit.git"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./editor": {
+      "types": "./dist/editor.d.ts",
+      "import": "./dist/editor.js"
+    },
+    "./editor.css": "./dist/editor.css"
+  },
+  "bin": {
+    "dots-kit": "./bin/dots-kit.mjs"
+  },
+  "files": [
+    "dist/*.js",
+    "dist/*.css",
+    "dist/**/*.d.ts",
+    "public/orbit",
+    "bin",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.txt"
+  ],
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 3428 --strictPort",
+    "build": "npm run build:sdk && npm run build:studio",
+    "build:sdk": "node scripts/clean.mjs && tsc -p tsconfig.build.json && node scripts/build.mjs",
+    "build:studio": "tsc --noEmit && vite build --outDir dist/studio",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts tests/*.test.mjs src/native/*.test.mjs",
+    "prepack": "npm run build:sdk",
+    "prepare": "npm run build:sdk"
+  },
+  "peerDependencies": {
+    "react": ">=18.3.0",
+    "react-dom": ">=18.3.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.2.8",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "4.3.4",
+    "esbuild": "^0.25.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tsx": "^4.23.13",
+    "typescript": "^5.9.3",
+    "vite": "6.4.6"
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.stainless/cache/
+.env*
+!.env.example
+.DS_Store
+.analysis/
+*.tgz

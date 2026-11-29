@@ -1,0 +1,104 @@
+import { inspectFrame, normalizeInspection } from './inspection-math.mjs';
+
+// An adapter for Orbit 0.12.0, scoped to this owned iframe and registered live
+// canvases. The native WASM and shader bytes remain unchanged. A reflected UBO
+// layout gate prevents applying these offsets to a different engine version.
+const views = new WeakMap();
+const cameras = new WeakSet();
+const proto = WebGL2RenderingContext.prototype;
+const bindBlock = proto.uniformBlockBinding;
+proto.uniformBlockBinding = function(program, index, binding) {
+  if (this.getActiveUniformBlockName(program, index) === 'FrameBlock' &&
+      this.getActiveUniformBlockParameter(program, index, this.UNIFORM_BLOCK_DATA_SIZE) === 464) {
+    const indices = this.getActiveUniformBlockParameter(program,index,this.UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES);
+    const offsets = this.getActiveUniforms(program, indices, this.UNIFORM_OFFSET);
+    const fields = new Map(Array.from(indices, (id, i) => [this.getActiveUniform(program,id).name.split('.').pop(),offsets[i]]));
+    if (fields.get('viewProjection') === 0 && fields.get('inverseViewProjection') === 64 && fields.get('cameraPosition') === 192) cameras.add(this);
+  }
+  return bindBlock.call(this, program, index, binding);
+};
+for (const method of ['bufferData', 'bufferSubData']) {
+  const upload = proto[method];
+  proto[method] = function(...args) {
+    const state = views.get(this.canvas);
+    const position = method === 'bufferData' ? 1 : 2;
+    const data = args[position];
+    if (state && cameras.has(this) && args[0] === this.UNIFORM_BUFFER && ArrayBuffer.isView(data)) {
+      const start = (args[3] ?? 0) * data.BYTES_PER_ELEMENT;
+      const bytes = (args[4] ?? data.length - (args[3] ?? 0)) * data.BYTES_PER_ELEMENT;
+      if (bytes === 464 && (method === 'bufferData' || args[1] === 0)) {
+        const source = new Float32Array(data.buffer, data.byteOffset + start, 116);
+        const adjusted = inspectFrame(source, state);
+        if (method === 'bufferData') return upload.call(this, args[0], adjusted, args[2]);
+        return upload.call(this, args[0], args[1], adjusted);
+      }
+    }
+    return upload.apply(this, args);
+  };
+}
+
+export function createInspection(canvas, { changed, invalidate, cancelNative }) {
+  let state = normalizeInspection();
+  let viewportScale = 1;
+  const cameraState = () => ({...state, zoom:state.zoom*viewportScale});
+  views.set(canvas, cameraState());
+  const events = new AbortController();
+  const pointers = new Map();
+  let pinch;
+  const notify = () => { views.set(canvas,cameraState()); invalidate(); changed(state); };
+  const update = (patch, fit = 1) => {
+    if (patch?.mode !== state.mode) {
+      cancelNative();
+      for (const id of pointers.keys()) if(canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+      pointers.clear();pinch=undefined;
+    }
+    viewportScale=Number.isFinite(fit)?Math.max(.05,Math.min(1,fit)):1;
+    state=normalizeInspection(patch);
+    canvas.style.cursor=state.mode==='play'?'default':'grab';
+    views.set(canvas,cameraState());invalidate();
+  };
+  const stop = event => { event.preventDefault(); event.stopImmediatePropagation(); };
+  const options = { signal: events.signal, capture:true };
+  canvas.addEventListener('pointerdown', event => {
+    if (state.mode === 'play' || ![0,1,2].includes(event.button)) return;
+    stop(event); cancelNative(); canvas.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, {x:event.clientX,y:event.clientY,pan:event.shiftKey||event.button!==0});
+    canvas.style.cursor='grabbing'; pinch=undefined;
+  }, options);
+  canvas.addEventListener('pointermove', event => {
+    if (state.mode === 'play') return;
+    stop(event);
+    const previous=pointers.get(event.pointerId); if(!previous) return;
+    const dx=event.clientX-previous.x,dy=event.clientY-previous.y;
+    pointers.set(event.pointerId,{...previous,x:event.clientX,y:event.clientY});
+    if(pointers.size===2) {
+      const [a,b]=[...pointers.values()],distance=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
+      if(pinch) state=normalizeInspection({...state,zoom:state.zoom*distance/Math.max(1,pinch.distance),panX:state.panX+(cx-pinch.cx)/canvas.clientWidth,panY:state.panY+(cy-pinch.cy)/canvas.clientHeight});
+      pinch={distance,cx,cy};
+    } else if(pointers.size===1) {
+      pinch=undefined;
+      state=normalizeInspection(previous.pan||state.mode==='pan'
+        ? {...state,panX:state.panX+dx/canvas.clientWidth,panY:state.panY+dy/canvas.clientHeight}
+        : {...state,yaw:state.yaw-dx/canvas.clientWidth*Math.PI*2,pitch:state.pitch-dy/canvas.clientHeight*Math.PI});
+    }
+    notify();
+  }, options);
+  const end = event => {
+    if(!pointers.has(event.pointerId)) return;
+    stop(event);pointers.delete(event.pointerId);pinch=undefined;
+    if(canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    canvas.style.cursor=pointers.size?'grabbing':'grab';
+  };
+  for(const kind of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(kind,end,options);
+  canvas.addEventListener('wheel',event=>{
+    // Wheel zoom is deliberate only in canvas inspection modes; the editor and
+    // native Play input retain their original scrolling/physics behavior.
+    if(state.mode==='play') return;
+    stop(event);state=normalizeInspection({...state,zoom:state.zoom*Math.exp(-Math.max(-100,Math.min(100,event.deltaY))*.002)});notify();
+  },{...options,passive:false});
+  canvas.addEventListener('contextmenu',event=>{if(state.mode!=='play')stop(event);},options);
+  return { update,
+    pointer(x,y) { return {x:(x-.5-state.panX)/(state.zoom*viewportScale)+.5,y:(y-.5-state.panY)/(state.zoom*viewportScale)+.5}; },
+    neutral(capture) { views.delete(canvas);try { return capture(); } finally {views.set(canvas,cameraState());} },
+    dispose(){events.abort();pointers.clear();views.delete(canvas);} };
+}

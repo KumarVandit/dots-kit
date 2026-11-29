@@ -1,0 +1,121 @@
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import type { NativeCommand, NativePreview } from './NativeCustomizer.js';
+
+export interface NativeReply { preview?: NativePreview; state?: Uint8Array; png?: Uint8Array; error?: boolean; rejected?: boolean; reaction?: number; }
+export interface NativeCharacterHandle {
+  command(command: NativeCommand & { state?: Uint8Array; seed?: bigint; visible?: boolean; thumbnails?: boolean }): Promise<NativeReply>;
+}
+export interface InspectionView {
+  mode: 'play' | 'orbit' | 'pan';
+  zoom: number; yaw: number; pitch: number; panX: number; panY: number;
+}
+interface Props {
+  inspection?: InspectionView;
+  onInspectionChange?: (view: InspectionView) => void;
+  initialState: Uint8Array;
+  activity?: number;
+  onPreview(preview: NativePreview): void;
+  onBusy(busy: boolean): void;
+  onError(message: string): void;
+}
+
+/** The frame owns rendering, skinning, gestures and cleanup. */
+export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function NativeCharacter(props, ref) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [geometry, setGeometry] = useState({ side: 0, fit: 1 });
+  const geometryRef = useRef(geometry); geometryRef.current = geometry;
+  const owner = useRef(`dot-${crypto.randomUUID()}`);
+  const latest = useRef(props); latest.current = props;
+  const appearance = useRef(props.initialState);
+  const nextId = useRef(0);
+  const pending = useRef(new Map<number, { resolve(reply: NativeReply): void; reject(error: Error): void; timeout: ReturnType<typeof setTimeout> }>());
+  const loaded = useRef(false);
+  const post = (message: Record<string, unknown>) => frame.current?.contentWindow?.postMessage({ ...message, ownerId: owner.current }, location.origin);
+  const start = () => { post({
+    type: 'orbit-character', presentation: latest.current.activity ? 'avatar' : 'editor',
+    active: !document.hidden, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    state: appearance.current, requestReady: true, framing: 'activity',
+    ...(latest.current.activity ? { activity: { kind: latest.current.activity, turnId: 'dots-kit' } } : {}),
+  }); post({ type: 'orbit-character-inspection', view: latest.current.inspection ?? {}, viewportScale: geometryRef.current.fit }); };
+  const command = (request: NativeCommand & { state?: Uint8Array; seed?: bigint; visible?: boolean; thumbnails?: boolean }) => new Promise<NativeReply>((resolve, reject) => {
+    const id = ++nextId.current;
+    const timeout = setTimeout(() => { pending.current.delete(id); reject(new Error('The character is still preparing. Try again in a moment.')); }, 20000);
+    pending.current.set(id, { resolve, reject, timeout });
+    post({ type: 'orbit-character-editor', id, ...request });
+  });
+  useImperativeHandle(ref, () => ({ command }), []);
+
+  useEffect(() => {
+    const parent = frame.current?.parentElement;
+    if (!parent) return;
+    const resize = () => {
+      const rect = parent.getBoundingClientRect();
+      const min = Math.max(1,Math.min(rect.width,rect.height)), max = Math.max(min,rect.width,rect.height);
+      setGeometry(props.inspection ? {side:max,fit:min/max} : {side:min,fit:1});
+    };
+    resize();
+    const observer = new ResizeObserver(resize); observer.observe(parent);
+    return () => observer.disconnect();
+  }, [Boolean(props.inspection)]);
+
+  useEffect(() => {
+    const receive = (event: MessageEvent) => {
+      if (event.origin !== location.origin || event.source !== frame.current?.contentWindow || !event.data || typeof event.data !== 'object') return;
+      const message = event.data;
+      if (message.type === 'orbit-character' && message.status === 'loaded') { loaded.current = true; start(); return; }
+      if (message.ownerId !== owner.current) return;
+      if (message.type === 'orbit-character-inspection' && message.view) latest.current.onInspectionChange?.(message.view);
+      if (message.type === 'orbit-character') {
+        if (message.status === 'failed') { latest.current.onBusy(false); latest.current.onError(`The native character could not start (${message.reason ?? 'renderer'}). Reload to retry.`); }
+        if (message.status === 'ready') {
+          latest.current.onBusy(false);
+          void command({ action: 'catalog', thumbnails: false }).catch(error => latest.current.onError(error.message));
+        }
+      }
+      if (message.type === 'orbit-character-editor') {
+        if (message.preview) {
+          const preview = message.preview as NativePreview;
+          appearance.current = preview.state;
+          latest.current.onPreview(preview);
+          latest.current.onBusy(Boolean((preview as NativePreview & { preparation?: { pending?: boolean } }).preparation?.pending));
+        }
+        const request = pending.current.get(message.id);
+        if (request) {
+          clearTimeout(request.timeout); pending.current.delete(message.id);
+          if (message.error) request.reject(new Error('The native character is still preparing. Please try again.'));
+          else request.resolve(message);
+        }
+      }
+    };
+    const visibility = () => {
+      if (!loaded.current) return;
+      post({ type: 'orbit-character', presentation: latest.current.activity ? 'avatar' : 'editor', active: !document.hidden, reducedMotion: media.matches, state: appearance.current });
+    };
+    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    window.addEventListener('message', receive);
+    document.addEventListener('visibilitychange', visibility);
+    media.addEventListener('change', visibility);
+    return () => {
+      post({ type: 'orbit-character-dispose' });
+      window.removeEventListener('message', receive);
+      document.removeEventListener('visibilitychange', visibility);
+      media.removeEventListener('change', visibility);
+      for (const request of pending.current.values()) { clearTimeout(request.timeout); request.reject(new Error('Character closed.')); }
+      pending.current.clear();
+    };
+  }, []);
+
+  useEffect(() => { if (loaded.current) { latest.current.onBusy(true); start(); } }, [props.activity]);
+  useEffect(() => { if (loaded.current) post({ type: 'orbit-character-inspection', view: props.inspection ?? {}, viewportScale: geometry.fit }); }, [props.inspection, geometry]);
+
+  return <iframe ref={frame} className="native-character-frame" style={{ position: 'absolute', width: geometry.side || undefined, height: geometry.side || undefined, left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }} src="/orbit/4d3311b40f55a3e2/frame.html" title={props.inspection?.mode === 'orbit' ? "Character canvas. Drag to rotate 360 degrees; scroll to zoom." : props.inspection?.mode === 'pan' ? "Character canvas. Drag to pan; scroll to zoom." : "Interactive native character. Drag to play."} onLoad={() => {
+    // Chromium otherwise paints an opaque default background when an iframe's
+    // color scheme disagrees with its embedding page.
+    if (frame.current?.contentDocument) {
+      const scheme = getComputedStyle(frame.current).colorScheme;
+      frame.current.contentDocument.documentElement.style.colorScheme = scheme;
+      frame.current.contentDocument.body.style.colorScheme = scheme;
+    }
+    loaded.current = true; start();
+  }} />;
+});

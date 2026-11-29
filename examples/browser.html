@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dots Kit · Browser</title><link rel="stylesheet" href="./example.css"></head><body><main><div id="character" class="character"></div><nav aria-label="SDK example controls"><button id="color">Custom color</button><button id="orbit">Orbit</button><button id="thinking">Thinking</button><button id="play">Play</button><button id="destroy">Remove</button></nav><p id="status" role="status">Loading</p></main><script type="module">
+import {createDot} from '../src/index.ts';
+const status=document.querySelector('#status');
+try {
+ const dot=await createDot(document.querySelector('#character'),{preset:'alfred',onError:message=>{status.textContent=message;}});
+ status.textContent='Ready';
+ async function run(task){status.textContent='Updating';try{await task();status.textContent='Ready';}catch(error){status.textContent=error.message;}}
+ document.querySelector('#color').onclick=()=>run(()=>dot.color('#6750FF'));
+ document.querySelector('#orbit').onclick=()=>{dot.setView({mode:'orbit',zoom:1.2});status.textContent='Orbit';};
+ document.querySelector('#thinking').onclick=()=>run(()=>dot.setActivity(5));
+ document.querySelector('#play').onclick=()=>run(async()=>{await dot.setActivity(0);dot.setView({mode:'play'});});
+ document.querySelector('#destroy').onclick=()=>{dot.destroy();status.textContent='Removed';};
+} catch(error){status.textContent=error.message;}
+</script></body></html>

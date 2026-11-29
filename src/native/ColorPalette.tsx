@@ -13,6 +13,18 @@ export interface ColorPaletteProps {
 const COLORS_CHANGED = 'dots-kit:colors-change';
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
+function EditColorGlyph({color}:{color:string}) {
+  const hex=normalizeHex(color)??DEFAULT_CUSTOM_COLOR;
+  const [r,g,b]=[1,3,5].map(index=>{
+    const channel=parseInt(hex.slice(index,index+2),16)/255;
+    return channel<=.04045?channel/12.92:((channel+.055)/1.055)**2.4;
+  });
+  const ink=.2126*r+.7152*g+.0722*b>.2?'#181818':'#f5f5f5';
+  return <svg className="native-swatch-edit" viewBox="0 0 24 24" fill="none" style={{color:ink}} aria-hidden="true">
+    <path d="M4 20h4L20 8a2.828 2.828 0 0 0-4-4L4 16v4Zm10-14 4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>;
+}
+
 /** One scrollable swatch row for built-in and saved colors. */
 export function ColorPalette({options,onSelect,value,disabled=false,label,onChange}:ColorPaletteProps) {
   const normalized = normalizeHex(value) ?? DEFAULT_CUSTOM_COLOR;
@@ -171,17 +183,19 @@ export function ColorPalette({options,onSelect,value,disabled=false,label,onChan
     }}>
       {options.map(option=>{
         const selected=option.selected||(!anySelected&&normalizeHex(option.color)===normalized);
-        return <button key={option.id} type="button" className={`native-swatch${selected?' is-selected':''}`} aria-label={option.title} aria-pressed={selected}
-          title={selected&&onChange?`${option.title} · click again to choose a new color`:option.title} disabled={disabled}
+        return <button key={option.id} type="button" className={`native-swatch${selected?' is-selected':''}`} aria-label={selected&&onChange?`${option.title}: edit color`:option.title} aria-pressed={selected}
+          title={selected&&onChange?`Edit ${option.title} color`:option.title} disabled={disabled}
+          aria-haspopup={selected&&onChange?'dialog':undefined} aria-expanded={selected&&onChange?open:undefined} aria-controls={selected&&onChange&&open?id:undefined}
           onClick={event=>{if(selected&&onChange)edit(event.currentTarget,normalized);else onSelect(option.id);}}
           onContextMenu={event=>{if(onChange){event.preventDefault();edit(event.currentTarget,normalizeHex(option.color)??normalized);}}}
-        ><span className="native-swatch-clip"><span className="native-swatch-fill" style={{backgroundColor:option.color}}/></span></button>;
+        ><span className="native-swatch-clip"><span className="native-swatch-fill" style={{backgroundColor:option.color}}/></span>{selected&&onChange&&<EditColorGlyph color={option.color}/>}</button>;
       })}
-      {custom.map(color=><button key={color} type="button" className={`native-swatch${normalized===color?' is-selected':''}`} aria-label={`Use color ${color}`} aria-pressed={normalized===color}
-        title={`${color} · select again to choose a new color`} disabled={disabled}
+      {custom.map(color=><button key={color} type="button" className={`native-swatch${normalized===color?' is-selected':''}`} aria-label={normalized===color?`Edit color ${color}`:`Use color ${color}`} aria-pressed={normalized===color}
+        title={normalized===color?`Edit color ${color}`:color} disabled={disabled}
+        aria-haspopup={normalized===color?'dialog':undefined} aria-expanded={normalized===color?open:undefined} aria-controls={normalized===color&&open?id:undefined}
         onClick={event=>{if(normalized===color)edit(event.currentTarget,color);else {emitted.current=color;onChange?.(color);}}}
         onContextMenu={event=>{event.preventDefault();edit(event.currentTarget,color);}}
-      ><span className="native-swatch-clip"><span className="native-swatch-fill" style={{backgroundColor:color}}/></span></button>)}
+      ><span className="native-swatch-clip"><span className="native-swatch-fill" style={{backgroundColor:color}}/></span>{normalized===color&&<EditColorGlyph color={color}/>}</button>)}
     </div>
     </div>
     </div>

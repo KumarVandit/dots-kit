@@ -1,5 +1,11 @@
 import { build } from 'esbuild';
-import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, readdir, mkdir, rm } from 'node:fs/promises';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+await rm('dist',{recursive:true,force:true});
+await promisify(execFile)(process.execPath,[require.resolve('typescript/bin/tsc'),'-p','tsconfig.build.json']);
 await mkdir('dist', {recursive:true});
 await build({entryPoints:['src/index.ts','src/react.tsx','src/editor.ts'],bundle:true,format:'esm',platform:'browser',target:'es2022',outdir:'dist',external:['react','react-dom','react/jsx-runtime'],splitting:true,jsx:'automatic'});
 

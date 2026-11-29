@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import './native.css';
-import {ColorPicker} from './ColorPicker.js';
+import {ColorPalette} from './ColorPalette.js';
 import {readCustomColor,readHistoricalBodyColor} from './custom-colors.js';
 
 export interface NativeOption {
@@ -32,7 +32,6 @@ export interface NativeCommand {
 export interface NativeCustomizerProps {
   onCustomColor?: (hex:string,target:'body'|{accessory:string})=>void;
   savedMessage?: string;
-  embedded?: boolean;
   preview: NativePreview | null;
   name: string;
   onNameChange: (name: string) => void;
@@ -96,23 +95,8 @@ function NativeThumbnail({ provider, shape, category, option }: {
   </span>;
 }
 
-function ColorPalette({ options, disabled, label, onSelect }: {
-  options: { id: string; title: string; color: string; selected: boolean }[];
-  disabled: boolean;
-  label: string;
-  onSelect: (id: string) => void;
-}) {
-  return <div className="native-palette" role="group" aria-label={label}>
-    {options.map(option => <button
-      key={option.id} type="button" className={`native-swatch${option.selected ? ' is-selected' : ''}`}
-      aria-label={option.title} aria-pressed={option.selected} title={option.title}
-      disabled={disabled} onClick={() => onSelect(option.id)}
-    ><span style={{ backgroundColor: option.color }} /></button>)}
-  </div>;
-}
-
 /** Catalog-driven controls with a split character preview. */
-export function NativeCustomizer({ embedded = false, preview, name, onNameChange, onCommand, onSave, onClose, onBrowsePresets, renderer, busy, error, onCustomColor, savedMessage }: NativeCustomizerProps) {
+export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSave, onClose, onBrowsePresets, renderer, busy, error, onCustomColor, savedMessage }: NativeCustomizerProps) {
   const [category, setCategory] = useState<NativeCategory>(0);
   const [thumbnails] = useState(createThumbnailProvider);
   const tabs = useRef<HTMLDivElement>(null);
@@ -136,10 +120,10 @@ export function NativeCustomizer({ embedded = false, preview, name, onNameChange
     tabs.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   }
 
-  return <section className={`native-customizer${embedded ? ' native-customizer-embedded' : ''}`} aria-label="Customize character" onKeyDown={event => { if (event.key === 'Escape') onClose(); }}>
+  return <section className="native-customizer" aria-label="Customize character" onKeyDown={event => { if (event.key === 'Escape') onClose(); }}>
     <div className="native-controls">
       <div className="native-controls-header">
-        {!embedded && <button className="native-icon-button" type="button" aria-label="Back to characters" onClick={onBrowsePresets}>
+        {<button className="native-icon-button" type="button" aria-label="Back to characters" onClick={onBrowsePresets}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>}
         <div ref={tabs} className="native-tabs" role="tablist" aria-label="Character features" onKeyDown={changeCategory}>
@@ -159,23 +143,25 @@ export function NativeCustomizer({ embedded = false, preview, name, onNameChange
         </div>
       </div>
       {category === 0 && preview && <div className="native-palette-region"><ColorPalette
-        label="Body color" disabled={disabled}
+        label="Body color" disabled={disabled} value={bodyColor??'#F56BB2'} onChange={onCustomColor?hex=>onCustomColor(hex,'body'):undefined}
         options={(catalog[1] ?? []).filter(option => option.available && option.color).map(option => ({ id: option.id, title: option.title, color: option.color!, selected: option.selected && !customBodyColor }))}
         onSelect={value => onCommand({ action: 'select', category: 1, value })}
-      />{onCustomColor && <ColorPicker label="Body" value={bodyColor??'#F56BB2'} disabled={!preview} onChange={hex=>onCustomColor(hex,'body')}/>}</div>}
-      {category === 4 && selectedAccessories.filter(option => option.colors?.length).map(option => <div className="native-palette-region" key={option.id}>{option.colorOverride && <button className="native-original-color" type="button" disabled={disabled} onClick={() => onCommand({ action: 'color', accessory: option.id, value: '' })}>Original {option.title.toLowerCase()} color</button>}<ColorPalette
+      /></div>}
+      {category === 4 && selectedAccessories.filter(option => option.colors?.length).map(option => <div className="native-palette-region" key={option.id}><ColorPalette
         label={`${option.title} color`} disabled={disabled}
+        value={(preview&&readCustomColor(preview.state,{accessory:option.id}))??option.colors?.find(c=>c.id===option.colorOverride)?.color??(option.colorOverride==='light_yellow'?'#FFD838':option.colors?.find(color=>color.id===(option.id==='three_lobe'?'pink':'charcoal'))?.color??'#242322')}
+        onChange={onCustomColor?hex=>onCustomColor(hex,{accessory:option.id}):undefined}
         options={option.colors!.map(color => ({ ...color, selected: color.id === option.colorOverride && !(preview && readCustomColor(preview.state,{accessory:option.id})) }))}
         onSelect={value => onCommand({ action: 'color', accessory: option.id, value })}
-      />{onCustomColor && <ColorPicker label={option.title} value={(preview&&readCustomColor(preview.state,{accessory:option.id}))??option.colors?.find(c=>c.id===option.colorOverride)?.color??(option.colorOverride==='light_yellow'?'#FFD838':'#242322')} disabled={!preview} onChange={hex=>onCustomColor(hex,{accessory:option.id})}/>}</div>)}
+      /></div>)}
       {error && <p className="native-error" role="alert">{error}</p>}
     </div>
     <div className="native-preview-panel">
-      {!embedded && <button className="native-icon-button native-close" type="button" aria-label="Close customizer" onClick={onClose}>
+      {<button className="native-icon-button native-close" type="button" aria-label="Close customizer" onClick={onClose}>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
       </button>}
       <input className="native-name" aria-label="Character name" maxLength={32} value={name} onChange={event => onNameChange(event.target.value)} spellCheck={false} />
-      {!embedded && <div className="native-renderer" aria-busy={busy}>{renderer}</div>}
+      {<div className="native-renderer" aria-busy={busy}>{renderer}</div>}
       <button className="native-save" type="button" disabled={disabled} onClick={onSave}>{savedMessage||'Save'}</button>
     </div>
   </section>;

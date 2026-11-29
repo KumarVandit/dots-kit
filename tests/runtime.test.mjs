@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 
-const root = new URL('../../', import.meta.url);
+const root = new URL('../', import.meta.url);
 const runtime = new URL('public/orbit/runtime/single-thread/', root);
 const catalog = JSON.parse(await readFile(new URL('public/orbit/catalog.json', root), 'utf8'));
 const defaults = JSON.parse(await readFile(new URL('public/orbit/default-appearance.json', root), 'utf8'));
@@ -153,7 +153,7 @@ test('all shipped WASM, data, picker images, and runtime modules match the origi
 test('the reusable native component renders on the server without fetching or WebGL', async () => {
   const { createElement } = await import('react');
   const { renderToString } = await import('react-dom/server');
-  const { Dot } = await import('../react.tsx');
+  const { Dot } = await import('../src/react.tsx');
   const originalFetch = globalThis.fetch;
   let fetches = 0;
   globalThis.fetch = async () => { fetches++; throw new Error('SSR must not fetch the engine'); };

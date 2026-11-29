@@ -47,7 +47,6 @@ export function Companion() {
 
 The editor component is available from `@kumarvandit/dots-kit/editor`; import `@kumarvandit/dots-kit/editor.css` for its styles. It accepts a renderer slot and controlled preview/command callbacks.
 
-With the dev server running, try [the browser example](http://127.0.0.1:3428/examples/browser.html) or [the React example](http://127.0.0.1:3428/examples/react.html).
 
 ## Character controls
 
@@ -74,7 +73,7 @@ npm install
 npm run dev
 ```
 
-Open [localhost:3428](http://127.0.0.1:3428/). The editor opens with Shape, Eyes, Glasses, and Accessories. Custom colors support HSV and hex input; save them for reuse or remove them with **Edit colors**. **Save** stores the character and preview locally. The character library shows your saved characters and eight starting presets, with the rest under **More characters**. Saved characters can be deleted individually.
+Open [localhost:3428](http://127.0.0.1:3428/). The editor opens with Shape, Eyes, Glasses, and Accessories. Built-in and saved colors share one horizontally scrollable strip. Click the selected swatch again to edit HSV or hex; save it for reuse or choose **Delete color** in the picker. **Save** stores the character and preview locally. The character library shows your saved characters and eight starting presets, with the rest under **More characters**. Saved characters can be deleted individually.
 
 Local saves belong to the current browser and origin. The SDK's appearance bytes can also be stored by your app using `encodeAppearance` / `decodeAppearance`.
 

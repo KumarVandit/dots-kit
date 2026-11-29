@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inspectFrame, multiply, normalizeInspection } from '../../public/orbit/4d3311b40f55a3e2/inspection-math.mjs';
+import { inspectFrame, multiply, normalizeInspection } from '../public/orbit/4d3311b40f55a3e2/inspection-math.mjs';
 
 // Captured from the actual 0.12.0 native camera UBO (orthographic).
 function nativeFrame() {

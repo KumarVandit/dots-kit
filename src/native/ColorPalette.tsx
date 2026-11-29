@@ -20,7 +20,6 @@ export function ColorPalette({options,onSelect,value,disabled=false,label,onChan
   const [open, setOpen] = useState(false);
   const [editingColor,setEditingColor]=useState<string|null>(null);
   const palette=useRef<HTMLDivElement>(null);
-  const leftEdge=useRef<HTMLSpanElement>(null),rightEdge=useRef<HTMLSpanElement>(null);
   const [hsv, setHSV] = useState(() => hexToHSV(normalized));
   const [text, setText] = useState(normalized);
   const [position, setPosition] = useState({ left: 0, top: 0 });
@@ -136,27 +135,30 @@ export function ColorPalette({options,onSelect,value,disabled=false,label,onChan
   const known=new Set(options.map(option=>normalizeHex(option.color)));
   const custom=onChange?colors.filter(color=>!known.has(color)):[];
   if(onChange&&!known.has(normalized)&&!custom.includes(normalized))custom.push(normalized);
+  const swatchKey=JSON.stringify([options.map(option=>option.id),custom]);
   useLayoutEffect(()=>{
     const row=palette.current;if(!row)return;
-    const padding=getComputedStyle(row);
-    const insetLeft=parseFloat(padding.paddingLeft)||0,insetRight=parseFloat(padding.paddingRight)||0;
-    const paint=(edge:HTMLSpanElement|null,distance:number)=>{
-      const opacity=Math.max(0,Math.min(1,(distance-1)/20)).toFixed(3);
-      // Keep opacity on each filter, so the wrapper doesn't isolate its backdrop.
-      for(const layer of edge?.children??[]){
-        const style=(layer as HTMLElement).style;
-        if(style.opacity!==opacity)style.opacity=opacity;
+    let frame=0;
+    const update=()=>{
+      frame=0;
+      const bounds=row.getBoundingClientRect(),overflowing=row.scrollWidth>row.clientWidth;
+      // At rest the end swatch centers are 28px from the edge. Start inside
+      // that inset, so scrolling into the 24px band has no activation jump.
+      const updates=[...row.querySelectorAll<HTMLElement>('.native-swatch')].map(swatch=>{
+        const box=swatch.getBoundingClientRect(),center=(box.left+box.right)/2;
+        const proximity=overflowing?clamp(1-Math.min(center-bounds.left,bounds.right-center)/24):0;
+        const softness=proximity*proximity*(3-2*proximity);
+        return {swatch,blur:`${(softness*3).toFixed(3)}px`};
+      });
+      for(const {swatch,blur} of updates){
+        if(swatch.style.getPropertyValue('--swatch-blur')!==blur)swatch.style.setProperty('--swatch-blur',blur);
       }
     };
-    const update=()=>{
-      const maximum=Math.max(0,row.scrollWidth-row.clientWidth),position=Math.max(0,Math.min(maximum,row.scrollLeft));
-      paint(leftEdge.current,Math.max(0,position-insetLeft));
-      paint(rightEdge.current,Math.max(0,maximum-position-insetRight));
-    };
-    update();row.addEventListener('scroll',update,{passive:true});
-    const observer=new ResizeObserver(update);observer.observe(row);
-    return()=>{row.removeEventListener('scroll',update);observer.disconnect();};
-  },[options.length,custom.length]);
+    const schedule=()=>{if(!frame)frame=requestAnimationFrame(update);};
+    update();row.addEventListener('scroll',schedule,{passive:true});
+    const observer=new ResizeObserver(schedule);observer.observe(row);
+    return()=>{row.removeEventListener('scroll',schedule);observer.disconnect();cancelAnimationFrame(frame);};
+  },[swatchKey]);
   const anySelected=options.some(option=>option.selected);
   return <>
     <div className="native-palette-viewport">
@@ -173,16 +175,14 @@ export function ColorPalette({options,onSelect,value,disabled=false,label,onChan
           title={selected&&onChange?`${option.title} · click again to choose a new color`:option.title} disabled={disabled}
           onClick={event=>{if(selected&&onChange)edit(event.currentTarget,normalized);else onSelect(option.id);}}
           onContextMenu={event=>{if(onChange){event.preventDefault();edit(event.currentTarget,normalizeHex(option.color)??normalized);}}}
-        ><span style={{backgroundColor:option.color}}/></button>;
+        ><span className="native-swatch-clip"><span className="native-swatch-fill" style={{backgroundColor:option.color}}/></span></button>;
       })}
       {custom.map(color=><button key={color} type="button" className={`native-swatch${normalized===color?' is-selected':''}`} aria-label={`Use color ${color}`} aria-pressed={normalized===color}
         title={`${color} · select again to choose a new color`} disabled={disabled}
         onClick={event=>{if(normalized===color)edit(event.currentTarget,color);else {emitted.current=color;onChange?.(color);}}}
         onContextMenu={event=>{event.preventDefault();edit(event.currentTarget,color);}}
-      ><span style={{backgroundColor:color}}/></button>)}
+      ><span className="native-swatch-clip"><span className="native-swatch-fill" style={{backgroundColor:color}}/></span></button>)}
     </div>
-    <span ref={leftEdge} className="native-palette-edge native-palette-edge-left" aria-hidden="true"><span/><span/><span/></span>
-    <span ref={rightEdge} className="native-palette-edge native-palette-edge-right" aria-hidden="true"><span/><span/><span/></span>
     </div>
     </div>
     {open && createPortal(<div ref={popover} id={id} className="native-color-popover" role="dialog" aria-label={`${label} picker`} style={position} onKeyDown={event => event.stopPropagation()}>

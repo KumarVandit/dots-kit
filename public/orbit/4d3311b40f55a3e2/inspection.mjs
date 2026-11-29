@@ -45,7 +45,17 @@ export function createInspection(canvas, { changed, invalidate, cancelNative }) 
   const events = new AbortController();
   const pointers = new Map();
   let pinch;
+  const describe = () => {
+    canvas.tabIndex=state.mode==='play'?-1:0;
+    if(state.mode==='play')canvas.setAttribute('aria-hidden','true');
+    else {
+      canvas.removeAttribute('aria-hidden');canvas.setAttribute('role','img');
+      canvas.setAttribute('aria-label','Character preview');
+      canvas.setAttribute('aria-description','Drag to rotate. Shift or right-drag to move. Scroll or pinch to zoom. Arrow keys rotate; Shift and arrows move; plus and minus zoom; Home or double-click resets.');
+    }
+  };
   const notify = () => { views.set(canvas,cameraState()); invalidate(); changed(state); };
+  const reset = () => {state=normalizeInspection({mode:state.mode});notify();};
   const update = (patch, fit = 1) => {
     if (patch?.mode !== state.mode) {
       cancelNative();
@@ -54,14 +64,14 @@ export function createInspection(canvas, { changed, invalidate, cancelNative }) 
     }
     viewportScale=Number.isFinite(fit)?Math.max(.05,Math.min(1,fit)):1;
     state=normalizeInspection(patch);
-    canvas.style.cursor=state.mode==='play'?'default':'grab';
+    canvas.style.cursor=state.mode==='play'?'default':'grab';describe();
     views.set(canvas,cameraState());invalidate();
   };
   const stop = event => { event.preventDefault(); event.stopImmediatePropagation(); };
   const options = { signal: events.signal, capture:true };
   canvas.addEventListener('pointerdown', event => {
     if (state.mode === 'play' || ![0,1,2].includes(event.button)) return;
-    stop(event); cancelNative(); canvas.setPointerCapture(event.pointerId);
+    stop(event); cancelNative(); canvas.focus({preventScroll:true}); canvas.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, {x:event.clientX,y:event.clientY,pan:event.shiftKey||event.button!==0});
     canvas.style.cursor='grabbing'; pinch=undefined;
   }, options);
@@ -91,11 +101,28 @@ export function createInspection(canvas, { changed, invalidate, cancelNative }) 
   };
   for(const kind of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(kind,end,options);
   canvas.addEventListener('wheel',event=>{
-    // Wheel zoom is deliberate only in canvas inspection modes; the editor and
-    // native Play input retain their original scrolling/physics behavior.
+    // Keep page scrolling in Play; inspection gestures act within the preview.
     if(state.mode==='play') return;
     stop(event);state=normalizeInspection({...state,zoom:state.zoom*Math.exp(-Math.max(-100,Math.min(100,event.deltaY))*.002)});notify();
   },{...options,passive:false});
+  canvas.addEventListener('dblclick',event=>{
+    if(state.mode==='play')return;stop(event);reset();
+  },options);
+  canvas.addEventListener('keydown',event=>{
+    if(state.mode==='play'||event.altKey||event.ctrlKey||event.metaKey)return;
+    const key=event.key,step=Math.PI/12;
+    if(['Home','0'].includes(key)){stop(event);reset();return;}
+    if(['+','=','-','_'].includes(key)){
+      stop(event);state=normalizeInspection({...state,zoom:state.zoom*(['-','_'].includes(key)?1/1.1:1.1)});notify();return;
+    }
+    if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(key))return;
+    stop(event);
+    const x=key==='ArrowLeft'?-1:key==='ArrowRight'?1:0,y=key==='ArrowUp'?-1:key==='ArrowDown'?1:0;
+    state=normalizeInspection(event.shiftKey||state.mode==='pan'
+      ? {...state,panX:state.panX+x*.05,panY:state.panY+y*.05}
+      : {...state,yaw:state.yaw+x*step,pitch:state.pitch+y*step});
+    notify();
+  },options);
   canvas.addEventListener('contextmenu',event=>{if(state.mode!=='play')stop(event);},options);
   return { update,
     pointer(x,y) { return {x:(x-.5-state.panX)/(state.zoom*viewportScale)+.5,y:(y-.5-state.panY)/(state.zoom*viewportScale)+.5}; },

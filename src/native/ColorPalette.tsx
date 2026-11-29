@@ -146,13 +146,13 @@ export function ColorPalette({options,onSelect,value,disabled=false,label,onChan
       {options.map(option=>{
         const selected=option.selected||(!anySelected&&normalizeHex(option.color)===normalized);
         return <button key={option.id} type="button" className={`native-swatch${selected?' is-selected':''}`} aria-label={option.title} aria-pressed={selected}
-          title={selected&&onChange?`${option.title} · edit color`:option.title} disabled={disabled}
+          title={selected&&onChange?`${option.title} · click again to choose a new color`:option.title} disabled={disabled}
           onClick={event=>{if(selected&&onChange)edit(event.currentTarget,normalized);else onSelect(option.id);}}
           onContextMenu={event=>{if(onChange){event.preventDefault();edit(event.currentTarget,normalizeHex(option.color)??normalized);}}}
         ><span style={{backgroundColor:option.color}}/></button>;
       })}
       {custom.map(color=><button key={color} type="button" className={`native-swatch${normalized===color?' is-selected':''}`} aria-label={`Use color ${color}`} aria-pressed={normalized===color}
-        title={`${color} · select again to edit`} disabled={disabled}
+        title={`${color} · select again to choose a new color`} disabled={disabled}
         onClick={event=>{if(normalized===color)edit(event.currentTarget,color);else {emitted.current=color;onChange?.(color);}}}
         onContextMenu={event=>{event.preventDefault();edit(event.currentTarget,color);}}
       ><span style={{backgroundColor:color}}/></button>)}

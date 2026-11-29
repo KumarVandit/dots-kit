@@ -7,8 +7,8 @@ import {applyCustomColor,readCustomColor,clearCustomColor,isNamedAppearance,read
 import './native/studio.css';
 
 type Preset={id:string;title:string;appearance:string};
-type View='editor'|'characters'|'canvas';
-const FRONT:InspectionView={mode:'play',zoom:1,yaw:0,pitch:0,panX:0,panY:0};
+type View='editor'|'characters';
+const PREVIEW_VIEW:InspectionView={mode:'orbit',zoom:1,yaw:0,pitch:0,panX:0,panY:0};
 
 function PresetTile({preset,thumbnail,onVisible,onSelect}:{preset:Preset;thumbnail?:string|null;onVisible(id:string,visible:boolean):void;onSelect():void}) {
  const element=useRef<HTMLButtonElement>(null);
@@ -20,7 +20,7 @@ export default function App(){
  const [view,setView]=useState<View>('editor'),[name,setName]=useState('dot'),[initialState,setInitialState]=useState<Uint8Array|null>(null);
  const [preview,setPreview]=useState<NativePreview|null>(null),[presets,setPresets]=useState<Preset[]>([]),[busy,setBusy]=useState(true),[error,setError]=useState('');
  const [library,setLibrary]=useState<SavedCharacter[]>([]),[all,setAll]=useState(false),[savedMessage,setSavedMessage]=useState('');
- const [inspection,setInspection]=useState<InspectionView>(FRONT),[bounds,setBounds]=useState({left:-2000,top:0,width:512,height:512});
+ const [inspection,setInspection]=useState<InspectionView>(PREVIEW_VIEW),[bounds,setBounds]=useState({left:-2000,top:0,width:512,height:512});
  const native=useRef<NativeCharacterHandle>(null),slot=useRef<HTMLDivElement>(null),defaults=useRef<Uint8Array|null>(null),currentId=useRef<string|null>(null);
  const visiblePresets=useRef(new Map<string,boolean>()),colorTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined),savedTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const latestPreview=useRef(preview);latestPreview.current=preview;
@@ -63,8 +63,8 @@ export default function App(){
    colorTimer.current=setTimeout(()=>{const tint=pendingTint.current;pendingTint.current=null;if(tint)void applyTint(tint,version);},120);
  }
  function visible(id:string,value:boolean){if(visiblePresets.current.get(id)===value)return;visiblePresets.current.set(id,value);void native.current?.command({action:'preset-thumbnail',value:id,visible:value}).catch(()=>{});}
- function load(preset:Preset){clearTimeout(colorTimer.current);currentId.current=null;setName(preset.title);setView('editor');setBusy(true);void execute({action:'restore',state:decodeAppearance(preset.appearance)});}
- function newDot(){if(!defaults.current)return;currentId.current=null;setName('dot');setView('editor');setBusy(true);void execute({action:'restore',state:defaults.current.slice()});}
+ function load(preset:Preset){setInspection({...PREVIEW_VIEW});clearTimeout(colorTimer.current);currentId.current=null;setName(preset.title);setView('editor');setBusy(true);void execute({action:'restore',state:decodeAppearance(preset.appearance)});}
+ function newDot(){if(!defaults.current)return;setInspection({...PREVIEW_VIEW});currentId.current=null;setName('dot');setView('editor');setBusy(true);void execute({action:'restore',state:defaults.current.slice()});}
  function openSaved(item:SavedCharacter){load({id:item.id,title:item.name,appearance:item.appearance});currentId.current=item.id;}
  function deleteSaved(id:string){try{const next=library.filter(item=>item.id!==id);writeCharacterLibrary(next);setLibrary(next);if(currentId.current===id){currentId.current=null;clearNativeSave();}}catch{setError('Could not update local storage.');}}
  async function save(){clearTimeout(colorTimer.current);if(!preview)return;try{
@@ -80,13 +80,12 @@ export default function App(){
  const renderer=<div ref={slot} className="native-slot-anchor"/>;
  const shown=all?presets:presets.slice(0,8);
  return <main className={`native-studio native-view-${view}`}>
-  {view==='editor'&&<NativeCustomizer preview={preview} name={name} onNameChange={setName} onCommand={request=>void command(request)} onSave={()=>void save()} onClose={()=>setView('canvas')} onBrowsePresets={()=>setView('characters')} renderer={renderer} busy={busy} error={error} onCustomColor={customColor} savedMessage={savedMessage}/>}
+  {view==='editor'&&<NativeCustomizer preview={preview} name={name} onNameChange={setName} onCommand={request=>void command(request)} onSave={()=>void save()} onClose={()=>setView('characters')} onBrowsePresets={()=>setView('characters')} renderer={renderer} busy={busy} error={error} onCustomColor={customColor} savedMessage={savedMessage}/>}
   {view==='characters'&&<section className="native-library" aria-label="Characters"><header><button className="native-text-button" onClick={()=>setView('editor')}>Back</button><h1>Characters</h1><button className="native-text-button" onClick={newDot} disabled={!preview}>New dot</button></header>
    <div className="native-library-content">{library.length>0&&<><h2>Saved</h2><div className="native-library-grid native-saved-grid">{library.map(item=><div className="native-saved-card" key={item.id}><button className="native-preset-card" onClick={()=>openSaved(item)} aria-label={`Edit ${item.name}`}><span className="native-preset-portrait">{item.thumbnail&&<img src={item.thumbnail} alt=""/>}</span><span>{item.name}</span></button><button className="native-delete-character" aria-label={`Delete ${item.name}`} title={`Delete ${item.name}`} onClick={()=>deleteSaved(item.id)}>×</button></div>)}</div></>}
    <div className="native-library-grid">{shown.map(preset=><PresetTile key={preset.id} preset={preset} thumbnail={preview?.presets.find(item=>item.id===preset.id)?.thumbnail} onVisible={visible} onSelect={()=>load(preset)}/>)}</div><button className="native-text-button native-more-characters" onClick={()=>setAll(value=>!value)}>{all?'Fewer characters':'More characters'}</button></div>{error&&<p className="native-error" role="alert">{error}</p>}
   </section>}
-  {view==='canvas'&&<section className="native-canvas" aria-label="Character canvas"><header><button className="native-text-button" onClick={()=>setView('editor')}>Edit</button><h1>{name}</h1><button className="native-text-button" onClick={()=>{setInspection(FRONT);}}>Reset view</button></header><div className="native-playground">{renderer}</div><div className="native-canvas-toolbar" role="toolbar" aria-label="Canvas controls"><button aria-pressed={inspection.mode==='play'} onClick={()=>setInspection({...FRONT,zoom:inspection.zoom})}>Play</button><button aria-pressed={inspection.mode==='orbit'} onClick={()=>setInspection({...inspection,mode:'orbit'})}>Orbit</button><button aria-label="Zoom out" disabled={inspection.zoom<=.5} onClick={()=>setInspection({...inspection,zoom:Math.max(.5,inspection.zoom/1.2)})}>−</button><output aria-label="Zoom level">{Math.round(inspection.zoom*100)}%</output><button aria-label="Zoom in" disabled={inspection.zoom>=3} onClick={()=>setInspection({...inspection,zoom:Math.min(3,inspection.zoom*1.2)})}>+</button></div>{error&&<p className="native-error" role="alert">{error}</p>}</section>}
-  {initialState&&<div className="native-engine-layer" style={bounds} aria-hidden={view==='characters'}><NativeCharacter ref={native} initialState={initialState} inspection={view==='canvas'?inspection:undefined} onInspectionChange={setInspection} onPreview={setPreview} onBusy={setBusy} onError={setError}/>{busy&&!preview&&<span className="native-engine-loading" role="status">Loading</span>}</div>}
+  {initialState&&<div className="native-engine-layer" style={bounds} aria-hidden={view==='characters'}><NativeCharacter ref={native} initialState={initialState} inspection={view==='editor'?inspection:undefined} onInspectionChange={setInspection} onPreview={setPreview} onBusy={setBusy} onError={setError}/>{busy&&!preview&&<span className="native-engine-loading" role="status">Loading</span>}</div>}
   {!initialState&&error&&<p className="native-startup-error" role="alert">{error}</p>}
  </main>;
 }

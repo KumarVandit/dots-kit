@@ -108,7 +108,7 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
   useEffect(() => { if (loaded.current) { latest.current.onBusy(true); start(); } }, [props.activity]);
   useEffect(() => { if (loaded.current) post({ type: 'orbit-character-inspection', view: props.inspection ?? {}, viewportScale: geometry.fit }); }, [props.inspection, geometry]);
 
-  return <iframe ref={frame} className="native-character-frame" style={{ position: 'absolute', width: geometry.side || undefined, height: geometry.side || undefined, left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }} src="/orbit/4d3311b40f55a3e2/frame.html" title={props.inspection?.mode === 'orbit' ? "Character canvas. Drag to rotate 360 degrees; scroll to zoom." : props.inspection?.mode === 'pan' ? "Character canvas. Drag to pan; scroll to zoom." : "Interactive native character. Drag to play."} onLoad={() => {
+  return <iframe ref={frame} className="native-character-frame" style={{ position: 'absolute', width: geometry.side || undefined, height: geometry.side || undefined, left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }} src="/orbit/4d3311b40f55a3e2/frame.html" title={props.inspection?.mode === 'orbit' ? "Character preview. Drag to rotate; Shift or right-drag to move; scroll or pinch to zoom; double-click to reset." : props.inspection?.mode === 'pan' ? "Character preview. Drag to move; scroll or pinch to zoom; double-click to reset." : "Interactive native character. Drag to play."} onLoad={() => {
     // Chromium otherwise paints an opaque default background when an iframe's
     // color scheme disagrees with its embedding page.
     if (frame.current?.contentDocument) {

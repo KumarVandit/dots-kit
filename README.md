@@ -73,7 +73,7 @@ npm install
 npm run dev
 ```
 
-Open [localhost:3428](http://127.0.0.1:3428/). The editor opens with Shape, Eyes, Glasses, and Accessories. Built-in and saved colors share one horizontally scrollable strip. Click the selected swatch again to edit HSV or hex; save it for reuse or choose **Delete color** in the picker. **Save** stores the character and preview locally. The character library shows your saved characters and eight starting presets, with the rest under **More characters**. Saved characters can be deleted individually.
+Open [localhost:3428](http://127.0.0.1:3428/). The editor opens with Shape, Eyes, Glasses, and Accessories. Its preview supports drag-to-rotate, Shift/right-drag to move, and wheel/pinch zoom. Double-click or press Home to reset the view; arrow keys rotate, Shift+arrows move, and +/− zoom. Built-in and saved colors share one horizontally scrollable strip. Click the selected swatch again to edit HSV or hex; save it for reuse or choose **Delete color** in the picker. **Save** stores the character and preview locally. The character library shows your saved characters and eight starting presets, with the rest under **More characters**. Saved characters can be deleted individually.
 
 Local saves belong to the current browser and origin. The SDK's appearance bytes can also be stored by your app using `encodeAppearance` / `decodeAppearance`.
 

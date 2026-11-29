@@ -22,11 +22,6 @@
 .native-delete-character {position:absolute;right:5px;top:5px;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:#282828;color:#aaa;opacity:0;}
 .native-saved-card:hover .native-delete-character,.native-saved-card:focus-within .native-delete-character {opacity:1;}
 .native-more-characters {display:block;margin:0 auto 16px;}
-.native-canvas {display:flex;flex-direction:column;position:fixed;inset:0;background:#181818;}
-.native-canvas header {display:flex;align-items:center;justify-content:space-between;min-height:64px;padding:12px 24px;}.native-canvas h1 {margin:0;font-size:17px;font-weight:550;}
-.native-playground {position:relative;flex:1;min-height:0;overflow:hidden;}
-.native-canvas-toolbar {display:flex;align-items:center;justify-content:center;gap:6px;margin:14px auto 24px;padding:5px;border:1px solid #ffffff12;border-radius:999px;color:#999;font-size:12px;}
-.native-canvas-toolbar button {min-width:34px;min-height:32px;padding:4px 12px;border:0;border-radius:999px;background:transparent;color:#999;}.native-canvas-toolbar button[aria-pressed=true] {background:#333;color:#fff;}.native-canvas-toolbar output {min-width:40px;text-align:center;font-variant-numeric:tabular-nums;}
 @media(max-width:800px) {.native-library-grid {grid-template-columns:repeat(4,minmax(0,1fr));}}
 @media(max-width:639px) {.native-studio {padding:8px;place-items:start center;}.native-library {height:calc(100dvh - 16px);}.native-library-grid {grid-template-columns:repeat(3,minmax(0,1fr));padding:8px;}.native-library header {padding:12px;}.native-engine-layer {z-index:2;}}
 @media(hover:none) {.native-delete-character {opacity:1;}}

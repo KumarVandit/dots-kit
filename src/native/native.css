@@ -39,6 +39,14 @@
 .native-thumbnail-loading { position: absolute; width: 64px; height: 64px; border-radius: 50%; background: #ffffff09; animation: native-loading 1.2s ease-in-out infinite alternate; }
 .native-palette-region { flex-shrink: 0; padding: 0 20px 20px; }
 .native-palette { display: flex; align-items: center; justify-content: flex-start; flex-wrap: nowrap; gap: 3px; overflow-x: auto; overscroll-behavior-x: contain; padding: 8px; border: 1px solid #ffffff12; border-radius: 999px; background: var(--native-surface); scrollbar-width: none; }
+.native-palette-viewport {position:relative;min-width:0;isolation:isolate;}
+.native-palette-edge {position:absolute;top:1px;bottom:1px;width:28px;z-index:1;overflow:hidden;pointer-events:none;}
+.native-palette-edge-left {left:1px;border-radius:28px 0 0 28px;--edge-direction:to right;}
+.native-palette-edge-right {right:1px;border-radius:0 28px 28px 0;--edge-direction:to left;}
+.native-palette-edge > span {position:absolute;inset:0;opacity:0;pointer-events:none;}
+.native-palette-edge > span:nth-child(1) {backdrop-filter:blur(.5px);-webkit-backdrop-filter:blur(.5px);background:linear-gradient(var(--edge-direction),color-mix(in srgb,var(--native-surface) 8%,transparent),transparent);mask-image:linear-gradient(var(--edge-direction),#000,transparent);-webkit-mask-image:linear-gradient(var(--edge-direction),#000,transparent);}
+.native-palette-edge > span:nth-child(2) {backdrop-filter:blur(1px);-webkit-backdrop-filter:blur(1px);mask-image:linear-gradient(var(--edge-direction),#000 0%,transparent 75%);-webkit-mask-image:linear-gradient(var(--edge-direction),#000 0%,transparent 75%);}
+.native-palette-edge > span:nth-child(3) {backdrop-filter:blur(1.6px);-webkit-backdrop-filter:blur(1.6px);mask-image:linear-gradient(var(--edge-direction),#000 0%,transparent 40%);-webkit-mask-image:linear-gradient(var(--edge-direction),#000 0%,transparent 40%);}
 .native-swatch { display: flex; width: 40px; height: 40px; flex: 0 0 40px; align-items: center; justify-content: center; padding: 2px; border: 2px solid transparent; border-radius: 50%; background: transparent; cursor: pointer; }
 .native-swatch.is-selected { border-color: var(--native-text); }
 .native-swatch > span { width: 100%; height: 100%; border-radius: 50%; }

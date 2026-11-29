@@ -20,6 +20,7 @@ export function ColorPalette({options,onSelect,value,disabled=false,label,onChan
   const [open, setOpen] = useState(false);
   const [editingColor,setEditingColor]=useState<string|null>(null);
   const palette=useRef<HTMLDivElement>(null);
+  const leftEdge=useRef<HTMLSpanElement>(null),rightEdge=useRef<HTMLSpanElement>(null);
   const [hsv, setHSV] = useState(() => hexToHSV(normalized));
   const [text, setText] = useState(normalized);
   const [position, setPosition] = useState({ left: 0, top: 0 });
@@ -135,8 +136,24 @@ export function ColorPalette({options,onSelect,value,disabled=false,label,onChan
   const known=new Set(options.map(option=>normalizeHex(option.color)));
   const custom=onChange?colors.filter(color=>!known.has(color)):[];
   if(onChange&&!known.has(normalized)&&!custom.includes(normalized))custom.push(normalized);
+  useLayoutEffect(()=>{
+    const row=palette.current;if(!row)return;
+    const left=[...(leftEdge.current?.children??[])] as HTMLElement[],right=[...(rightEdge.current?.children??[])] as HTMLElement[];
+    const paint=(layers:HTMLElement[],distance:number)=>{
+      const opacity=Math.max(0,Math.min(1,(distance-1)/24)).toFixed(3);
+      for(const layer of layers)if(layer.style.opacity!==opacity)layer.style.opacity=opacity;
+    };
+    const update=()=>{
+      const maximum=Math.max(0,row.scrollWidth-row.clientWidth),position=Math.max(0,Math.min(maximum,row.scrollLeft));
+      paint(left,position);paint(right,maximum-position);
+    };
+    update();row.addEventListener('scroll',update,{passive:true});
+    const observer=new ResizeObserver(update);observer.observe(row);
+    return()=>{row.removeEventListener('scroll',update);observer.disconnect();};
+  },[options.length,custom.length]);
   const anySelected=options.some(option=>option.selected);
   return <>
+    <div className="native-palette-viewport">
     <div ref={palette} className="native-palette" role="group" aria-label={label} onKeyDown={event=>{
       const buttons=[...event.currentTarget.querySelectorAll<HTMLButtonElement>('.native-swatch')],index=buttons.indexOf(event.target as HTMLButtonElement);
       if(index<0||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
@@ -156,6 +173,9 @@ export function ColorPalette({options,onSelect,value,disabled=false,label,onChan
         onClick={event=>{if(normalized===color)edit(event.currentTarget,color);else {emitted.current=color;onChange?.(color);}}}
         onContextMenu={event=>{event.preventDefault();edit(event.currentTarget,color);}}
       ><span style={{backgroundColor:color}}/></button>)}
+    </div>
+    <span ref={leftEdge} className="native-palette-edge native-palette-edge-left" aria-hidden="true"><span/><span/><span/></span>
+    <span ref={rightEdge} className="native-palette-edge native-palette-edge-right" aria-hidden="true"><span/><span/><span/></span>
     </div>
     {open && createPortal(<div ref={popover} id={id} className="native-color-popover" role="dialog" aria-label={`${label} picker`} style={position} onKeyDown={event => event.stopPropagation()}>
       <div className="native-color-popover-header"><span>{label}</span><button type="button" aria-label="Close color picker" onClick={() => { close(); }}>×</button></div>

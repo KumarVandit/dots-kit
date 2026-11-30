@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { PAGER_SETTLE_MS, closestPage, dragPageStep, springFrames, springSample, wrapPage } from './pager-motion.js';
+import { WheelPaging } from './wheel-paging.js';
 
 export function pageAfterDrag(start: number, dx: number, dy: number, velocity: number, width: number, count: number): number {
   return wrapPage(start + dragPageStep(dx, dy, velocity, width), count);
@@ -24,9 +25,10 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
     type Grab = { id: number; capture: Element; x: number; y: number; start: number; page: number; lastX: number; lastAt: number; velocity: number; moved: boolean; interrupted: boolean };
     let motion: Motion | undefined, grab: Grab | undefined;
     let wheelTimer: ReturnType<typeof setTimeout> | undefined;
-    let wheelStart: { page: number; position: number; at: number; velocity: number; settled: boolean } | undefined;
+    const wheelPaging = new WheelPaging();
     const nearest = () => Math.round(position / Math.max(1, width));
     const publish = (page: number) => {
+      row.dataset.virtualPage=String(page);
       page = wrapPage(page, count);
       if (page !== selected.current && row.contains(document.activeElement)) row.focus({ preventScroll: true });
       selected.current = page; row.dataset.page = String(page); change.current(page);
@@ -80,7 +82,7 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
       const current=grab;grab=undefined;delete row.dataset.dragging;
       if(current?.capture.hasPointerCapture(current.id))current.capture.releasePointerCapture(current.id);
     };
-    controller.current = (page, immediate) => { releaseGrab(); clearTimeout(wheelTimer); wheelStart = undefined; settle(page, immediate, undefined, true); };
+    controller.current = (page, immediate) => { releaseGrab(); clearTimeout(wheelTimer); wheelPaging.clear(); settle(page, immediate, undefined, true); };
     const excluded = (target: EventTarget | null) => target instanceof Element && Boolean(target.closest('.native-palette-region,input,textarea,select'));
     const down = (event: PointerEvent) => {
       // A new click, including one in the excluded color strip, must never
@@ -88,7 +90,7 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
       suppressClick = false;
       if (!event.isPrimary || event.button !== 0 || excluded(event.target) || grab) return;
       const interrupted=Boolean(motion);
-      clearTimeout(wheelTimer); wheelStart = undefined; interrupt();
+      clearTimeout(wheelTimer); wheelPaging.clear(); interrupt();
       const capture=event.target instanceof Element?event.target.closest('button')??row:row;
       grab = { id: event.pointerId, capture, x: event.clientX, y: event.clientY, start: position, page: nearest(), lastX: event.clientX, lastAt: event.timeStamp, velocity: 0, moved: false, interrupted };
       capture.setPointerCapture(event.pointerId);
@@ -122,29 +124,32 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
     };
     const wheel = (event: WheelEvent) => {
       const dx=event.deltaX||(event.shiftKey?event.deltaY:0),dy=event.shiftKey?0:event.deltaY;
-      if (event.ctrlKey || excluded(event.target) || Math.abs(dx) <= Math.abs(dy) || grab) return;
+      if (event.ctrlKey || excluded(event.target) || grab) return;
+      if(Math.abs(dx)<=Math.abs(dy)){
+        clearTimeout(wheelTimer);
+        const end=wheelPaging.finish(position,width);
+        if(end)settle(end.page,false,0);
+        return;
+      }
       event.preventDefault();
-      if (!wheelStart || event.timeStamp-wheelStart.at>220) { interrupt(); wheelStart = { page: nearest(), position, at: event.timeStamp - 16, velocity: 0, settled:false }; }
-      if(wheelStart.settled){wheelStart.at=event.timeStamp;return;}
+      if(!wheelPaging.active)interrupt();
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? width : 1;
       const delta = dx * unit;
-      wheelStart.velocity = delta / Math.max(1, event.timeStamp - wheelStart.at); wheelStart.at = event.timeStamp;
-      const next = Math.max((wheelStart.page - 1) * width, Math.min((wheelStart.page + 1) * width, position + delta));
-      paint(next); publish(nearest()); clearTimeout(wheelTimer);
+      paint(wheelPaging.move(position,delta,event.timeStamp,width)); publish(nearest()); clearTimeout(wheelTimer);
       wheelTimer = setTimeout(() => {
-        const gesture = wheelStart;
-        if (gesture) { gesture.settled=true; settle(gesture.page+dragPageStep(gesture.position-position,0,-gesture.velocity,width),false,gesture.velocity*1000); }
+        const end=wheelPaging.finish(position,width);
+        if(end)settle(end.page,false,end.velocity);
       }, 100);
     };
     const observer = new ResizeObserver(() => {
       const nextWidth = measuredWidth();
       if (width === nextWidth) return;
       interrupt(); releaseGrab();
-      clearTimeout(wheelTimer); wheelStart = undefined;
+      clearTimeout(wheelTimer); wheelPaging.clear();
       width = nextWidth; paint(selected.current * width); track.style.willChange = '';
     });
-    const cancel = () => { releaseGrab(); clearTimeout(wheelTimer); wheelStart=undefined; suppressClick=true; interrupt(); settle(nearest()); };
-    const reduce = () => { if (reduced.matches) { releaseGrab(); settle(selected.current, true, undefined, true); } };
+    const cancel = () => { releaseGrab(); clearTimeout(wheelTimer); wheelPaging.clear(); suppressClick=true; interrupt(); settle(nearest()); };
+    const reduce = () => { if (reduced.matches) { releaseGrab(); clearTimeout(wheelTimer);wheelPaging.clear();settle(selected.current, true, undefined, true); } };
     paint(position); row.dataset.page = String(selected.current); observer.observe(row);
     row.addEventListener('pointerdown', down); row.addEventListener('pointermove', move, { passive: false });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) row.addEventListener(type, end);

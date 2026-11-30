@@ -15,7 +15,12 @@ const legacyPresentation =
 // https://github.com/openai/orbit-character-engine/pull/139
 const threaded =
   crossOriginIsolated && typeof SharedArrayBuffer !== "undefined";
-const runtime = threaded ? "../runtime/" : "../runtime/single-thread/";
+const version = parameters.get("runtime");
+const runtimeRoot = new URL(
+  version && /^[a-f0-9]{16}$/.test(version) ? `../engine/${version}/` : "../runtime/",
+  import.meta.url,
+);
+const runtime = new URL(threaded ? "./" : "single-thread/", runtimeRoot);
 const documentLoadedAt = performance.now();
 /** @type {Map<PresentationLease["mode"], ReturnType<typeof createPresentation>>} */
 const presentations = new Map();
@@ -189,10 +194,7 @@ function preloadRuntime() {
             preload.as = "fetch";
           }
           preload.crossOrigin = "anonymous";
-          preload.href = new URL(
-            `${runtime}orbit-characters.${extension}`,
-            import.meta.url,
-          ).href;
+          preload.href = new URL(`orbit-characters.${extension}`, runtime).href;
           preload.onload = preload.onerror = () => resolve(undefined);
           document.head.append(preload);
         }),
@@ -213,9 +215,7 @@ async function loadRuntime(recordStartup) {
   const importStartedAt = performance.now();
   performance.mark("orbit-character.module-start");
   void preloadRuntime();
-  const { default: createOrbitModule } = threaded
-    ? await import("../runtime/orbit-characters.mjs")
-    : await import("../runtime/single-thread/orbit-characters.mjs");
+  const { default: createOrbitModule } = await import(new URL("orbit-characters.mjs", runtime).href);
   if (disposed) {
     return;
   }
@@ -223,7 +223,7 @@ async function loadRuntime(recordStartup) {
   const engineStartedAt = performance.now();
   performance.mark("orbit-character.engine-initialize");
   const engine = await createOrbitModule({
-    locateFile: (file) => new URL(`${runtime}${file}`, import.meta.url).href,
+    locateFile: (file) => new URL(file, runtime).href,
     onAbort: () => fail(),
   });
   // oxlint-disable-next-line no-console -- One fixed message per resolved module proves runtime reuse across presentation handoffs.
@@ -233,10 +233,7 @@ async function loadRuntime(recordStartup) {
   }
   recordStartup("engine_initialization", engineStartedAt);
   for (const extension of ["mjs", "wasm", "data"]) {
-    const url = new URL(
-      `${runtime}orbit-characters.${extension}`,
-      import.meta.url,
-    ).href;
+    const url = new URL(`orbit-characters.${extension}`, runtime).href;
     const resource = performance.getEntriesByName(url, "resource").at(-1);
     if (resource instanceof PerformanceResourceTiming) {
       recordStartup(

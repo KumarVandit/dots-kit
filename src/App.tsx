@@ -5,6 +5,7 @@ import {decodeAppearance,encodeAppearance,readNativeSave,writeNativeSave,clearNa
 import {MAX_CHARACTERS,PORTRAIT_VERSION,encodeLibraryThumbnail,readCharacterLibrary,writeCharacterLibrary,type SavedCharacter} from './native/library.js';
 import {applyCustomColor,readCustomColor,clearCustomColor,isNamedAppearance,readHistoricalBodyColor} from './native/custom-colors.js';
 import './native/studio.css';
+import defaultAppearance from '../public/dots-kit/default-appearance.json';
 
 type Preset={id:string;title:string;appearance:string};
 type View='editor'|'characters';
@@ -27,11 +28,14 @@ export default function App(){
  const latestLibrary=useRef(library);latestLibrary.current=library;
  const failedPortraits=useRef(new Set<string>());
  const [portraitAttempt,setPortraitAttempt]=useState(0);
- useEffect(()=>{const controller=new AbortController();void Promise.all([fetch('/dots-kit/catalog.json',{signal:controller.signal}).then(r=>r.json()),fetch('/dots-kit/default-appearance.json',{signal:controller.signal}).then(r=>r.json())]).then(([catalog,base])=>{
-   setPresets(catalog.presets);defaults.current=decodeAppearance(base.state);
+ useEffect(()=>{const controller=new AbortController();
+   // The tiny initial appearance ships with the app; gallery metadata must not
+   // delay mounting the engine or restoring a locally saved character.
+   defaults.current=decodeAppearance(defaultAppearance.state);
    const candidate=readNativeSave(),items=readCharacterLibrary(),match=items.find(item=>item.appearance===candidate?.appearance&&item.name===candidate?.name),saved=match?candidate:null;
    if(candidate&&!match)clearNativeSave();setLibrary(items);setName(saved?.name??'dot');setInitialState(saved?decodeAppearance(saved.appearance):defaults.current.slice());currentId.current=match?.id??null;
- }).catch(error=>{if(!controller.signal.aborted){setError(error.message);setBusy(false);}});return()=>{controller.abort();clearTimeout(colorTimer.current);clearTimeout(savedTimer.current);};},[]);
+   void fetch('/dots-kit/catalog.json',{signal:controller.signal}).then(r=>{if(!r.ok)throw new Error('The character library could not load.');return r.json();}).then(catalog=>setPresets(catalog.presets)).catch(error=>{if(!controller.signal.aborted)setError(error.message);});
+   return()=>{controller.abort();clearTimeout(colorTimer.current);clearTimeout(savedTimer.current);};},[]);
  useLayoutEffect(()=>{if(view==='characters'){setBounds({left:-2000,top:0,width:512,height:512});return;}const element=slot.current;if(!element)return;const measure=()=>{const r=element.getBoundingClientRect();setBounds({left:r.left,top:r.top,width:Math.max(1,r.width),height:Math.max(1,r.height)});};measure();const observer=new ResizeObserver(measure);observer.observe(element);window.addEventListener('resize',measure);window.addEventListener('scroll',measure,true);return()=>{observer.disconnect();window.removeEventListener('resize',measure);window.removeEventListener('scroll',measure,true);};},[view,initialState]);
  useEffect(()=>{if(view!=='characters'||!preview?.presets.length)return;for(const[id,visible]of visiblePresets.current)if(visible)void native.current?.command({action:'preset-thumbnail',value:id,visible:true}).catch(()=>{});},[view,preview?.presets.length]);
  useEffect(()=>{

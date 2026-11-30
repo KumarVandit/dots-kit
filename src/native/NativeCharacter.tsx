@@ -21,6 +21,7 @@ interface Props {
 
 /** The frame owns rendering, skinning, gestures and cleanup. */
 export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function NativeCharacter(props, ref) {
+  const runtimeVersion = document.querySelector<HTMLMetaElement>('meta[name="dots-runtime"]')?.content;
   const frame = useRef<HTMLIFrameElement>(null);
   const [geometry, setGeometry] = useState({ side: 0, fit: 1 });
   const geometryRef = useRef(geometry); geometryRef.current = geometry;
@@ -64,6 +65,12 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
       const message = event.data;
       if (message.type === 'orbit-character' && message.status === 'loaded') { loaded.current = true; start(); return; }
       if (message.ownerId !== owner.current) return;
+      if (message.type === 'orbit-character' && message.status === 'startup-stage' && frame.current) {
+        // Keep startup diagnostics inspectable without adding interface chrome.
+        const timings = JSON.parse(frame.current.dataset.startup ?? '{}');
+        timings[message.stage] = { ms: Math.round(message.durationMs), runtime: message.runtime, ...message.diagnostics };
+        frame.current.dataset.startup = JSON.stringify(timings);
+      }
       if (message.type === 'orbit-character-inspection' && message.view) latest.current.onInspectionChange?.(message.view);
       if (message.type === 'orbit-character') {
         if (message.status === 'failed') { latest.current.onBusy(false); latest.current.onError(`The native character could not start (${message.reason ?? 'renderer'}). Reload to retry.`); }
@@ -108,7 +115,7 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
   useEffect(() => { if (loaded.current) { latest.current.onBusy(true); start(); } }, [props.activity]);
   useEffect(() => { if (loaded.current) post({ type: 'orbit-character-inspection', view: props.inspection ?? {}, viewportScale: geometry.fit }); }, [props.inspection, geometry]);
 
-  return <iframe ref={frame} className="native-character-frame" style={{ position: 'absolute', width: geometry.side || undefined, height: geometry.side || undefined, left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }} src="/dots-kit/renderer/frame.html" title={props.inspection?.mode === 'orbit' ? "Character preview. Drag to rotate; Shift or right-drag to move; scroll or pinch to zoom; double-click to reset." : props.inspection?.mode === 'pan' ? "Character preview. Drag to move; scroll or pinch to zoom; double-click to reset." : "Interactive native character. Drag to play."} onLoad={() => {
+  return <iframe ref={frame} className="native-character-frame" style={{ position: 'absolute', width: geometry.side || undefined, height: geometry.side || undefined, left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }} src={`/dots-kit/renderer/frame.html${runtimeVersion?`?runtime=${runtimeVersion}`:''}`} title={props.inspection?.mode === 'orbit' ? "Character preview. Drag to rotate; Shift or right-drag to move; scroll or pinch to zoom; double-click to reset." : props.inspection?.mode === 'pan' ? "Character preview. Drag to move; scroll or pinch to zoom; double-click to reset." : "Interactive native character. Drag to play."} onLoad={() => {
     // Chromium otherwise paints an opaque default background when an iframe's
     // color scheme disagrees with its embedding page.
     if (frame.current?.contentDocument) {

@@ -23,7 +23,7 @@
 .native-controls-header { display: flex; height: 64px; flex-shrink: 0; align-items: center; gap: 12px; padding: 0 16px; }
 .native-icon-button { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; padding: 0; border: 0; border-radius: 50%; color: var(--native-muted); background: transparent; cursor: pointer; }
 .native-icon-button:hover { color: var(--native-text); background: #ffffff0b; }
-.native-tabs { display: flex; min-width: 0; gap: 20px; overflow-x: auto; scrollbar-width: none; }
+.native-tabs { display: flex; flex: 1; min-width: 0; gap: 20px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; touch-action: pan-x pinch-zoom; scrollbar-width: none; }
 .native-tabs::-webkit-scrollbar { display: none; }
 .native-tabs button { display: flex; min-height: 36px; flex-shrink: 0; align-items: center; padding: 0; border: 0; background: transparent; color: var(--native-muted); font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .native-tabs button[aria-selected='true'] { color: var(--native-text); font-weight: 600; }

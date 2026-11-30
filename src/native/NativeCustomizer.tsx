@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import './native.css';
 import {ColorPalette} from './ColorPalette.js';
 import {readCustomColor,readHistoricalBodyColor} from './custom-colors.js';
@@ -102,6 +102,35 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
   const tabs = useRef<HTMLDivElement>(null);
   const id = useId();
   useEffect(() => () => thumbnails.clearCache(), [thumbnails]);
+  useEffect(() => {
+    const row = tabs.current;
+    if (!row) return;
+    const wheel = (event: WheelEvent) => {
+      // Horizontal trackpad gestures stay native; ordinary mouse wheels also
+      // move the tab strip when there is hidden content in that direction.
+      if (event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? row.clientWidth : 1;
+      const next = Math.max(0, Math.min(row.scrollWidth - row.clientWidth, row.scrollLeft + event.deltaY * unit));
+      if (next !== row.scrollLeft) { event.preventDefault(); row.scrollLeft = next; }
+    };
+    row.addEventListener('wheel', wheel, { passive: false });
+    return () => row.removeEventListener('wheel', wheel);
+  }, []);
+  useLayoutEffect(() => {
+    const row = tabs.current;
+    if (!row) return;
+    const reveal = () => {
+      const selected = row.querySelector<HTMLButtonElement>('[aria-selected="true"]');
+      if (!selected) return;
+      const bounds = row.getBoundingClientRect(), item = selected.getBoundingClientRect();
+      if (item.left < bounds.left) row.scrollLeft += item.left - bounds.left;
+      else if (item.right > bounds.right) row.scrollLeft += item.right - bounds.right;
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [category]);
   const catalog = preview?.catalog ?? [];
   const selectedShape = catalog[0]?.find(option => option.selected)?.id ?? '';
   const customBodyColor = preview ? readCustomColor(preview.state,'body') : null;
@@ -117,7 +146,7 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? CATEGORIES.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + CATEGORIES.length) % CATEGORIES.length;
     event.preventDefault();
     setCategory(CATEGORIES[next].id);
-    tabs.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+    tabs.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus({ preventScroll: true });
   }
 
   return <section className="native-customizer" aria-label="Customize character" onKeyDown={event => { if (event.key === 'Escape') onClose(); }}>

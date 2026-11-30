@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import './native.css';
 import {ColorPalette} from './ColorPalette.js';
 import {readCustomColor,readHistoricalBodyColor} from './custom-colors.js';
+import {useCategoryPager} from './useCategoryPager.js';
 
 export interface NativeOption {
   id: string;
@@ -98,6 +99,8 @@ function NativeThumbnail({ provider, shape, category, option }: {
 /** Catalog-driven controls with a split character preview. */
 export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSave, onClose, onBrowsePresets, renderer, busy, error, onCustomColor, savedMessage }: NativeCustomizerProps) {
   const [category, setCategory] = useState<NativeCategory>(0);
+  const categoryIndex = CATEGORIES.findIndex(tab => tab.id === category);
+  const pager = useCategoryPager(categoryIndex, index => setCategory(CATEGORIES[index].id), CATEGORIES.length);
   const [thumbnails] = useState(createThumbnailProvider);
   const tabs = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -135,7 +138,6 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
   const selectedShape = catalog[0]?.find(option => option.selected)?.id ?? '';
   const customBodyColor = preview ? readCustomColor(preview.state,'body') : null;
   const bodyColor = customBodyColor ?? catalog[1]?.find(option => option.selected)?.color ?? (preview?readHistoricalBodyColor(preview.state):null) ?? undefined;
-  const options = (catalog[category] ?? []).filter(option => option.available || (category === 4 && option.selected));
   const selectedAccessory = catalog[4]?.find(option => option.selected);
   const selectedAccessories = (catalog[4] ?? []).filter(option => option.selected);
   const disabled = busy || !preview;
@@ -145,7 +147,7 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
     const index = CATEGORIES.findIndex(tab => tab.id === category);
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? CATEGORIES.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + CATEGORIES.length) % CATEGORIES.length;
     event.preventDefault();
-    setCategory(CATEGORIES[next].id);
+    pager.goTo(next);
     tabs.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus({ preventScroll: true });
   }
 
@@ -156,20 +158,26 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>}
         <div ref={tabs} className="native-tabs" role="tablist" aria-label="Character features" onKeyDown={changeCategory}>
-          {CATEGORIES.map(tab => <button key={tab.id} id={`${id}-${tab.id}-tab`} role="tab" type="button" aria-selected={category === tab.id} aria-controls={`${id}-${tab.id}`} tabIndex={category === tab.id ? 0 : -1} onClick={() => setCategory(tab.id)}>{tab.title}</button>)}
+          {CATEGORIES.map((tab,index) => <button key={tab.id} id={`${id}-${tab.id}-tab`} role="tab" type="button" aria-selected={category === tab.id} aria-controls={`${id}-${tab.id}`} tabIndex={category === tab.id ? 0 : -1} onClick={() => pager.goTo(index)}>{tab.title}</button>)}
         </div>
       </div>
-      <div id={`${id}-${category}`} className="native-options-scroll" role="tabpanel" aria-labelledby={`${id}-${category}-tab`} tabIndex={0}>
-        <div className="native-option-grid" role="group" aria-label={CATEGORIES.find(tab => tab.id === category)?.title} aria-busy={busy}>
-          {category === 4 && <button type="button" className={`native-option${!selectedAccessory ? ' is-selected' : ''}`} aria-label="None" aria-pressed={!selectedAccessory} disabled={disabled} onClick={() => { selectedAccessories.forEach(accessory => onCommand({ action: 'select', category: 4, value: accessory.id })); }}><NativeThumbnail provider={thumbnails} shape={selectedShape} category="accessory" option={{ id: 'none', title: 'None', slot: '', selected: !selectedAccessory, available: true }} /></button>}
-          {options.map(option => <button key={option.id} type="button" className={`native-option${option.selected ? ' is-selected' : ''}`} aria-label={option.title} aria-pressed={option.selected} title={option.title} disabled={disabled} onClick={() => onCommand({ action: 'select', category, value: option.id })}>
-            {category === 0
+      <div ref={pager.ref} className="native-options-pager" role="group" aria-label="Character options" tabIndex={-1}>
+       {CATEGORIES.map((tab,index) => {
+        const active=category===tab.id, nearby=Math.abs(index-categoryIndex)<=1;
+        const options=(catalog[tab.id]??[]).filter(option=>option.available||(tab.id===4&&option.selected));
+        return <div key={tab.id} id={`${id}-${tab.id}`} className="native-options-scroll" role="tabpanel" aria-labelledby={`${id}-${tab.id}-tab`} aria-hidden={!active} tabIndex={active?0:-1}>
+        <div className="native-option-grid" role="group" aria-label={tab.title} aria-busy={busy}>
+          {tab.id === 4 && <button type="button" className={`native-option${!selectedAccessory ? ' is-selected' : ''}`} aria-label="None" aria-pressed={!selectedAccessory} disabled={disabled} tabIndex={active?0:-1} onClick={() => { selectedAccessories.forEach(accessory => onCommand({ action: 'select', category: 4, value: accessory.id })); }}>{nearby&&<NativeThumbnail provider={thumbnails} shape={selectedShape} category="accessory" option={{ id: 'none', title: 'None', slot: '', selected: !selectedAccessory, available: true }} />}</button>}
+          {options.map(option => <button key={option.id} type="button" className={`native-option${option.selected ? ' is-selected' : ''}`} aria-label={option.title} aria-pressed={option.selected} title={option.title} disabled={disabled} tabIndex={active?0:-1} onClick={() => onCommand({ action: 'select', category:tab.id, value: option.id })}>
+            {tab.id === 0
               ? option.thumbnail
                 ? <span className="native-shape-mask" aria-hidden="true" style={{ maskImage: `url("${option.thumbnail}")`, WebkitMaskImage: `url("${option.thumbnail}")`, backgroundColor: bodyColor }} />
                 : <span className="native-option-fallback">{option.title}</span>
-              : <NativeThumbnail provider={thumbnails} shape={selectedShape} category={THUMBNAIL_CATEGORIES[category]} option={option} />}
+              : nearby&&<NativeThumbnail provider={thumbnails} shape={selectedShape} category={THUMBNAIL_CATEGORIES[tab.id]} option={option} />}
           </button>)}
         </div>
+       </div>;
+       })}
       </div>
       {category === 0 && preview && <div className="native-palette-region"><ColorPalette
         label="Body color" disabled={disabled} value={bodyColor??'#F56BB2'} onChange={onCustomColor?hex=>onCustomColor(hex,'body'):undefined}

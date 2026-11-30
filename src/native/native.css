@@ -27,7 +27,11 @@
 .native-tabs::-webkit-scrollbar { display: none; }
 .native-tabs button { display: flex; min-height: 36px; flex-shrink: 0; align-items: center; padding: 0; border: 0; background: transparent; color: var(--native-muted); font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .native-tabs button[aria-selected='true'] { color: var(--native-text); font-weight: 600; }
-.native-options-scroll { min-height: 0; flex: 1; overflow-y: auto; padding: 0 24px 16px; scrollbar-width: thin; scrollbar-color: #ffffff26 transparent; }
+.native-options-pager { display:flex; flex:1; min-height:0; min-width:0; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; scrollbar-width:none; user-select:none; cursor:grab; }
+.native-options-pager::-webkit-scrollbar { display:none; }
+.native-options-pager[data-dragging='true'] { scroll-snap-type:none; cursor:grabbing; }
+.native-options-pager[data-dragging='true'] * { cursor:grabbing !important; }
+.native-options-scroll { box-sizing:border-box; min-height: 0; min-width:0; height:100%; flex:0 0 100%; overflow-y:auto; overflow-x:hidden; scroll-snap-align:start; scroll-snap-stop:always; padding: 0 24px 16px; scrollbar-width:thin; scrollbar-color:#ffffff26 transparent; }
 .native-option-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .native-option { display: flex; position: relative; aspect-ratio: 1; min-width: 0; width: 100%; align-items: center; justify-content: center; padding: 8px; border: 1px solid transparent; border-radius: 16px; background: transparent; color: var(--native-text); cursor: pointer; overflow: hidden; }
 .native-option.is-selected { border-color: var(--native-text); box-shadow: inset 0 0 0 1px var(--native-text); }

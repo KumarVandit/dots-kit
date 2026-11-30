@@ -19,6 +19,7 @@ function engineDelivery(): Plugin {
     transformIndexHtml() {
       return [
         { tag: 'meta', attrs: { name: 'dots-runtime', content: runtimeVersion }, injectTo: 'head-prepend' },
+        { tag: 'link', attrs: { rel: 'modulepreload', href: '/dots-kit/renderer/frame.mjs', crossorigin: 'anonymous' }, injectTo: 'head-prepend' },
         {
           tag: 'script', injectTo: 'head-prepend',
           // Start the large downloads while React and the frame's module graph

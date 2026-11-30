@@ -33,7 +33,7 @@
 .native-options-pager::-webkit-scrollbar { display:none; }
 .native-options-pager[data-dragging='true'] { cursor:grabbing; }
 .native-options-pager[data-dragging='true'] * { cursor:grabbing !important; }
-.native-options-scroll { box-sizing:border-box; min-height:0; min-width:0; flex:1; overflow-y:auto; overflow-x:hidden; touch-action:pan-y pinch-zoom; padding:0 24px 16px; scrollbar-width:thin; scrollbar-color:#ffffff26 transparent; }
+.native-options-scroll { box-sizing:border-box; min-height:0; min-width:0; flex:1; margin-inline:8px; overflow-y:auto; overflow-x:hidden; touch-action:pan-y pinch-zoom; padding:0 16px 16px; }
 .native-option-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .native-option { display: flex; position: relative; aspect-ratio: 1; min-width: 0; width: 100%; align-items: center; justify-content: center; padding: 8px; border: 1px solid transparent; border-radius: 16px; background: transparent; color: var(--native-text); cursor: pointer; overflow: hidden; }
 .native-option.is-selected { border-color: var(--native-text); box-shadow: inset 0 0 0 1px var(--native-text); }
@@ -51,6 +51,7 @@
 .native-palette-viewport {min-width:0;box-sizing:border-box;border:1px solid #ffffff1a;border-radius:999px;background:var(--native-surface);}
 .native-palette-clip {position:relative;overflow:hidden;isolation:isolate;border-radius:inherit;}
 .native-palette {display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:3px;overflow-x:auto;overscroll-behavior-x:contain;padding:8px;box-sizing:border-box;scrollbar-width:none;}
+.native-palette::-webkit-scrollbar {display:none;}
 .native-swatch { display: flex; width: 40px; height: 40px; flex: 0 0 40px; align-items: center; justify-content: center; padding: 2px; border: 2px solid transparent; border-radius: 50%; background: transparent; cursor: pointer; }
 .native-swatch.is-selected { border-color: var(--native-text); }
 /* Filter only the fill, then clip its output to the original circle. */
@@ -74,7 +75,7 @@
   .native-renderer { min-height: 100px; margin: 0 -24px; }
   .native-controls { order: 1; flex: 1; min-height: 0; }
   .native-controls-header { height: 56px; gap: 8px; padding: 0 12px; }
-  .native-options-scroll { padding-right: 16px; padding-left: 16px; }
+  .native-options-scroll { padding-right: 8px; padding-left: 8px; }
   .native-option-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .native-palette-region { padding: 0 12px 16px; }
   .native-tabs { gap: 16px; }
@@ -117,3 +118,18 @@
 
 .native-color-delete {padding:0;border:0;background:transparent;color:#a0a0a0;font-size:12px;cursor:pointer;}
 .native-color-delete:hover {color:#fff;}
+
+/* Balance classic scrollbar gutters without adding space for overlay scrollbars.
+   Keep the track inset from panel edges; never let it resize only one grid side. */
+:where(.native-options-scroll,.native-library-content,.native-color-popover) {
+  scrollbar-width:thin;
+  scrollbar-color:#ffffff30 transparent;
+  scrollbar-gutter:stable both-edges;
+  overscroll-behavior-y:contain;
+}
+@supports not (scrollbar-width:thin) {
+  :where(.native-options-scroll,.native-library-content,.native-color-popover)::-webkit-scrollbar {width:6px;height:6px;}
+  :where(.native-options-scroll,.native-library-content,.native-color-popover)::-webkit-scrollbar-track {background:transparent;}
+  :where(.native-options-scroll,.native-library-content,.native-color-popover)::-webkit-scrollbar-thumb {border-radius:999px;background:#ffffff30;}
+  :where(.native-options-scroll,.native-library-content,.native-color-popover)::-webkit-scrollbar-button {display:none;}
+}

@@ -70,6 +70,7 @@ export function createPresentation({
     attemptedThumbnails.clear();
     failedThumbnails.clear();
     customThumbnailState = undefined;
+    savedThumbnailRequests.length = 0;
     hoverResumeAt = 0;
     editorListening = false;
     lastPreparation = undefined;
@@ -203,6 +204,8 @@ export function createPresentation({
   const failedThumbnails = new Set();
   /** @type {Uint8Array | undefined} */
   let customThumbnailState;
+  /** @type {Array<{id: number, state: Uint8Array, lease: PresentationLease | undefined}>} */
+  const savedThumbnailRequests = [];
   let completingEdit = false;
   let editSubmitted = false;
   /** @type {import("../runtime/orbit-enums.mjs").Quality} */
@@ -1176,6 +1179,15 @@ export function createPresentation({
           preview: preview(),
         });
       }
+      if (data.action === "library-thumbnail") {
+        if (!(data.state instanceof Uint8Array) || data.state.length > 65536 ||
+            engine.validateAppearance(data.state) || savedThumbnailRequests.length >= 12) {
+          return respond(data.id, { error: true });
+        }
+        savedThumbnailRequests.push({ id: data.id, state: data.state.slice(), lease: requestLease });
+        void generateThumbnails();
+        return;
+      }
       if (data.action === "snapshot") {
         finishFrameSample("interrupted");
         pending = {
@@ -1622,8 +1634,10 @@ export function createPresentation({
     let activityBound = false;
     try {
       while (!disposed && presented && lease === thumbnailLease) {
-        const state = customThumbnailState;
-        customThumbnailState = undefined;
+        const saved = savedThumbnailRequests.shift();
+        const state = saved?.state ?? customThumbnailState;
+        if (!saved) customThumbnailState = undefined;
+        let savedReplied = false;
         const waitingPresets = state
           ? []
           : presets.filter(
@@ -1657,10 +1671,13 @@ export function createPresentation({
             portrait.id = `${canvas.id}-portrait`;
             portrait.style.display = "none";
             document.body.append(portrait);
-            renderer = new engine.Character(`#${portrait.id}`, 256, 256, {
+            // Leave enough source pixels after the native camera's margins are
+            // cropped away, then downsample to the final 512px portrait.
+            renderer = new engine.Character(`#${portrait.id}`, 1536, 1536, {
               activities: needsActivity,
             });
-            renderer.setQuality(Quality.Compact);
+            renderer.setQuality(Quality.Balanced);
+            renderer.setDisplayScale(3);
             renderer.setReducedMotion(true);
             activityBound = false;
           }
@@ -1710,7 +1727,7 @@ export function createPresentation({
               return;
             }
             if (
-              (state && customThumbnailState) ||
+              (state && !saved && customThumbnailState) ||
               (preset && !visiblePresets.has(preset.id))
             ) {
               break;
@@ -1733,7 +1750,7 @@ export function createPresentation({
               continue;
             }
             const fitted = fittedFrame(portrait);
-            const image = fitted && uploadThumbnail(fitted, preset ? 256 : 512);
+            const image = fitted && uploadThumbnail(fitted, 512);
             if (!image) {
               renderer.setReducedMotion(true);
               continue;
@@ -1747,12 +1764,18 @@ export function createPresentation({
               return;
             }
             if (
-              (state && customThumbnailState) ||
+              (state && !saved && customThumbnailState) ||
               (preset && !visiblePresets.has(preset.id))
             ) {
               break;
             }
             if (blob) {
+              if (saved) {
+                const bytes = await blob.arrayBuffer();
+                reply(saved.id, { png: new Uint8Array(bytes) }, saved.lease);
+                savedReplied = true;
+                break;
+              }
               if (preset) {
                 // Retain canonical artwork in the owner, beyond this iframe's lifetime.
                 postMessage(
@@ -1782,6 +1805,7 @@ export function createPresentation({
           portrait?.remove();
           portrait = undefined;
         } finally {
+          if (saved && !savedReplied) reply(saved.id, { error: true }, saved.lease);
           if (
             !disposed &&
             presented &&
@@ -1950,6 +1974,7 @@ export function createPresentation({
       if (!neutralBounds) {
         return false;
       }
+      framedContext.imageSmoothingQuality = "high";
       const neutralScale =
         Math.min(width / neutralBounds.width, height / neutralBounds.height) *
         0.9;

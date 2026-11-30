@@ -2,7 +2,7 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {NativeCharacter,type NativeCharacterHandle,type InspectionView} from './native/NativeCharacter.js';
 import {NativeCustomizer,type NativeCommand,type NativePreview} from './native/NativeCustomizer.js';
 import {decodeAppearance,encodeAppearance,readNativeSave,writeNativeSave,clearNativeSave} from './native/state.js';
-import {MAX_CHARACTERS,readCharacterLibrary,writeCharacterLibrary,type SavedCharacter} from './native/library.js';
+import {MAX_CHARACTERS,PORTRAIT_VERSION,encodeLibraryThumbnail,readCharacterLibrary,writeCharacterLibrary,type SavedCharacter} from './native/library.js';
 import {applyCustomColor,readCustomColor,clearCustomColor,isNamedAppearance,readHistoricalBodyColor} from './native/custom-colors.js';
 import './native/studio.css';
 
@@ -24,6 +24,9 @@ export default function App(){
  const native=useRef<NativeCharacterHandle>(null),slot=useRef<HTMLDivElement>(null),defaults=useRef<Uint8Array|null>(null),currentId=useRef<string|null>(null);
  const visiblePresets=useRef(new Map<string,boolean>()),colorTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined),savedTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const latestPreview=useRef(preview);latestPreview.current=preview;
+ const latestLibrary=useRef(library);latestLibrary.current=library;
+ const failedPortraits=useRef(new Set<string>());
+ const [portraitAttempt,setPortraitAttempt]=useState(0);
  useEffect(()=>{const controller=new AbortController();void Promise.all([fetch('/orbit/catalog.json',{signal:controller.signal}).then(r=>r.json()),fetch('/orbit/default-appearance.json',{signal:controller.signal}).then(r=>r.json())]).then(([catalog,base])=>{
    setPresets(catalog.presets);defaults.current=decodeAppearance(base.state);
    const candidate=readNativeSave(),items=readCharacterLibrary(),match=items.find(item=>item.appearance===candidate?.appearance&&item.name===candidate?.name),saved=match?candidate:null;
@@ -31,6 +34,27 @@ export default function App(){
  }).catch(error=>{if(!controller.signal.aborted){setError(error.message);setBusy(false);}});return()=>{controller.abort();clearTimeout(colorTimer.current);clearTimeout(savedTimer.current);};},[]);
  useLayoutEffect(()=>{if(view==='characters'){setBounds({left:-2000,top:0,width:512,height:512});return;}const element=slot.current;if(!element)return;const measure=()=>{const r=element.getBoundingClientRect();setBounds({left:r.left,top:r.top,width:Math.max(1,r.width),height:Math.max(1,r.height)});};measure();const observer=new ResizeObserver(measure);observer.observe(element);window.addEventListener('resize',measure);window.addEventListener('scroll',measure,true);return()=>{observer.disconnect();window.removeEventListener('resize',measure);window.removeEventListener('scroll',measure,true);};},[view,initialState]);
  useEffect(()=>{if(view!=='characters'||!preview?.presets.length)return;for(const[id,visible]of visiblePresets.current)if(visible)void native.current?.command({action:'preset-thumbnail',value:id,visible:true}).catch(()=>{});},[view,preview?.presets.length]);
+ useEffect(()=>{
+   if(view!=='characters'||busy||!preview)return;
+   const item=library.find(value=>value.thumbnailVersion!==PORTRAIT_VERSION&&!failedPortraits.current.has(value.id+value.appearance));
+   if(!item)return;
+   let cancelled=false;
+   void (async()=>{
+     try {
+       const reply=await native.current?.command({action:'library-thumbnail',state:decodeAppearance(item.appearance)});
+       if(!reply?.png)throw new Error('Preview unavailable.');
+       const thumbnail=await encodeLibraryThumbnail(reply.png);
+       if(cancelled||latestLibrary.current!==library)return;
+       const next=library.map<SavedCharacter>(value=>value.id===item.id?{...value,thumbnail,thumbnailVersion:PORTRAIT_VERSION}:value);
+       // A quota failure keeps the upgraded portrait in memory and the saved character intact.
+       try{writeCharacterLibrary(next);}catch{}
+       setLibrary(next);
+     }catch{
+       if(!cancelled){failedPortraits.current.add(item.id+item.appearance);setPortraitAttempt(value=>value+1);}
+     }
+   })();
+   return()=>{cancelled=true;};
+ },[view,library,busy,Boolean(preview),portraitAttempt]);
  async function execute(request:NativeCommand&{state?:Uint8Array;visible?:boolean}){if(!native.current)return;setError('');try{const reply=await native.current.command(request);if(reply.rejected)setError('That combination is unavailable.');return reply;}catch(error){setBusy(false);setError(error instanceof Error?error.message:'Could not update the character.');}}
  const colorRevision=useRef(0),pendingTint=useRef<{hex:string;target:'body'|{accessory:string}}|null>(null);
  async function command(request:NativeCommand){
@@ -73,8 +97,10 @@ export default function App(){
    const appearance=encodeAppearance(result.state),safeName=name.trim()||'dot';
    const existing=currentId.current??library.find(item=>item.appearance===appearance&&item.name===safeName)?.id;
    if(!existing&&library.length>=MAX_CHARACTERS)throw new Error('Your library is full. Delete a saved character first.');
-   const bitmap=await createImageBitmap(new Blob([new Uint8Array(result.png)],{type:'image/png'}));const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const context=canvas.getContext('2d');if(!context){bitmap.close();throw new Error('Could not save preview.');}context.drawImage(bitmap,0,0,128,128);bitmap.close();
-   const item:SavedCharacter={id:existing??crypto.randomUUID(),name:safeName,appearance,thumbnail:canvas.toDataURL('image/webp',.82)};
+   const portrait=await execute({action:'library-thumbnail',state:result.state});
+   if(!portrait?.png)throw new Error('Could not prepare a high-resolution preview. Try saving again.');
+   const thumbnail=await encodeLibraryThumbnail(portrait.png);
+   const item:SavedCharacter={id:existing??crypto.randomUUID(),name:safeName,appearance,thumbnail,thumbnailVersion:PORTRAIT_VERSION};
    const next=existing?library.map(value=>value.id===existing?item:value):[...library,item];writeCharacterLibrary(next);writeNativeSave({version:1,name:safeName,appearance});setLibrary(next);currentId.current=item.id;setName(safeName);setSavedMessage('Saved');clearTimeout(savedTimer.current);savedTimer.current=setTimeout(()=>setSavedMessage(''),1600);
  }catch(error){setError(error instanceof Error?error.message:'Could not save locally.');}}
  const renderer=<div ref={slot} className="native-slot-anchor"/>;

@@ -77,6 +77,8 @@ Open [localhost:3428](http://127.0.0.1:3428/). The editor opens with Shape, Eyes
 
 Local saves belong to the current browser and origin. The SDK's appearance bytes can also be stored by your app using `encodeAppearance` / `decodeAppearance`.
 
+Gallery portraits render at 512×512. Older saved previews refresh automatically from their saved appearance when you open the character library.
+
 ## Development
 
 ```sh

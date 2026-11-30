@@ -27,14 +27,20 @@
 .native-tabs::-webkit-scrollbar { display: none; }
 .native-tabs button { display: flex; min-height: 36px; flex-shrink: 0; align-items: center; padding: 0; border: 0; background: transparent; color: var(--native-muted); font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .native-tabs button[aria-selected='true'] { color: var(--native-text); font-weight: 600; }
-.native-options-pager { display:flex; flex:1; min-height:0; min-width:0; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; scrollbar-width:none; user-select:none; cursor:grab; }
+.native-options-pager { position:relative; flex:1; min-height:0; min-width:0; overflow:hidden; user-select:none; cursor:grab; }
+.native-options-track { display:flex; width:100%; height:100%; transform:translate3d(0,0,0); }
+.native-options-page { display:flex; flex-direction:column; box-sizing:border-box; min-width:0; min-height:0; height:100%; flex:0 0 100%; }
 .native-options-pager::-webkit-scrollbar { display:none; }
-.native-options-pager[data-dragging='true'] { scroll-snap-type:none; cursor:grabbing; }
+.native-options-pager[data-dragging='true'] { cursor:grabbing; }
 .native-options-pager[data-dragging='true'] * { cursor:grabbing !important; }
-.native-options-scroll { box-sizing:border-box; min-height: 0; min-width:0; height:100%; flex:0 0 100%; overflow-y:auto; overflow-x:hidden; scroll-snap-align:start; scroll-snap-stop:always; padding: 0 24px 16px; scrollbar-width:thin; scrollbar-color:#ffffff26 transparent; }
+.native-options-scroll { box-sizing:border-box; min-height:0; min-width:0; flex:1; overflow-y:auto; overflow-x:hidden; touch-action:pan-y pinch-zoom; padding:0 24px 16px; scrollbar-width:thin; scrollbar-color:#ffffff26 transparent; }
 .native-option-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .native-option { display: flex; position: relative; aspect-ratio: 1; min-width: 0; width: 100%; align-items: center; justify-content: center; padding: 8px; border: 1px solid transparent; border-radius: 16px; background: transparent; color: var(--native-text); cursor: pointer; overflow: hidden; }
 .native-option.is-selected { border-color: var(--native-text); box-shadow: inset 0 0 0 1px var(--native-text); }
+.native-option,.native-swatch { transition:scale 120ms cubic-bezier(.2,0,0,1),background-color 120ms ease-out,border-color 120ms ease-out; }
+.native-option:active:not(:disabled),.native-swatch:active:not(:disabled) { scale:.96; }
+.native-options-pager[data-dragging='true'] .native-option { scale:1; }
+.native-tabs button { transition:color 120ms ease-out; }
 .native-shape-mask { display: block; width: 64px; height: 64px; max-width: 100%; max-height: 100%; background: var(--native-text); mask-size: contain; mask-repeat: no-repeat; mask-position: center; -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; }
 .native-option-fallback { display: flex; height: 100%; align-items: center; justify-content: center; padding: 4px; color: var(--native-muted); font-size: 12px; line-height: 1.3; text-align: center; }
 .native-thumbnail { display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; }
@@ -82,7 +88,7 @@
   .native-name { font-size:26px !important; }
   .native-option-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
-@media (prefers-reduced-motion: reduce) { .native-thumbnail-loading { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .native-thumbnail-loading { animation:none; } .native-option,.native-swatch,.native-tabs button { transition:none; } .native-option:active,.native-swatch:active { scale:1; } }
 
 .native-color-popover { position:fixed; z-index:60; display:flex; flex-direction:column; gap:14px; width:min(260px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; padding:16px; border:1px solid #ffffff16; border-radius:18px; background:var(--native-surface,#181818); color:var(--native-text,#f5f5f5); box-shadow:0 12px 36px #0005; font-family:'Inter Variable',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; font-size:12px; color-scheme:dark; }
 .native-color-popover * { box-sizing:border-box; }

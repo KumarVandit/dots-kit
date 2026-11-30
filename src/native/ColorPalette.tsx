@@ -7,6 +7,7 @@ export interface ColorPaletteProps {
   onSelect(id:string):void;
   value: string;
   disabled?: boolean;
+  inactive?: boolean;
   label: string;
   onChange?: (hex:string)=>void;
 }
@@ -14,7 +15,7 @@ const COLORS_CHANGED = 'dots-kit:colors-change';
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
 /** One scrollable swatch row for built-in and saved colors. */
-export function ColorPalette({options,onSelect,value,disabled=false,label,onChange}:ColorPaletteProps) {
+export function ColorPalette({options,onSelect,value,disabled=false,inactive=false,label,onChange}:ColorPaletteProps) {
   const normalized = normalizeHex(value) ?? DEFAULT_CUSTOM_COLOR;
   const [colors, setColors] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
@@ -30,6 +31,7 @@ export function ColorPalette({options,onSelect,value,disabled=false,label,onChan
   const emitted = useRef<string | null>(null);
   const id = useId();
   const hex = hsvToHex(hsv);
+  useEffect(()=>{if(inactive)setOpen(false);},[inactive]);
 
   useEffect(() => {
     const sync = () => setColors(readSavedColors());
@@ -170,7 +172,7 @@ export function ColorPalette({options,onSelect,value,disabled=false,label,onChan
       event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:(index+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;
       buttons[next]?.focus();buttons[next]?.scrollIntoView({block:'nearest',inline:'nearest'});
     }}>
-      {onChange&&<button ref={wheel} type="button" className="native-swatch" disabled={disabled}
+      {onChange&&<button ref={wheel} type="button" className="native-swatch" disabled={disabled} tabIndex={inactive?-1:0}
         aria-label={`Choose custom ${label.toLowerCase()}`} title="Choose a custom color" aria-haspopup="dialog"
         aria-expanded={open&&trigger.current===wheel.current} aria-controls={open&&trigger.current===wheel.current?id:undefined}
         onClick={event=>edit(event.currentTarget,normalized)}>
@@ -178,13 +180,13 @@ export function ColorPalette({options,onSelect,value,disabled=false,label,onChan
       </button>}
       {options.map(option=>{
         const selected=option.selected||(!anySelected&&normalizeHex(option.color)===normalized);
-        return <button key={option.id} type="button" className={`native-swatch${selected?' is-selected':''}`} aria-label={option.title} aria-pressed={selected}
+        return <button key={option.id} type="button" className={`native-swatch${selected?' is-selected':''}`} aria-label={option.title} aria-pressed={selected} tabIndex={inactive?-1:0}
           title={selected&&onChange?`Edit ${option.title} color`:option.title} disabled={disabled}
           onClick={event=>{if(selected&&onChange)edit(event.currentTarget,normalized);else onSelect(option.id);}}
           onContextMenu={event=>{if(onChange){event.preventDefault();edit(event.currentTarget,normalizeHex(option.color)??normalized);}}}
         ><span className="native-swatch-clip"><span className="native-swatch-fill" style={{backgroundColor:option.color}}/></span></button>;
       })}
-      {custom.map(color=><button key={color} type="button" className={`native-swatch${normalized===color?' is-selected':''}`} aria-label={normalized===color?`Edit color ${color}`:`Use color ${color}`} aria-pressed={normalized===color}
+      {custom.map(color=><button key={color} type="button" className={`native-swatch${normalized===color?' is-selected':''}`} aria-label={normalized===color?`Edit color ${color}`:`Use color ${color}`} aria-pressed={normalized===color} tabIndex={inactive?-1:0}
         title={normalized===color?`Edit color ${color}`:color} disabled={disabled}
         onClick={event=>{if(normalized===color)edit(event.currentTarget,color);else {emitted.current=color;onChange?.(color);}}}
         onContextMenu={event=>{event.preventDefault();edit(event.currentTarget,color);}}
@@ -192,7 +194,7 @@ export function ColorPalette({options,onSelect,value,disabled=false,label,onChan
     </div>
     </div>
     </div>
-    {open && createPortal(<div ref={popover} id={id} className="native-color-popover" role="dialog" aria-label={`${label} picker`} style={position} onKeyDown={event => event.stopPropagation()}>
+    {open && !inactive && createPortal(<div ref={popover} id={id} className="native-color-popover" role="dialog" aria-label={`${label} picker`} style={position} onKeyDown={event => event.stopPropagation()}>
       <div className="native-color-popover-header"><span>{label}</span><button type="button" aria-label="Close color picker" onClick={() => { close(); }}>×</button></div>
       <div ref={square} className="native-color-square" role="slider" tabIndex={onChange ? 0 : -1} aria-label={`${label} saturation and brightness`} aria-describedby={`${id}-hint`} aria-disabled={!onChange} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(hsv.s * 100)} aria-valuetext={`Saturation ${Math.round(hsv.s * 100)}%, brightness ${Math.round(hsv.v * 100)}%`} style={{ backgroundColor: hsvToHex({ h: hsv.h, s: 1, v: 1 }) }} onPointerDown={event => {
         if (!event.isPrimary || event.button !== 0 || !onChange) return;

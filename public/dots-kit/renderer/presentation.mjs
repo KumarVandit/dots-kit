@@ -972,7 +972,7 @@ export function createPresentation({
   /** @param {MessageEvent<Record<string, unknown>>} event */
   async function receive({ source, origin, data }) {
     if (source === parent && origin === location.origin && data?.type === "orbit-character-inspection") {
-      externalActivation = data.externalActivation === true;
+      if(typeof data.externalActivation==='boolean')externalActivation=data.externalActivation;
       inspection.update(data.view, data.viewportScale);
       return;
     }

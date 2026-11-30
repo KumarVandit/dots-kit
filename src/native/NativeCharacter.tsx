@@ -30,6 +30,7 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
   const geometryRef = useRef(geometry); geometryRef.current = geometry;
   const owner = useRef(`dot-${crypto.randomUUID()}`);
   const latest = useRef(props); latest.current = props;
+  const inspectionEcho = useRef<InspectionView | undefined>(undefined);
   const appearance = useRef(props.initialState);
   const nextId = useRef(0);
   const pending = useRef(new Map<number, { resolve(reply: NativeReply): void; reject(error: Error): void; timeout: ReturnType<typeof setTimeout> }>());
@@ -74,7 +75,7 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
         timings[message.stage] = { ms: Math.round(message.durationMs), runtime: message.runtime, ...message.diagnostics };
         frame.current.dataset.startup = JSON.stringify(timings);
       }
-      if (message.type === 'orbit-character-inspection' && message.view) latest.current.onInspectionChange?.(message.view);
+      if (message.type === 'orbit-character-inspection' && message.view) { inspectionEcho.current=message.view; if(frame.current)frame.current.dataset.inspection=JSON.stringify(message.view); latest.current.onInspectionChange?.(message.view); }
       if (message.type === 'orbit-character-animation') latest.current.onAnimation?.(message as PreviewAnimationEvent);
       if (message.type === 'orbit-character-activate') latest.current.onActivate?.();
       if (message.type === 'orbit-character') {
@@ -118,7 +119,10 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
   }, []);
 
   useEffect(() => { if (loaded.current) { latest.current.onBusy(true); start(); } }, [props.activity]);
-  useEffect(() => { if (loaded.current) post({ type: 'orbit-character-inspection', view: props.inspection ?? {}, viewportScale: geometry.fit, externalActivation: Boolean(props.onActivate) }); }, [props.inspection, geometry, Boolean(props.onActivate)]);
+  // Parent state mirrors the live camera; sending that same value back can
+  // rewind a newer pointer event during a fast drag.
+  useEffect(() => { if (loaded.current && props.inspection!==inspectionEcho.current) post({ type:'orbit-character-inspection',view:props.inspection??{} }); }, [props.inspection]);
+  useEffect(() => { if (loaded.current) post({ type:'orbit-character-inspection',viewportScale:geometry.fit,externalActivation:Boolean(props.onActivate) }); }, [geometry.fit,Boolean(props.onActivate)]);
 
   return <iframe ref={frame} className="native-character-frame" style={{ position: 'absolute', width: geometry.side || undefined, height: geometry.side || undefined, left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }} src={`/dots-kit/renderer/frame.html${runtimeVersion?`?runtime=${runtimeVersion}`:''}`} title={props.inspection?.mode === 'orbit' ? "Character preview. Click to animate; drag to rotate; Shift or right-drag to move; scroll or pinch to zoom; double-click to reset." : props.inspection?.mode === 'pan' ? "Character preview. Drag to move; scroll or pinch to zoom; double-click to reset." : "Interactive native character. Drag to play."} onLoad={() => {
     // Chromium otherwise paints an opaque default background when an iframe's

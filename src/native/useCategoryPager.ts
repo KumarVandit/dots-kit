@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { PAGER_SETTLE_MS, resistedPosition, springFrames, springSample } from './pager-motion.js';
+import { PAGER_SETTLE_MS, closestPage, dragPageStep, springFrames, springSample, wrapPage } from './pager-motion.js';
 
 export function pageAfterDrag(start: number, dx: number, dy: number, velocity: number, width: number, count: number): number {
-  if (width <= 0 || Math.abs(dx) <= Math.abs(dy) * 1.2) return start;
-  const passedDistance = Math.abs(dx) >= Math.min(96, Math.max(40, width * .2));
-  const flicked = Math.abs(dx) >= 20 && Math.abs(velocity) >= .5 && Math.sign(velocity) === Math.sign(dx);
-  return passedDistance || flicked ? Math.max(0, Math.min(count - 1, start + (dx < 0 ? 1 : -1))) : start;
+  return wrapPage(start + dragPageStep(dx, dy, velocity, width), count);
 }
 
 /** One compositor-backed motion model for clicks, touch, mouse and trackpads. */
@@ -21,19 +18,30 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
     if (!row || !track) return;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const measuredWidth = () => row.getBoundingClientRect().width;
-    let width = measuredWidth(), position = selected.current * width, suppressClick = false;
+    let width = measuredWidth(), position = selected.current * width, suppressClick = false, originPage = NaN;
+    const pages = Array.from(track.children) as HTMLElement[];
     type Motion = { animation: Animation; from: number; to: number; velocity: number };
-    type Grab = { id: number; x: number; y: number; start: number; page: number; lastX: number; lastAt: number; velocity: number; moved: boolean };
+    type Grab = { id: number; capture: Element; x: number; y: number; start: number; page: number; lastX: number; lastAt: number; velocity: number; moved: boolean; interrupted: boolean };
     let motion: Motion | undefined, grab: Grab | undefined;
     let wheelTimer: ReturnType<typeof setTimeout> | undefined;
-    let wheelStart: { page: number; position: number; at: number; velocity: number } | undefined;
-    const clamp = (page: number) => Math.max(0, Math.min(count - 1, page));
-    const nearest = () => clamp(Math.round(position / Math.max(1, width)));
+    let wheelStart: { page: number; position: number; at: number; velocity: number; settled: boolean } | undefined;
+    const nearest = () => Math.round(position / Math.max(1, width));
     const publish = (page: number) => {
+      page = wrapPage(page, count);
       if (page !== selected.current && row.contains(document.activeElement)) row.focus({ preventScroll: true });
       selected.current = page; row.dataset.page = String(page); change.current(page);
     };
-    const paint = (next: number) => { position = next; track.style.transform = `translate3d(${-position}px,0,0)`; };
+    // Rotate the same mounted pages outside the visible viewport. The virtual
+    // position stays continuous through either end, without cloned controls.
+    const paint = (next: number) => {
+      position = next;
+      const first = count > 1 ? Math.floor(position / Math.max(1,width)) - 1 : 0;
+      if (first !== originPage) {
+        originPage = first;
+        pages.forEach((page,index) => { page.style.order = String(wrapPage(index-first,count)); });
+      }
+      track.style.transform = `translate3d(${originPage*width-position}px,0,0)`;
+    };
     const interrupt = () => {
       let velocity = 0;
       if (motion) {
@@ -47,18 +55,20 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
       delete row.dataset.animating;
       return velocity;
     };
-    const settle = (page: number, immediate = false, releaseVelocity?: number) => {
+    const settle = (page: number, immediate = false, releaseVelocity?: number, logical = false) => {
       const inheritedVelocity = interrupt();
-      page = clamp(page); publish(page);
+      if(logical)page=closestPage(page,position/Math.max(1,width),count);
+      publish(page);
       const to = page * width;
       const velocity = Math.max(-width * 6, Math.min(width * 6, releaseVelocity ?? inheritedVelocity));
       if (immediate || reduced.matches || Math.abs(position - to) < .5) {
         paint(to); track.style.willChange = ''; return;
       }
       const from = position;
-      track.style.willChange = 'transform'; track.style.transform = `translate3d(${-to}px,0,0)`;
+      const origin = originPage*width;
+      track.style.willChange = 'transform'; track.style.transform = `translate3d(${origin-to}px,0,0)`;
       row.dataset.animating = 'true';
-      const animation = track.animate(springFrames(from, to, velocity), { duration: PAGER_SETTLE_MS, easing: 'linear', fill: 'both' });
+      const animation = track.animate(springFrames(from, to, velocity, origin), { duration: PAGER_SETTLE_MS, easing: 'linear', fill: 'both' });
       motion = { animation, from, to, velocity };
       animation.onfinish = () => {
         if (motion?.animation !== animation) return;
@@ -66,75 +76,89 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
         delete row.dataset.animating; track.style.willChange = '';
       };
     };
-    controller.current = (page, immediate) => { clearTimeout(wheelTimer); wheelStart = undefined; settle(page, immediate); };
+    const releaseGrab = () => {
+      const current=grab;grab=undefined;delete row.dataset.dragging;
+      if(current?.capture.hasPointerCapture(current.id))current.capture.releasePointerCapture(current.id);
+    };
+    controller.current = (page, immediate) => { releaseGrab(); clearTimeout(wheelTimer); wheelStart = undefined; settle(page, immediate, undefined, true); };
     const excluded = (target: EventTarget | null) => target instanceof Element && Boolean(target.closest('.native-palette-region,input,textarea,select'));
     const down = (event: PointerEvent) => {
+      // A new click, including one in the excluded color strip, must never
+      // inherit suppression from the previous drag's generated click.
+      suppressClick = false;
       if (!event.isPrimary || event.button !== 0 || excluded(event.target) || grab) return;
-      suppressClick = false; clearTimeout(wheelTimer); wheelStart = undefined; interrupt();
-      grab = { id: event.pointerId, x: event.clientX, y: event.clientY, start: position, page: nearest(), lastX: event.clientX, lastAt: event.timeStamp, velocity: 0, moved: false };
+      const interrupted=Boolean(motion);
+      clearTimeout(wheelTimer); wheelStart = undefined; interrupt();
+      const capture=event.target instanceof Element?event.target.closest('button')??row:row;
+      grab = { id: event.pointerId, capture, x: event.clientX, y: event.clientY, start: position, page: nearest(), lastX: event.clientX, lastAt: event.timeStamp, velocity: 0, moved: false, interrupted };
+      capture.setPointerCapture(event.pointerId);
     };
     const move = (event: PointerEvent) => {
       if (!grab || grab.id !== event.pointerId) return;
       const dx = event.clientX - grab.x, dy = event.clientY - grab.y;
       if (!grab.moved) {
-        if (Math.abs(dy) > 7 && Math.abs(dy) >= Math.abs(dx)) { const page = grab.page; grab = undefined; settle(page); return; }
+        if (Math.abs(dy) > 7 && Math.abs(dy) >= Math.abs(dx)) { const page = grab.page; releaseGrab(); settle(page); return; }
         if (Math.abs(dx) < 7) return;
         grab.moved = true; row.focus({ preventScroll: true });
-        row.dataset.dragging = 'true'; track.style.willChange = 'transform'; row.setPointerCapture(event.pointerId);
+        row.dataset.dragging = 'true'; track.style.willChange = 'transform'; grab.capture=row; row.setPointerCapture(event.pointerId);
       }
       event.preventDefault();
       const instant = (event.clientX - grab.lastX) / Math.max(1, event.timeStamp - grab.lastAt);
       grab.velocity = grab.velocity * .4 + instant * .6; grab.lastX = event.clientX; grab.lastAt = event.timeStamp;
       const next = Math.max((grab.page - 1) * width, Math.min((grab.page + 1) * width, grab.start - dx));
-      paint(resistedPosition(next, width, count)); publish(nearest());
+      paint(next); publish(nearest());
     };
     const end = (event: PointerEvent) => {
-      if (!grab || event.pointerId !== grab.id || (event.type === 'lostpointercapture' && event.target !== row)) return;
-      const current = grab; grab = undefined; delete row.dataset.dragging;
-      if (row.hasPointerCapture(event.pointerId)) row.releasePointerCapture(event.pointerId);
-      if (!current.moved) { if (Math.abs(position - nearest() * width) > .5) settle(nearest()); return; }
+      if (!grab || event.pointerId !== grab.id || (event.type === 'lostpointercapture' && event.target !== grab.capture)) return;
+      const current = grab; releaseGrab();
+      if (!current.moved) { suppressClick=current.interrupted; if (Math.abs(position - nearest() * width) > .5) settle(nearest()); return; }
       suppressClick = true;
       const velocity = event.timeStamp - current.lastAt <= 100 ? current.velocity : 0;
-      const page = event.type === 'pointerup' ? pageAfterDrag(current.page, event.clientX - current.x, event.clientY - current.y, velocity, width, count) : current.page;
+      const page = event.type === 'pointerup' ? current.page+dragPageStep(event.clientX-current.x,event.clientY-current.y,velocity,width) : current.page;
       settle(page, false, -velocity * 1000);
     };
     const click = (event: MouseEvent) => {
       if (suppressClick && event.detail !== 0) { suppressClick = false; event.preventDefault(); event.stopPropagation(); }
     };
     const wheel = (event: WheelEvent) => {
-      if (event.ctrlKey || excluded(event.target) || Math.abs(event.deltaX) <= Math.abs(event.deltaY) || grab) return;
+      const dx=event.deltaX||(event.shiftKey?event.deltaY:0),dy=event.shiftKey?0:event.deltaY;
+      if (event.ctrlKey || excluded(event.target) || Math.abs(dx) <= Math.abs(dy) || grab) return;
       event.preventDefault();
-      if (!wheelStart) { interrupt(); wheelStart = { page: nearest(), position, at: event.timeStamp - 16, velocity: 0 }; }
+      if (!wheelStart || event.timeStamp-wheelStart.at>220) { interrupt(); wheelStart = { page: nearest(), position, at: event.timeStamp - 16, velocity: 0, settled:false }; }
+      if(wheelStart.settled){wheelStart.at=event.timeStamp;return;}
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? width : 1;
-      const delta = event.deltaX * unit;
+      const delta = dx * unit;
       wheelStart.velocity = delta / Math.max(1, event.timeStamp - wheelStart.at); wheelStart.at = event.timeStamp;
       const next = Math.max((wheelStart.page - 1) * width, Math.min((wheelStart.page + 1) * width, position + delta));
-      paint(resistedPosition(next, width, count)); publish(nearest()); clearTimeout(wheelTimer);
+      paint(next); publish(nearest()); clearTimeout(wheelTimer);
       wheelTimer = setTimeout(() => {
-        const gesture = wheelStart; wheelStart = undefined;
-        if (gesture) settle(pageAfterDrag(gesture.page, gesture.position - position, 0, -gesture.velocity, width, count), false, gesture.velocity * 1000);
-      }, 75);
+        const gesture = wheelStart;
+        if (gesture) { gesture.settled=true; settle(gesture.page+dragPageStep(gesture.position-position,0,-gesture.velocity,width),false,gesture.velocity*1000); }
+      }, 100);
     };
     const observer = new ResizeObserver(() => {
       const nextWidth = measuredWidth();
       if (width === nextWidth) return;
-      interrupt(); grab = undefined; delete row.dataset.dragging;
+      interrupt(); releaseGrab();
       clearTimeout(wheelTimer); wheelStart = undefined;
       width = nextWidth; paint(selected.current * width); track.style.willChange = '';
     });
-    const reduce = () => { if (reduced.matches) settle(selected.current, true); };
+    const cancel = () => { releaseGrab(); clearTimeout(wheelTimer); wheelStart=undefined; suppressClick=true; interrupt(); settle(nearest()); };
+    const reduce = () => { if (reduced.matches) { releaseGrab(); settle(selected.current, true, undefined, true); } };
     paint(position); row.dataset.page = String(selected.current); observer.observe(row);
     row.addEventListener('pointerdown', down); row.addEventListener('pointermove', move, { passive: false });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) row.addEventListener(type, end);
     row.addEventListener('click', click, true); row.addEventListener('wheel', wheel, { passive: false }); reduced.addEventListener('change', reduce);
+    window.addEventListener('blur',cancel);
     return () => {
       controller.current = () => {}; clearTimeout(wheelTimer); observer.disconnect(); interrupt();
-      const pointer = grab?.id; grab = undefined;
-      if (pointer !== undefined && row.hasPointerCapture(pointer)) row.releasePointerCapture(pointer);
+      releaseGrab();
       delete row.dataset.dragging; track.style.willChange = '';
       row.removeEventListener('pointerdown', down); row.removeEventListener('pointermove', move);
       for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) row.removeEventListener(type, end);
       row.removeEventListener('click', click, true); row.removeEventListener('wheel', wheel); reduced.removeEventListener('change', reduce);
+      window.removeEventListener('blur',cancel);
+      pages.forEach(page=>{page.style.order='';});
     };
   }, [count]);
   return { ref, trackRef, goTo };

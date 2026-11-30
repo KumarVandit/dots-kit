@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pageAfterDrag } from '../src/native/useCategoryPager.js';
-import { springSample, springFrames, resistedPosition } from '../src/native/pager-motion.js';
+import { springSample, springFrames, closestPage, wrapPage } from '../src/native/pager-motion.js';
 
-test('horizontal drags change one category in either direction and stop at the ends', () => {
+test('horizontal drags change one category and wrap at both ends', () => {
   assert.equal(pageAfterDrag(1,-100,8,-.2,400,4),2);
   assert.equal(pageAfterDrag(1,100,8,.2,400,4),0);
-  assert.equal(pageAfterDrag(0,150,0,1,320,4),0);
-  assert.equal(pageAfterDrag(3,-150,0,-1,320,4),3);
+  assert.equal(pageAfterDrag(0,150,0,1,320,4),3);
+  assert.equal(pageAfterDrag(3,-150,0,-1,320,4),0);
   assert.equal(pageAfterDrag(0,-900,0,-1,320,4),1);
 });
 test('click jitter and vertical scrolling never change categories', () => {
@@ -39,10 +39,24 @@ test('interrupting and reversing preserves both the current position and velocit
   const tiny=springSample(current.position,0,current.velocity,.000001);
   assert.ok(Math.abs((tiny.position-current.position)/.000001-current.velocity)<1);
 });
-test('edge resistance stays continuous, increasingly resists pulling, and preserves in-range positions', () => {
-  assert.equal(resistedPosition(200,400,4),200);
-  const small=resistedPosition(-30,400,4),large=resistedPosition(-300,400,4);
-  assert.ok(small<0&&small>-30&&large<small&&large>-300);
-  assert.ok(Math.abs(large)/300<Math.abs(small)/30);
-  assert.ok(resistedPosition(1300,400,4)>1200&&resistedPosition(1300,400,4)<1300);
+test('wrapping remains bounded after many turns and never skips multiple pages', () => {
+  for(const count of [1,4,5])for(let start=-25;start<25;start++){
+    assert.equal(pageAfterDrag(start,-2000,0,-1,320,count),wrapPage(start+1,count));
+    assert.equal(pageAfterDrag(start,2000,0,1,320,count),wrapPage(start-1,count));
+  }
+  assert.equal(pageAfterDrag(0,100,0,1,320,0),0);
+});
+test('tab clicks choose the closest virtual occurrence across the seam', () => {
+  assert.equal(closestPage(0,4,5),5);
+  assert.equal(closestPage(4,0,5),-1);
+  assert.equal(closestPage(2,11.9,5),12);
+  assert.equal(closestPage(0,-.4,5),0);
+});
+test('a circular rebase preserves physical spring position and velocity', () => {
+  const width=441.59375,from=4*width,to=5*width,origin=3*width;
+  const frames=springFrames(from,to,900,origin);
+  assert.equal(frames[0].transform,`translate3d(${-width}px,0,0)`);
+  assert.equal(frames.at(-1)?.transform,`translate3d(${-2*width}px,0,0)`);
+  const current=springSample(from,to,900,.08);
+  assert.deepEqual(springSample(current.position,to,current.velocity,0),current);
 });

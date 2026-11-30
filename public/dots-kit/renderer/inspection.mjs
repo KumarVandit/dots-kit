@@ -47,6 +47,7 @@ export function createInspection(canvas, { changed, invalidate, cancelNative, ac
   const pointers = new Map();
   const tap = createPreviewTap();
   let pinch;
+  let dragging = false;
   const describe = () => {
     canvas.tabIndex=state.mode==='play'?-1:0;
     if(state.mode==='play')canvas.setAttribute('aria-hidden','true');
@@ -58,15 +59,19 @@ export function createInspection(canvas, { changed, invalidate, cancelNative, ac
   };
   const notify = () => { views.set(canvas,cameraState()); invalidate(); changed(state); };
   const reset = () => {state=normalizeInspection({mode:state.mode});notify();};
-  const update = (patch, fit = 1) => {
-    if (patch?.mode !== state.mode) {
+  const clearPointers = () => {
+    const ids=[...pointers.keys()];pointers.clear();tap.clear();pinch=undefined;dragging=false;
+    for(const id of ids)if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+    canvas.style.cursor=state.mode==='play'?'default':'grab';
+  };
+  const update = (patch, fit = viewportScale) => {
+    if (patch && normalizeInspection(patch).mode !== state.mode) {
       cancelNative();
-      for (const id of pointers.keys()) if(canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
-      pointers.clear();tap.clear();pinch=undefined;
+      clearPointers();
     }
     viewportScale=Number.isFinite(fit)?Math.max(.05,Math.min(1,fit)):1;
-    state=normalizeInspection(patch);
-    canvas.style.cursor=state.mode==='play'?'default':'grab';describe();
+    if(patch)state=normalizeInspection(patch);
+    canvas.style.cursor=state.mode==='play'?'default':pointers.size?'grabbing':'grab';describe();
     views.set(canvas,cameraState());invalidate();
   };
   const stop = event => { event.preventDefault(); event.stopImmediatePropagation(); };
@@ -74,9 +79,11 @@ export function createInspection(canvas, { changed, invalidate, cancelNative, ac
   canvas.addEventListener('pointerdown', event => {
     if (state.mode === 'play' || ![0,1,2].includes(event.button)) return;
     stop(event); cancelNative(); canvas.focus({preventScroll:true}); canvas.setPointerCapture(event.pointerId);
-    pointers.set(event.pointerId, {x:event.clientX,y:event.clientY,pan:event.shiftKey||event.button!==0});
+    if(pointers.size===0)dragging=false;
+    pointers.set(event.pointerId, {x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,pan:event.shiftKey||event.button!==0});
     tap.down(event, event.button===0&&!event.shiftKey&&state.mode!=='pan');
     canvas.style.cursor='grabbing'; pinch=undefined;
+    if(pointers.size===2){const[a,b]=[...pointers.values()];pinch={distance:Math.hypot(a.x-b.x,a.y-b.y),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};dragging=true;}
   }, options);
   canvas.addEventListener('pointermove', event => {
     if (state.mode === 'play') return;
@@ -85,6 +92,10 @@ export function createInspection(canvas, { changed, invalidate, cancelNative, ac
     tap.move(event);
     const dx=event.clientX-previous.x,dy=event.clientY-previous.y;
     pointers.set(event.pointerId,{...previous,x:event.clientX,y:event.clientY});
+    if(pointers.size===1&&!dragging){
+      if(Math.hypot(event.clientX-previous.startX,event.clientY-previous.startY)<=7)return;
+      dragging=true;
+    }
     if(pointers.size===2) {
       const [a,b]=[...pointers.values()],distance=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
       if(pinch) state=normalizeInspection({...state,zoom:state.zoom*distance/Math.max(1,pinch.distance),panX:state.panX+(cx-pinch.cx)/canvas.clientWidth,panY:state.panY+(cy-pinch.cy)/canvas.clientHeight});
@@ -103,6 +114,7 @@ export function createInspection(canvas, { changed, invalidate, cancelNative, ac
     const activateTap=tap.end(event);
     if(canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     canvas.style.cursor=pointers.size?'grabbing':'grab';
+    if(!pointers.size)dragging=false;
     if(activateTap)activate?.();
   };
   for(const kind of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(kind,end,options);
@@ -117,7 +129,7 @@ export function createInspection(canvas, { changed, invalidate, cancelNative, ac
   canvas.addEventListener('keydown',event=>{
     if(state.mode==='play'||event.altKey||event.ctrlKey||event.metaKey)return;
     const key=event.key,step=Math.PI/12;
-    if(key==='Enter'||key===' '){stop(event);activate?.();return;}
+    if(key==='Enter'||key===' '){stop(event);if(!event.repeat)activate?.();return;}
     if(['Home','0'].includes(key)){stop(event);reset();return;}
     if(['+','=','-','_'].includes(key)){
       stop(event);state=normalizeInspection({...state,zoom:state.zoom*(['-','_'].includes(key)?1/1.1:1.1)});notify();return;
@@ -131,6 +143,8 @@ export function createInspection(canvas, { changed, invalidate, cancelNative, ac
     notify();
   },options);
   canvas.addEventListener('contextmenu',event=>{if(state.mode!=='play')stop(event);},options);
+  addEventListener('blur',clearPointers,{signal:events.signal});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearPointers();},{signal:events.signal});
   return { update,
     pointer(x,y) { return {x:(x-.5-state.panX)/(state.zoom*viewportScale)+.5,y:(y-.5-state.panY)/(state.zoom*viewportScale)+.5}; },
     neutral(capture) { views.delete(canvas);try { return capture(); } finally {views.set(canvas,cameraState());} },

@@ -7,10 +7,11 @@ export function pageAfterDrag(start: number, dx: number, dy: number, velocity: n
 }
 
 /** One compositor-backed motion model for clicks, touch, mouse and trackpads. */
-export function useCategoryPager(index: number, onChange: (index: number) => void, count: number) {
+export function useCategoryPager(index: number, onChange: (index: number) => void, count: number, onMotionChange?: (moving: boolean) => void) {
   const ref = useRef<HTMLDivElement>(null), trackRef = useRef<HTMLDivElement>(null);
   const selected = useRef(index); selected.current = index;
   const change = useRef(onChange); change.current = onChange;
+  const motionChange = useRef(onMotionChange); motionChange.current = onMotionChange;
   const controller = useRef<(next: number, immediate?: boolean) => void>(() => {});
   const goTo = useCallback((next: number, immediate = false) => controller.current(next, immediate), []);
 
@@ -26,6 +27,11 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
     let motion: Motion | undefined, grab: Grab | undefined;
     let wheelTimer: ReturnType<typeof setTimeout> | undefined;
     const wheelPaging = new WheelPaging();
+    let moving = false;
+    const notifyMotion = (next: boolean) => {
+      if (moving === next) return;
+      moving = next; motionChange.current?.(next);
+    };
     const nearest = () => Math.round(position / Math.max(1, width));
     const publish = (page: number) => {
       row.dataset.virtualPage=String(page);
@@ -64,18 +70,19 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
       const to = page * width;
       const velocity = Math.max(-width * 6, Math.min(width * 6, releaseVelocity ?? inheritedVelocity));
       if (immediate || reduced.matches || Math.abs(position - to) < .5) {
-        paint(to); track.style.willChange = ''; return;
+        paint(to); track.style.willChange = ''; notifyMotion(false); return;
       }
       const from = position;
       const origin = originPage*width;
       track.style.willChange = 'transform'; track.style.transform = `translate3d(${origin-to}px,0,0)`;
       row.dataset.animating = 'true';
+      notifyMotion(true);
       const animation = track.animate(springFrames(from, to, velocity, origin), { duration: PAGER_SETTLE_MS, easing: 'linear', fill: 'both' });
       motion = { animation, from, to, velocity };
       animation.onfinish = () => {
         if (motion?.animation !== animation) return;
         paint(to); motion = undefined; animation.cancel();
-        delete row.dataset.animating; track.style.willChange = '';
+        delete row.dataset.animating; track.style.willChange = ''; notifyMotion(false);
       };
     };
     const releaseGrab = () => {
@@ -102,6 +109,7 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
         if (Math.abs(dy) > 7 && Math.abs(dy) >= Math.abs(dx)) { const page = grab.page; releaseGrab(); settle(page); return; }
         if (Math.abs(dx) < 7) return;
         grab.moved = true; row.focus({ preventScroll: true });
+        notifyMotion(true);
         row.dataset.dragging = 'true'; track.style.willChange = 'transform'; grab.capture=row; row.setPointerCapture(event.pointerId);
       }
       event.preventDefault();
@@ -113,7 +121,7 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
     const end = (event: PointerEvent) => {
       if (!grab || event.pointerId !== grab.id || (event.type === 'lostpointercapture' && event.target !== grab.capture)) return;
       const current = grab; releaseGrab();
-      if (!current.moved) { suppressClick=current.interrupted; if (Math.abs(position - nearest() * width) > .5) settle(nearest()); return; }
+      if (!current.moved) { suppressClick=current.interrupted; settle(nearest()); return; }
       suppressClick = true;
       const velocity = event.timeStamp - current.lastAt <= 100 ? current.velocity : 0;
       const page = event.type === 'pointerup' ? current.page+dragPageStep(event.clientX-current.x,event.clientY-current.y,velocity,width) : current.page;
@@ -132,7 +140,9 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
         return;
       }
       event.preventDefault();
+      notifyMotion(true);
       if(!wheelPaging.active)interrupt();
+      track.style.willChange = 'transform';
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? width : 1;
       const delta = dx * unit;
       paint(wheelPaging.move(position,delta,event.timeStamp,width)); publish(nearest()); clearTimeout(wheelTimer);
@@ -146,7 +156,7 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
       if (width === nextWidth) return;
       interrupt(); releaseGrab();
       clearTimeout(wheelTimer); wheelPaging.clear();
-      width = nextWidth; paint(selected.current * width); track.style.willChange = '';
+      width = nextWidth; paint(selected.current * width); track.style.willChange = ''; notifyMotion(false);
     });
     const cancel = () => { releaseGrab(); clearTimeout(wheelTimer); wheelPaging.clear(); suppressClick=true; interrupt(); settle(nearest()); };
     const reduce = () => { if (reduced.matches) { releaseGrab(); clearTimeout(wheelTimer);wheelPaging.clear();settle(selected.current, true, undefined, true); } };
@@ -157,6 +167,7 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
     window.addEventListener('blur',cancel);
     return () => {
       controller.current = () => {}; clearTimeout(wheelTimer); observer.disconnect(); interrupt();
+      notifyMotion(false);
       releaseGrab();
       delete row.dataset.dragging; track.style.willChange = '';
       row.removeEventListener('pointerdown', down); row.removeEventListener('pointermove', move);

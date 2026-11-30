@@ -3,6 +3,7 @@ import './native.css';
 import {ColorPalette} from './ColorPalette.js';
 import {readCustomColor,readHistoricalBodyColor} from './custom-colors.js';
 import {useCategoryPager} from './useCategoryPager.js';
+import {PreparationScheduler} from './preparation-scheduler.js';
 
 export interface NativeOption {
   id: string;
@@ -110,8 +111,11 @@ function NativeThumbnail({ provider, shape, category, option }: {
 export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSave, onClose, onBrowsePresets, renderer, busy, error, onCustomColor, savedMessage, animation='signature', animationStatus, onAnimationChange, onPrepare }: NativeCustomizerProps) {
   const categories = onAnimationChange ? CATEGORIES : CATEGORIES.slice(0,-1);
   const [category, setCategory] = useState<NativeCategory>(0);
+  const prepareRef = useRef(onPrepare); prepareRef.current = onPrepare;
+  const [preparation] = useState(() => new PreparationScheduler((category,value) => prepareRef.current?.(category,value)));
+  useEffect(() => () => preparation.clear(), [preparation]);
   const categoryIndex = categories.findIndex(tab => tab.id === category);
-  const pager = useCategoryPager(categoryIndex, index => setCategory(categories[index].id), categories.length);
+  const pager = useCategoryPager(categoryIndex, index => setCategory(categories[index].id), categories.length, moving => preparation.interaction(moving));
   const [thumbnails] = useState(createThumbnailProvider);
   const tabs = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -153,7 +157,7 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
   const selectedAccessories = (catalog[4] ?? []).filter(option => option.selected);
   const disabled = busy || !preview;
   useEffect(()=>{
-    if(!disabled)onPrepare?.([2,3,4].includes(category)?category:-1);
+    preparation.request(!disabled&&[2,3,4].includes(category)?category:-1);
   },[category,disabled,preview?.state]);
 
   function changeCategory(event: KeyboardEvent<HTMLDivElement>) {
@@ -190,7 +194,7 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
           <span className="native-color-sr-only" role="status">{animationStatus==='busy'?'The animation is still playing.':animationStatus==='unavailable'?'This animation is unavailable for this character.':animationStatus==='playing'?'Playing animation.':animationStatus==='idle'?'Animation stopped.':''}</span>
         </>:<div className="native-option-grid" role="group" aria-label={tab.title} aria-busy={busy}>
           {tab.id === 4 && <button type="button" className={`native-option${!selectedAccessory ? ' is-selected' : ''}`} aria-label="None" aria-pressed={!selectedAccessory} disabled={disabled} tabIndex={active?0:-1} onClick={() => { selectedAccessories.forEach(accessory => onCommand({ action: 'select', category: 4, value: accessory.id })); }}>{<NativeThumbnail provider={thumbnails} shape={selectedShape} category="accessory" option={{ id: 'none', title: 'None', slot: '', selected: !selectedAccessory, available: true }} />}</button>}
-          {options.map(option => <button key={option.id} type="button" className={`native-option${option.selected ? ' is-selected' : ''}`} aria-label={option.title} aria-pressed={option.selected} title={option.title} disabled={disabled} tabIndex={active?0:-1} onPointerEnter={event=>{if(active&&event.pointerType==='mouse'&&tab.id!==0)onPrepare?.(tab.id,option.id);}} onFocus={()=>{if(active&&tab.id!==0)onPrepare?.(tab.id,option.id);}} onClick={() => onCommand({ action: 'select', category:tab.id, value: option.id })}>
+          {options.map(option => <button key={option.id} type="button" className={`native-option${option.selected ? ' is-selected' : ''}`} aria-label={option.title} aria-pressed={option.selected} title={option.title} disabled={disabled} tabIndex={active?0:-1} onPointerEnter={event=>{if(active&&event.pointerType==='mouse'&&tab.id!==0)preparation.prioritize(tab.id,option.id);}} onFocus={()=>{if(active&&tab.id!==0)preparation.prioritize(tab.id,option.id);}} onClick={() => onCommand({ action: 'select', category:tab.id, value: option.id })}>
             {tab.id === 0
               ? option.thumbnail
                 ? <span className="native-shape-mask" aria-hidden="true" style={{ maskImage: `url("${option.thumbnail}")`, WebkitMaskImage: `url("${option.thumbnail}")`, backgroundColor: bodyColor }} />

@@ -5,13 +5,13 @@ export type * from './types.js';
 export const Category = { Shape: 0, Color: 1, Eyes: 2, Eyewear: 3, Accessory: 4 } as const;
 export const Activity = { Play: 0, Working: 1, Searching: 2, Creating: 3, Payment: 4, Thinking: 5, NeedsInput: 6, Ready: 7, Paused: 8, Error: 9 } as const;
 export const defaultView: Readonly<InspectionView> = Object.freeze({ mode: 'play', zoom: 1, yaw: 0, pitch: 0, panX: 0, panY: 0 });
-const FRAME_PATH = '4d3311b40f55a3e2/frame.html';
+const FRAME_PATH = 'renderer/frame.html';
 const READY_TIMEOUT = 35000;
 const COMMAND_TIMEOUT = 20000;
 const catalogs = new Map<string, Promise<DotCatalog>>();
 const defaults = new Map<string, Promise<Uint8Array>>();
 
-function assetsURL(value = '/orbit/', documentURL?: string): URL {
+function assetsURL(value = '/dots-kit/', documentURL?: string): URL {
   const base = documentURL ?? (typeof location === 'undefined' ? undefined : location.href);
   let url: URL;
   try { url = new URL(value, base); }
@@ -35,7 +35,7 @@ export function decodeAppearance(encoded: string): Uint8Array {
 }
 
 /** Fetches metadata only; does not initialize WASM, WebGL, or React. */
-export function loadCatalog(assetsBase = '/orbit/'): Promise<DotCatalog> {
+export function loadCatalog(assetsBase = '/dots-kit/'): Promise<DotCatalog> {
   const base = assetsURL(assetsBase).href;
   let request = catalogs.get(base);
   if (!request) {
@@ -51,7 +51,7 @@ export function loadCatalog(assetsBase = '/orbit/'): Promise<DotCatalog> {
 }
 
 /** Returns an owned copy of the selected preset or the plain default appearance. */
-export async function loadAppearance(preset?: string, assetsBase = '/orbit/'): Promise<Uint8Array> {
+export async function loadAppearance(preset?: string, assetsBase = '/dots-kit/'): Promise<Uint8Array> {
   const base = assetsURL(assetsBase).href;
   if (preset !== undefined) {
     const catalog = await loadCatalog(base);
@@ -92,7 +92,7 @@ export async function createDot(host: HTMLElement, options: DotOptions = {}): Pr
   if (!host || !host.ownerDocument?.defaultView || typeof host.appendChild !== 'function') throw new TypeError('createDot needs a browser HTMLElement host.');
   const doc = host.ownerDocument, win = doc.defaultView!;
   const base = assetsURL(options.assetsBase, win.location.href);
-  if (base.origin !== win.location.origin) throw new Error('The native frame requires same-origin assetsBase. Serve the orbit directory from your own site.');
+  if (base.origin !== win.location.origin) throw new Error('The native frame requires same-origin assetsBase. Serve the Dots Kit asset directory from your own site.');
   let appearance = options.appearance !== undefined
     ? decodeAppearance(encodeAppearance(options.appearance))
     : await loadAppearance(options.preset, base.href);

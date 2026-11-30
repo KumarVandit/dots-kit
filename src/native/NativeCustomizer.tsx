@@ -60,7 +60,7 @@ function createThumbnailProvider(): ThumbnailProvider {
   let source: Promise<ThumbnailProvider> | undefined;
   return {
     load(request) {
-      source ??= import('./picker-thumbnails.mjs').then(module => new module.OrbitPickerThumbnails(new URL('/orbit/runtime/orbit-thumbnails/', location.origin)) as ThumbnailProvider);
+      source ??= import('./picker-thumbnails.mjs').then(module => new module.OrbitPickerThumbnails(new URL('/dots-kit/runtime/orbit-thumbnails/', location.origin)) as ThumbnailProvider);
       return source.then(provider => provider.load(request));
     },
     clearCache() { void source?.then(provider => provider.clearCache(), () => {}); },

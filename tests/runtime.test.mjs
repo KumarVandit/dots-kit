@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 
 const root = new URL('../', import.meta.url);
-const runtime = new URL('public/orbit/runtime/single-thread/', root);
-const catalog = JSON.parse(await readFile(new URL('public/orbit/catalog.json', root), 'utf8'));
-const defaults = JSON.parse(await readFile(new URL('public/orbit/default-appearance.json', root), 'utf8'));
+const runtime = new URL('public/dots-kit/runtime/single-thread/', root);
+const catalog = JSON.parse(await readFile(new URL('public/dots-kit/catalog.json', root), 'utf8'));
+const defaults = JSON.parse(await readFile(new URL('public/dots-kit/default-appearance.json', root), 'utf8'));
 let engine;
 
 // Build minimal test appearances using the shipped default's ORBAST1 envelope.
@@ -68,7 +68,7 @@ test('every exported preset is byte-identical to the native state and validates'
 test('native accessory palettes and all shape thumbnails preserve the shipped resources', async () => {
   for (const accessory of catalog.catalogs[4]) assert.deepEqual(engine.accessoryColorsFor(accessory.id), catalog.accessoryColorsById[accessory.id]);
   for (const shape of catalog.catalogs[0]) {
-    const copied = await readFile(new URL(`public/orbit/shapes/${shape.id}.png`, root));
+    const copied = await readFile(new URL(`public/dots-kit/shapes/${shape.id}.png`, root));
     assert.deepEqual(copied, Buffer.from(engine.FS.readFile('/orbit/' + shape.thumbnail)));
   }
 });
@@ -133,7 +133,7 @@ test('native appearances reject accessory stacking even across different slots',
 });
 
 test('all shipped WASM, data, picker images, and runtime modules match the original manifest', async () => {
-  const base = new URL('public/orbit/runtime/', root);
+  const base = new URL('public/dots-kit/runtime/', root);
   const manifest = JSON.parse(await readFile(new URL('bundle.json', base), 'utf8'));
   let checked = 0;
   for (const [path, expected] of Object.entries(manifest.files)) {

@@ -27,7 +27,7 @@ export default function App(){
  const latestLibrary=useRef(library);latestLibrary.current=library;
  const failedPortraits=useRef(new Set<string>());
  const [portraitAttempt,setPortraitAttempt]=useState(0);
- useEffect(()=>{const controller=new AbortController();void Promise.all([fetch('/orbit/catalog.json',{signal:controller.signal}).then(r=>r.json()),fetch('/orbit/default-appearance.json',{signal:controller.signal}).then(r=>r.json())]).then(([catalog,base])=>{
+ useEffect(()=>{const controller=new AbortController();void Promise.all([fetch('/dots-kit/catalog.json',{signal:controller.signal}).then(r=>r.json()),fetch('/dots-kit/default-appearance.json',{signal:controller.signal}).then(r=>r.json())]).then(([catalog,base])=>{
    setPresets(catalog.presets);defaults.current=decodeAppearance(base.state);
    const candidate=readNativeSave(),items=readCharacterLibrary(),match=items.find(item=>item.appearance===candidate?.appearance&&item.name===candidate?.name),saved=match?candidate:null;
    if(candidate&&!match)clearNativeSave();setLibrary(items);setName(saved?.name??'dot');setInitialState(saved?decodeAppearance(saved.appearance):defaults.current.slice());currentId.current=match?.id??null;

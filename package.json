@@ -35,7 +35,7 @@
     "dist/*.js",
     "dist/*.css",
     "dist/**/*.d.ts",
-    "public/orbit",
+    "public/dots-kit",
     "bin",
     "README.md",
     "LICENSE",

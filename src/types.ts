@@ -54,7 +54,7 @@ export interface DotOptions {
   preset?: string;
   /** Native ORBAST1 bytes. Takes priority over preset; copied on input. */
   appearance?: Uint8Array;
-  /** Same-origin directory containing the copied orbit assets. Default: /orbit/. */
+  /** Same-origin directory containing the Dots Kit assets. Default: /dots-kit/. */
   assetsBase?: string;
   /** Enables a full canvas with orbit/pan/zoom. Omit for the original Play viewport. */
   view?: Partial<InspectionView>;

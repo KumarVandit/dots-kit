@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { applyCustomColor, clearCustomColor, readCustomColor, isNamedAppearance, NamedAppearanceError, normalizeHexColor } from '../src/native/custom-colors.ts';
 
 const root = new URL('../', import.meta.url);
-const runtime = new URL('public/orbit/runtime/single-thread/', root);
-const catalog = JSON.parse(await readFile(new URL('public/orbit/catalog.json', root), 'utf8'));
-const defaults = JSON.parse(await readFile(new URL('public/orbit/default-appearance.json', root), 'utf8'));
+const runtime = new URL('public/dots-kit/runtime/single-thread/', root);
+const catalog = JSON.parse(await readFile(new URL('public/dots-kit/catalog.json', root), 'utf8'));
+const defaults = JSON.parse(await readFile(new URL('public/dots-kit/default-appearance.json', root), 'utf8'));
 const decode = value => Uint8Array.from(Buffer.from(value, 'base64'));
 let engine;
 

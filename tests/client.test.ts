@@ -104,7 +104,7 @@ test('SDK import and absolute metadata loading work without a browser or rendere
       : { state: encodeAppearance(fixture) }), { headers: { 'Content-Type': 'application/json' } });
   };
   try {
-    const base = 'https://metadata.test/orbit/';
+    const base = 'https://metadata.test/characters/';
     await Promise.all([loadCatalog(base), loadCatalog(base)]);
     assert.equal(calls.filter(url => url.endsWith('catalog.json')).length, 1);
     const first = await loadAppearance(undefined, base); first[8] = 99;
@@ -127,7 +127,7 @@ test('owned iframe filters foreign messages, keeps square proportions, and copie
     const dot = await mounting;
     assert.deepEqual(dot.state(), fixture);
     assert.equal(env.frame.style.width, '320px'); assert.equal(env.frame.style.height, '320px');
-    assert.equal(env.frame.src, 'https://dot.test/orbit/4d3311b40f55a3e2/frame.html');
+    assert.equal(env.frame.src, 'https://dot.test/dots-kit/renderer/frame.html');
     const bad = fixture.slice(); bad[8] = 88;
     for (const [owner, origin, source] of [[env.owner, 'https://other.test', env.frame.contentWindow], ['someone-else', 'https://dot.test', env.frame.contentWindow], [env.owner, 'https://dot.test', {}]]) {
       env.emit({ type: 'orbit-character-editor', ownerId: owner, preview: { ...env.preview(), state: bad } }, origin as string, source);
@@ -188,7 +188,7 @@ test('destroy rejects an in-flight request and native startup failures remove th
     const errors: string[] = [];
     await assert.rejects(createDot(failed.host, { appearance: fixture, onError: error => errors.push(error) }), /could not start/);
     assert.equal(errors.length, 1); assert.equal((failed.host as any).children.length, 0);
-    await assert.rejects(createDot(failed.host, { assetsBase: 'https://foreign.test/orbit/', appearance: fixture }), /same-origin/);
+    await assert.rejects(createDot(failed.host, { assetsBase: 'https://foreign.test/characters/', appearance: fixture }), /same-origin/);
     assert.equal((failed.host as any).children.length, 0);
   } finally { failed.restore(); }
 });

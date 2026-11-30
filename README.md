@@ -11,7 +11,7 @@ npm install github:KumarVandit/dots-kit
 npx dots-kit assets public
 ```
 
-Serve the copied `public/orbit` directory on the same origin as your app. The renderer uses WebGL2 and WebAssembly.
+Serve the copied `public/dots-kit` directory on the same origin as your app. The renderer uses WebGL2 and WebAssembly. When upgrading, rerun the asset-copy command; the default asset path is now `/dots-kit/`.
 
 ## Browser
 
@@ -90,4 +90,4 @@ npm run build
 
 ## License
 
-The integration code is MIT licensed. Bundled components retain their applicable terms and notices; see [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
+Dots Kit supplies the application SDK and editor. The integration code is MIT licensed; the bundled renderer and artwork remain third-party components with their applicable terms and notices. See [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).

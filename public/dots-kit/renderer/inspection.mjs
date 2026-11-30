@@ -46,6 +46,7 @@ export function createInspection(canvas, { changed, invalidate, cancelNative, ac
   const events = new AbortController();
   const pointers = new Map();
   const tap = createPreviewTap();
+  const mirrors = new Set();
   let pinch;
   let dragging = false;
   const describe = () => {
@@ -57,7 +58,8 @@ export function createInspection(canvas, { changed, invalidate, cancelNative, ac
       canvas.setAttribute('aria-description','Click or press Enter to play the selected animation. Drag to rotate. Shift or right-drag to move. Scroll or pinch to zoom. Arrow keys rotate; Shift and arrows move; plus and minus zoom; Home or double-click resets.');
     }
   };
-  const notify = () => { views.set(canvas,cameraState()); invalidate(); changed(state); };
+  const syncViews = () => {views.set(canvas,cameraState());for(const mirror of mirrors)views.set(mirror,cameraState());};
+  const notify = () => { syncViews(); invalidate(); changed(state); };
   const reset = () => {state=normalizeInspection({mode:state.mode});notify();};
   const clearPointers = () => {
     const ids=[...pointers.keys()];pointers.clear();tap.clear();pinch=undefined;dragging=false;
@@ -72,7 +74,7 @@ export function createInspection(canvas, { changed, invalidate, cancelNative, ac
     viewportScale=Number.isFinite(fit)?Math.max(.05,Math.min(1,fit)):1;
     if(patch)state=normalizeInspection(patch);
     canvas.style.cursor=state.mode==='play'?'default':pointers.size?'grabbing':'grab';describe();
-    views.set(canvas,cameraState());invalidate();
+    syncViews();invalidate();
   };
   const stop = event => { event.preventDefault(); event.stopImmediatePropagation(); };
   const options = { signal: events.signal, capture:true };
@@ -146,7 +148,9 @@ export function createInspection(canvas, { changed, invalidate, cancelNative, ac
   addEventListener('blur',clearPointers,{signal:events.signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearPointers();},{signal:events.signal});
   return { update,
+    interacting(){return pointers.size>0;},
+    mirror(target){mirrors.add(target);views.set(target,cameraState());return()=>{mirrors.delete(target);views.delete(target);};},
     pointer(x,y) { return {x:(x-.5-state.panX)/(state.zoom*viewportScale)+.5,y:(y-.5-state.panY)/(state.zoom*viewportScale)+.5}; },
     neutral(capture) { views.delete(canvas);try { return capture(); } finally {views.set(canvas,cameraState());} },
-    dispose(){events.abort();pointers.clear();tap.clear();views.delete(canvas);} };
+    dispose(){events.abort();pointers.clear();tap.clear();for(const mirror of mirrors)views.delete(mirror);mirrors.clear();views.delete(canvas);} };
 }

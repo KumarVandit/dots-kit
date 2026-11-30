@@ -30,6 +30,7 @@ canvas.resize-preview {
   inset: 0;
   pointer-events: none;
 }
+canvas:focus-visible ~ canvas.preparation-preview { outline: auto; }
 
 /* Match the native dark picker host without an iframe color-scheme mismatch. */
 html, body { color-scheme: dark; background: transparent; }

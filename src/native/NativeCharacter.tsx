@@ -75,6 +75,10 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
         timings[message.stage] = { ms: Math.round(message.durationMs), runtime: message.runtime, ...message.diagnostics };
         frame.current.dataset.startup = JSON.stringify(timings);
       }
+      if(message.type==='orbit-character'&&message.status==='edit-timing'&&frame.current){
+        const edits=JSON.parse(frame.current.dataset.edits??'[]');edits.push(message.timing);frame.current.dataset.edits=JSON.stringify(edits.slice(-30));frame.current.dataset.editCount=String(Number(frame.current.dataset.editCount??0)+1);
+      }
+      if(message.type==='orbit-character'&&message.status==='preparation-warmup'&&frame.current){frame.current.dataset.warmup=JSON.stringify(message.progress);frame.current.dataset.prepared=String(message.progress.completed);}
       if (message.type === 'orbit-character-inspection' && message.view) { inspectionEcho.current=message.view; if(frame.current)frame.current.dataset.inspection=JSON.stringify(message.view); latest.current.onInspectionChange?.(message.view); }
       if (message.type === 'orbit-character-animation') latest.current.onAnimation?.(message as PreviewAnimationEvent);
       if (message.type === 'orbit-character-activate') latest.current.onActivate?.();

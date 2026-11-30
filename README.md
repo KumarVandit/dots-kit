@@ -79,6 +79,8 @@ Local saves belong to the current browser and origin. The SDK's appearance bytes
 
 Gallery portraits render at 512×512. Older saved previews refresh automatically from their saved appearance when you open the character library.
 
+Opening Eyes, Glasses, or Accessories prepares supported choices in the background, with hover and keyboard focus prioritizing a choice. The current avatar remains an interactive 3D preview during preparation. Prepared choices reuse the editor’s native cache at the same quality; a choice made before preparation finishes can still require its initial fitting. Preparation stops or yields for real edits, navigation, and resizing.
+
 ## Development
 
 ```sh

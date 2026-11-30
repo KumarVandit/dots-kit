@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {OptionPreparation} from '../public/dots-kit/renderer/option-preparation.mjs';
+
+class Character {
+  constructor(state=0){this.value=state;this.cache=new Set([state]);this.ticks=0;this.dirty=false;this.compiled=0;}
+  state(){return Uint8Array.of(this.value);}
+  setQuality(){}
+  restore(state){this.value=state[0];this.ticks=this.cache.has(this.value)?0:3;this.dirty=true;return '';}
+  select(category,value){this.value=Number(value);this.ticks=this.cache.has(this.value)?0:3;this.dirty=true;return true;}
+  render(){if(this.ticks>0){this.ticks--;if(!this.ticks){this.cache.add(this.value);this.compiled++;}}this.dirty=this.ticks>0;return true;}
+  preparationStats(){return{pending:this.ticks>0,failed:false};}
+  hasPendingUpdate(){return this.dirty;}
+}
+function fixture(){
+  const main=new Character(),shown=[],resources=[];let clock=0,preparer,committed=0;
+  preparer=new OptionPreparation({getCharacter:()=>main,getState:()=>main.state(),getSelected:()=>String((preparer.readCharacter??main).value),getQuality:()=>2,canRun:()=>!main.ticks,now:()=>clock,
+    createPreview(state){const character=new Character(state[0]);const resource={character,disposed:false,show(){shown.push(character.value);},dispose(){resource.disposed=true;}};resources.push(resource);return resource;},
+    async wait(){clock+=25;if(!preparer.render(clock/1000))main.render();},
+    onProgress(){if(preparer?.covered&&!preparer.foreground)assert.equal(preparer.readCharacter.value,committed,'uncommitted alternatives must stay behind the live preview');},
+  });
+  return{main,preparer,shown,resources,set committed(value){committed=value;}};
+}
+async function until(condition){for(let i=0;i<1000;i++){if(condition())return;await Promise.resolve();}assert.fail('preparation did not reach expected state');}
+async function finish(preparer){for(let i=0;i<20&&preparer.running;i++)await preparer.running;assert.equal(preparer.running,undefined);}
+
+test('background preparation warms the actual editor instance and retains the committed preview',async()=>{
+  const f=fixture();f.preparer.request(3,['1','2']);await finish(f.preparer);
+  assert.deepEqual([...f.main.cache],[0,1,2]);assert.equal(f.main.value,0);assert.equal(f.main.compiled,2);
+  assert.equal(f.preparer.covered,false);assert.ok(f.shown.length);assert.equal(f.resources.length,1);assert.ok(f.resources[0].disposed);
+  const compiled=f.main.compiled;f.main.select(3,'2');f.main.render();assert.equal(f.main.compiled,compiled,'first visible choice uses its already prepared cache');
+  f.preparer.dispose();
+});
+test('an in-flight matching choice finishes once without duplicating CPU preparation',async()=>{
+  const f=fixture();f.preparer.request(3,['1','2']);await until(()=>f.preparer.active?.value==='1');
+  await f.preparer.beforeEdit(3,'1');assert.ok(f.main.cache.has(1));assert.equal(f.preparer.foreground,true);
+  f.main.select(3,'1');f.main.render();assert.equal(f.main.ticks,0);assert.equal(f.main.compiled,1);
+  f.preparer.dispose();await finish(f.preparer);
+});
+test('a different foreground edit cancels speculative work and cannot be overwritten later',async()=>{
+  const f=fixture();f.preparer.request(3,['1','2']);await until(()=>f.preparer.active?.value==='1');
+  await f.preparer.beforeEdit(0,'9');f.main.select(0,'9');for(let i=0;i<4;i++)f.main.render();
+  f.committed=9;
+  f.preparer.resume();await finish(f.preparer);
+  assert.equal(f.main.value,9);assert.equal(f.preparer.covered,false);assert.ok(f.resources[0].disposed);
+  f.preparer.dispose();
+});
+test('disposal cancels background work, restores the committed state, and releases the live copy',async()=>{
+  const f=fixture();f.preparer.request(3,['1','2']);await until(()=>f.preparer.active?.value==='1');f.preparer.dispose();await finish(f.preparer);
+  assert.equal(f.main.value,0);assert.ok(f.resources[0].disposed);assert.equal(f.preparer.covered,false);
+});
+test('snapshot interruption restores the real appearance before reading state',async()=>{
+  const f=fixture();f.preparer.request(3,['1','2']);await until(()=>f.preparer.active?.value==='1');
+  await f.preparer.beforeEdit(undefined,undefined,true);assert.equal(f.main.value,0);
+  f.preparer.dispose();await finish(f.preparer);
+});
+test('disposing after a foreground edit never rolls the requested appearance back',async()=>{
+  const f=fixture();f.preparer.request(3,['1','2']);await until(()=>f.preparer.active?.value==='1');
+  await f.preparer.beforeEdit(undefined,'restore');f.main.restore(Uint8Array.of(9));f.preparer.dispose();await finish(f.preparer);
+  assert.equal(f.main.value,9);
+});
+test('leaving a customization category stops queued work without restarting it',async()=>{
+  const f=fixture();f.preparer.request(3,['1','2']);await until(()=>f.preparer.active?.value==='1');
+  f.preparer.stop();f.main.render();f.preparer.resume();await finish(f.preparer);
+  assert.equal(f.main.value,0);assert.equal(f.preparer.queue.length,0);assert.equal(f.preparer.covered,false);assert.ok(f.resources[0].disposed);
+  f.preparer.dispose();
+});

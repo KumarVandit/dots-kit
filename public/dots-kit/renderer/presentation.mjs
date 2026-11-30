@@ -8,6 +8,7 @@ import {
 import { createInspection } from "./inspection.mjs";
 import { CharacterActivityController } from "./activity.mjs";
 import { presetMotion, PresetPreviews } from "./preset-previews.mjs";
+import { OptionPreparation } from './option-preparation.mjs';
 
 /**
  * @typedef {{mode: "avatar" | "editor", ownerId: string | undefined}} PresentationLease
@@ -50,6 +51,7 @@ export function createPresentation({
   }
   /** @param {PresentationLease | undefined} nextLease */
   function setLease(nextLease) {
+    optionPreparation?.dispose();optionPreparation=undefined;
     presented = false;
     active = false;
     cancelPointer();
@@ -163,14 +165,15 @@ export function createPresentation({
       } else {
         activity.requested = { kind: ActivityKind.None, turnId: null };
         if(activityAnimation)activity.apply(character, false);
-        result = character.playReaction(value === 'wave' ? ReactionKind.Wave : ReactionKind.Signature);
+        const reacting=optionPreparation?.displayCharacter??character;
+        result = reacting.playReaction(value === 'wave' ? ReactionKind.Wave : ReactionKind.Signature);
         if (value === 'signature' && result === ReactionResult.Unsupported) {
           value = 'wave';
-          result = character.playReaction(ReactionKind.Wave);
+          result = reacting.playReaction(ReactionKind.Wave);
         }
       }
     }
-    if (result === ReactionResult.Accepted) { previewAnimation = value; canvas.dataset.animationPlays = String(++previewPlays); schedule(); }
+    if (result === ReactionResult.Accepted) { if(optionPreparation?.displayCharacter)optionPreparation.holdPreview();previewAnimation = value; canvas.dataset.animationPlays = String(++previewPlays); schedule(); }
     const animationStatus = result === ReactionResult.Accepted ? value === 'idle' ? 'idle' : 'playing' : result === ReactionResult.Busy ? 'busy' : 'unavailable';
     canvas.dataset.animation = previewAnimation;
     canvas.dataset.animationStatus = animationStatus;
@@ -242,6 +245,49 @@ export function createPresentation({
   const savedThumbnailRequests = [];
   let completingEdit = false;
   let editSubmitted = false;
+  let editTiming;
+  let optionPreparation;
+  function prepareOptions(category,priority) {
+    if(!character||![2,3,4].includes(category)||!ready)return;
+    optionPreparation??=new OptionPreparation({
+      getCharacter:()=>character,
+      getState:()=>character?.state(),
+      getQuality:()=>quality,
+      getSelected:category=>catalog[category].find(item=>(optionPreparation?.readCharacter??character).isSelected(category,item.id))?.id,
+      canRun:()=>ready&&active&&!document.hidden&&!inspection.interacting()&&!pending&&!needsFraming&&!completingEdit&&!character.preparationStats().pending,
+      canReveal:()=>!inspection.interacting(),
+      onProgress:progress=>postMessage({type:'orbit-character',status:'preparation-warmup',progress},location.origin),
+      createPreview:state=>{
+        const size=pixelSize(),element=document.createElement('canvas');element.id=`${canvas.id}-options`;element.width=element.height=size;element.hidden=true;element.className='ready resize-preview preparation-preview';element.setAttribute('aria-hidden','true');element.style.transform=canvas.style.transform;document.body.append(element);
+        let renderer;
+        try{
+          renderer=new engine.Character(`#${element.id}`,size,size,{activities:activityAnimation,readyFirst:activityAnimation});
+          renderer.setQuality(quality);if(renderer.restore(state))throw new Error('Preview unavailable');
+          renderer.setDisplayScale(size/Math.max(1,Math.min(innerWidth,innerHeight))/contentScale);
+          renderer.setReducedMotion(reducedMotion);
+          if(activityAnimation&&renderer.applyActivity(character.copyActivityRestore())!==0)throw new Error('Activity preview unavailable');
+          const unlink=inspection.mirror(element);
+          return{character:renderer,show(){element.hidden=false;canvas.style.opacity='0';},dispose(){unlink();renderer.delete();element.remove();canvas.style.opacity='';}};
+        }catch(error){renderer?.delete();element.remove();throw error;}
+      },
+    });
+    const current=optionPreparation.readCharacter??character;
+    const available=catalog[category].filter(item=>current.isAvailable(category,item.id));
+    optionPreparation.request(category,[...available.filter(item=>!current.isSelected(category,item.id)).map(item=>item.id),...(category===4?['none']:[])],available.some(item=>item.id===priority)?priority:undefined);
+  }
+  function finishEditTiming() {
+    if(!editTiming)return;
+    const now=performance.now(),preparation=character.preparationStats(),cache=character.characterCacheStats();
+    const requests=performance.getEntriesByType('resource').filter(entry=>entry.startTime>=editTiming.start&&!entry.name.startsWith('blob:'));
+    postMessage({type:'orbit-character',status:'edit-timing',timing:{
+      action:editTiming.action,category:editTiming.category,value:editTiming.value,
+      totalMs:Math.round(now-editTiming.start),prepareWaitMs:Math.round((editTiming.prepared??now)-editTiming.start),
+      presentationMs:Math.round(now-(editTiming.prepared??now)),cpuPrepareMs:cache.lastSource===1?preparation.lastCpuPrepareMs:0,
+      source:cache.lastSource,compiled:Number(cache.compiled),networkRequests:requests.length,
+      quality:character.stats().effectiveQuality,
+      transferBytes:requests.reduce((sum,entry)=>sum+entry.transferSize,0),
+    }},location.origin);editTiming=undefined;optionPreparation?.resume();
+  }
   /** @type {import("../runtime/orbit-enums.mjs").Quality} */
   let quality = Quality.Automatic;
   let constrained = false;
@@ -307,6 +353,7 @@ export function createPresentation({
       return;
     }
     try {
+      if(optionPreparation?.render(seconds/1000)){schedule();return;}
       const admitted = character.render(seconds / 1000);
       if (character.renderError()) {
         return fail();
@@ -348,6 +395,7 @@ export function createPresentation({
         }
       }
       const preparation = character.preparationStats();
+      if(editTiming&&!editTiming.prepared&&!preparation.pending&&!character.hasPendingUpdate())editTiming.prepared=performance.now();
       if (frameSample) {
         sampleFrame(
           seconds,
@@ -423,6 +471,7 @@ export function createPresentation({
           character.setReducedMotion(reducedMotion);
         } else {
           completingEdit = false;
+          finishEditTiming();
           if (!activityAnimation) {
             hoverResumeAt = performance.now() + 300;
           }
@@ -502,6 +551,7 @@ export function createPresentation({
       // Keep polling while visible, including in reduced motion: the engine skips
       // idle frames, but gaze smoothing and drag release still need time to settle.
       // https://github.com/openai/orbit-character-engine/blob/99e40752539923873e2e17808e532b90b4c2b319/sdk/web/README.md#pointer-input
+      if(optionPreparation?.foreground&&admitted&&!preparation.pending&&!needsFraming&&!completingEdit&&!pending)optionPreparation.resume();
       schedule();
     } catch {
       fail();
@@ -742,6 +792,7 @@ export function createPresentation({
       return;
     }
     const size = pixelSize();
+    if(size!==canvas.width||size!==canvas.height)optionPreparation?.invalidate();
     setSize(size);
     schedule();
   }
@@ -771,6 +822,8 @@ export function createPresentation({
         // otherwise idle. Camera data is external to the native dirty flag.
         character.setReducedMotion(!reducedMotion);
         character.setReducedMotion(reducedMotion);
+        const proxy=optionPreparation?.displayCharacter;
+        if(proxy){proxy.setReducedMotion(!reducedMotion);proxy.setReducedMotion(reducedMotion);}
       }
       schedule();
     },
@@ -972,6 +1025,7 @@ export function createPresentation({
   /** @param {MessageEvent<Record<string, unknown>>} event */
   async function receive({ source, origin, data }) {
     if (source === parent && origin === location.origin && data?.type === "orbit-character-inspection") {
+      if(data.view&&!['orbit','pan'].includes(data.view.mode)){optionPreparation?.dispose();optionPreparation=undefined;}
       if(typeof data.externalActivation==='boolean')externalActivation=data.externalActivation;
       inspection.update(data.view, data.viewportScale);
       return;
@@ -1135,6 +1189,18 @@ export function createPresentation({
       if (data.action === 'preview-animation') {
         return respond(data.id, playPreviewAnimation(data.value));
       }
+      if(data.action==='prepare-options'){
+        if(data.category===-1){
+          const foreground=optionPreparation?.foreground;optionPreparation?.stop();
+          if(optionPreparation&&!foreground){
+            if(optionPreparation.covered){completingEdit=true;editSubmitted=false;character.setActive(true);schedule();}
+            else optionPreparation.resume();
+          }
+          return respond(data.id,{});
+        }
+        prepareOptions(data.category,typeof data.value==='string'?data.value:undefined);
+        return respond(data.id,{});
+      }
       if (data.action === "preset-thumbnail") {
         if (
           typeof data.value !== "string" ||
@@ -1231,6 +1297,8 @@ export function createPresentation({
         return;
       }
       if (data.action === "snapshot") {
+        await optionPreparation?.beforeEdit(undefined,undefined,true);
+        if(disposed||lease!==requestLease)return;
         finishFrameSample("interrupted");
         pending = {
           id: data.id,
@@ -1246,6 +1314,9 @@ export function createPresentation({
       }
       let accepted = false;
       const { value, accessory, seed } = data;
+      const editStarted=performance.now();
+      await optionPreparation?.beforeEdit(data.category,value);
+      if(disposed||lease!==requestLease)return;
       try {
         switch (data.action) {
           case "preset":
@@ -1326,6 +1397,7 @@ export function createPresentation({
         accepted = false;
       }
       if (accepted) {
+        editTiming={start:editStarted,action:data.action,category:data.category,value:typeof value==='string'?value:undefined};
         if (!activityAnimation) {
           // Discard the old gaze and wait for fresh movement plus a settled preview.
           cancelPointer();
@@ -1339,12 +1411,14 @@ export function createPresentation({
         character.setActive(true);
         schedule();
       }
+      else if(optionPreparation?.foreground){completingEdit=true;editSubmitted=false;character.setActive(true);schedule();}
       respond(data.id, { rejected: !accepted, preview: preview() });
       return;
     }
     if (data?.type !== "orbit-character") {
       return;
     }
+    if(data.requestReady===true||data.activity||data.active===false)optionPreparation?.interrupt();
     if (
       typeof data.active !== "boolean" ||
       typeof data.reducedMotion !== "boolean" ||
@@ -1405,6 +1479,7 @@ export function createPresentation({
     }
     const nextFraming = data.framing ?? framing;
     if (framing !== nextFraming) {
+      optionPreparation?.interrupt();
       framing = nextFraming;
       needsFraming = true;
       framingSubmitted = false;
@@ -1438,6 +1513,7 @@ export function createPresentation({
       (restoredAppearance?.length !== state.length ||
         !state.every((byte, index) => byte === restoredAppearance[index]))
     ) {
+      optionPreparation?.interrupt();
       if (engine.validateAppearance(state)) {
         return fail("appearance");
       }
@@ -1562,9 +1638,10 @@ export function createPresentation({
     if (!catalog || !character || !engine) {
       throw new Error("Character is not initialized");
     }
-    lastPreparation = character.preparationStats();
+    const selectedCharacter=optionPreparation?.readCharacter??character;
+    lastPreparation = selectedCharacter.preparationStats();
     return {
-      state: character.state(),
+      state: selectedCharacter.state(),
       customThumbnail: thumbnailUrls.get("custom"),
       presets: presets.map((preset) => ({
         ...preset,
@@ -1574,22 +1651,22 @@ export function createPresentation({
             ? null
             : undefined),
       })),
-      depth: character.depth(),
+      depth: selectedCharacter.depth(),
       quality,
       constrained,
       preparation: lastPreparation,
       catalog: catalog.map((options, category) =>
         options
           .filter(
-            (item) => !item.retired || character.isSelected(category, item.id),
+            (item) => !item.retired || selectedCharacter.isSelected(category, item.id),
           )
           .map((item) => ({
             id: item.id,
             title: item.title,
             slot: item.slot,
             retired: item.retired,
-            selected: character.isSelected(category, item.id),
-            available: character.isAvailable(category, item.id),
+            selected: selectedCharacter.isSelected(category, item.id),
+            available: selectedCharacter.isAvailable(category, item.id),
             thumbnail:
               category === Category.Shape
                 ? thumbnail(item.thumbnail)
@@ -1601,7 +1678,7 @@ export function createPresentation({
                 : undefined,
             colorOverride:
               category === Category.Accessory
-                ? character.accessoryColor(item.id)
+                ? selectedCharacter.accessoryColor(item.id)
                 : undefined,
           })),
       ),

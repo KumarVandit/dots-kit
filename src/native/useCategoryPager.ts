@@ -20,7 +20,8 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
     const row = ref.current, track = trackRef.current;
     if (!row || !track) return;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    let width = row.clientWidth, position = selected.current * width, suppressClick = false;
+    const measuredWidth = () => row.getBoundingClientRect().width;
+    let width = measuredWidth(), position = selected.current * width, suppressClick = false;
     type Motion = { animation: Animation; from: number; to: number; velocity: number };
     type Grab = { id: number; x: number; y: number; start: number; page: number; lastX: number; lastAt: number; velocity: number; moved: boolean };
     let motion: Motion | undefined, grab: Grab | undefined;
@@ -115,10 +116,11 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
       }, 75);
     };
     const observer = new ResizeObserver(() => {
-      if (width === row.clientWidth) return;
+      const nextWidth = measuredWidth();
+      if (width === nextWidth) return;
       interrupt(); grab = undefined; delete row.dataset.dragging;
       clearTimeout(wheelTimer); wheelStart = undefined;
-      width = row.clientWidth; paint(selected.current * width); track.style.willChange = '';
+      width = nextWidth; paint(selected.current * width); track.style.willChange = '';
     });
     const reduce = () => { if (reduced.matches) settle(selected.current, true); };
     paint(position); row.dataset.page = String(selected.current); observer.observe(row);

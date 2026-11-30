@@ -145,6 +145,40 @@ export function createPresentation({
   let presetPreviews;
 
   const activity = new CharacterActivityController();
+  let previewAnimation = 'signature';
+  let externalActivation = false;
+  let previewEpisode = 0;
+  let previewPlays = 0;
+  const previewActivities = { idle: 0, working: 1, searching: 2, creating: 3, payment: 4, thinking: 5, 'needs-input': 6, ready: 7, paused: 8, error: 9 };
+
+  function playPreviewAnimation(value = previewAnimation) {
+    if (!['signature','wave',...Object.keys(previewActivities)].includes(value)) return { animation: previewAnimation, animationStatus: 'unavailable' };
+    let result = ReactionResult.Unavailable;
+    let attempted = false;
+    if (ready && character && !pending && !needsFraming && !completingEdit && active && !document.hidden) {
+      attempted = true;
+      if (value in previewActivities) {
+        activity.requested = { kind: previewActivities[value], turnId: `preview-${++previewEpisode}` };
+        result = activity.apply(character, false) ? ReactionResult.Accepted : ReactionResult.Unavailable;
+      } else {
+        activity.requested = { kind: ActivityKind.None, turnId: null };
+        if(activityAnimation)activity.apply(character, false);
+        result = character.playReaction(value === 'wave' ? ReactionKind.Wave : ReactionKind.Signature);
+        if (value === 'signature' && result === ReactionResult.Unsupported) {
+          value = 'wave';
+          result = character.playReaction(ReactionKind.Wave);
+        }
+      }
+    }
+    if (result === ReactionResult.Accepted) { previewAnimation = value; canvas.dataset.animationPlays = String(++previewPlays); schedule(); }
+    const animationStatus = result === ReactionResult.Accepted ? value === 'idle' ? 'idle' : 'playing' : result === ReactionResult.Busy ? 'busy' : 'unavailable';
+    canvas.dataset.animation = previewAnimation;
+    canvas.dataset.animationStatus = animationStatus;
+    canvas.dataset.animationResult = attempted ? String(result) : 'preparing';
+    const reply = { animation: previewAnimation, animationStatus };
+    postMessage({ type: 'orbit-character-animation', ...reply }, location.origin);
+    return reply;
+  }
   /** @type {import("../runtime/orbit-characters.mjs").Character | undefined} */
   let character;
   /** @type {{character: import("../runtime/orbit-characters.mjs").Character, canvas: HTMLCanvasElement, state: Uint8Array} | undefined} */
@@ -725,6 +759,10 @@ export function createPresentation({
   }
 
   const inspection = createInspection(canvas, {
+    activate: () => {
+      if(externalActivation)postMessage({ type: 'orbit-character-activate' }, location.origin);
+      else playPreviewAnimation(activityAnimation ? Object.keys(previewActivities).find(key=>previewActivities[key]===activity.requested.kind) ?? 'idle' : previewAnimation);
+    },
     changed: view => postMessage({ type: "orbit-character-inspection", view }, location.origin),
     cancelNative: cancelPointer,
     invalidate() {
@@ -934,6 +972,7 @@ export function createPresentation({
   /** @param {MessageEvent<Record<string, unknown>>} event */
   async function receive({ source, origin, data }) {
     if (source === parent && origin === location.origin && data?.type === "orbit-character-inspection") {
+      externalActivation = data.externalActivation === true;
       inspection.update(data.view, data.viewportScale);
       return;
     }
@@ -1092,6 +1131,9 @@ export function createPresentation({
           schedule();
         }
         return;
+      }
+      if (data.action === 'preview-animation') {
+        return respond(data.id, playPreviewAnimation(data.value));
       }
       if (data.action === "preset-thumbnail") {
         if (

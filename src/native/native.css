@@ -64,6 +64,10 @@
 .native-renderer { position: relative; display: flex; min-height: 0; flex: 1; align-items: center; justify-content: center; margin: 0 -32px; overflow: hidden; }
 .native-renderer > iframe { width: 100%; height: 100%; border: 0; background: transparent; }
 .native-save { width: 100%; height: 38px; flex-shrink: 0; padding: 0 18px; border: 0; border-radius: 999px; color: #282828; background: #fff; font-size: 14px !important; font-weight: 500; cursor: pointer; }
+.native-option-grid.native-motion-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+.native-motion-option {aspect-ratio:auto;min-height:52px;font-size:13px!important;color:var(--native-muted);}
+.native-motion-option.is-selected {color:var(--native-text);}
+.native-motion-hint {margin:16px 0 0;color:var(--native-muted);font-size:12px;line-height:1.5;}
 .native-error { margin: 0; padding: 0 24px 16px; color: #ff9b95; font-size: 12px; line-height: 1.4; }
 @media (hover: hover) and (pointer: fine) { .native-option:not(.is-selected):hover { background: #ffffff0a; } .native-tabs button:hover { color: var(--native-text); } .native-save:hover { background: #eee; } }
 @keyframes native-loading { to { opacity: .4; } }

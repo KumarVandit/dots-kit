@@ -1,4 +1,5 @@
 import { inspectFrame, normalizeInspection } from './inspection-math.mjs';
+import { createPreviewTap } from './preview-tap.mjs';
 
 // An adapter for Orbit 0.12.0, scoped to this owned iframe and registered live
 // canvases. The native WASM and shader bytes remain unchanged. A reflected UBO
@@ -37,21 +38,22 @@ for (const method of ['bufferData', 'bufferSubData']) {
   };
 }
 
-export function createInspection(canvas, { changed, invalidate, cancelNative }) {
+export function createInspection(canvas, { changed, invalidate, cancelNative, activate }) {
   let state = normalizeInspection();
   let viewportScale = 1;
   const cameraState = () => ({...state, zoom:state.zoom*viewportScale});
   views.set(canvas, cameraState());
   const events = new AbortController();
   const pointers = new Map();
+  const tap = createPreviewTap();
   let pinch;
   const describe = () => {
     canvas.tabIndex=state.mode==='play'?-1:0;
     if(state.mode==='play')canvas.setAttribute('aria-hidden','true');
     else {
-      canvas.removeAttribute('aria-hidden');canvas.setAttribute('role','img');
+      canvas.removeAttribute('aria-hidden');canvas.setAttribute('role',activate?'button':'img');
       canvas.setAttribute('aria-label','Character preview');
-      canvas.setAttribute('aria-description','Drag to rotate. Shift or right-drag to move. Scroll or pinch to zoom. Arrow keys rotate; Shift and arrows move; plus and minus zoom; Home or double-click resets.');
+      canvas.setAttribute('aria-description','Click or press Enter to play the selected animation. Drag to rotate. Shift or right-drag to move. Scroll or pinch to zoom. Arrow keys rotate; Shift and arrows move; plus and minus zoom; Home or double-click resets.');
     }
   };
   const notify = () => { views.set(canvas,cameraState()); invalidate(); changed(state); };
@@ -60,7 +62,7 @@ export function createInspection(canvas, { changed, invalidate, cancelNative }) 
     if (patch?.mode !== state.mode) {
       cancelNative();
       for (const id of pointers.keys()) if(canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
-      pointers.clear();pinch=undefined;
+      pointers.clear();tap.clear();pinch=undefined;
     }
     viewportScale=Number.isFinite(fit)?Math.max(.05,Math.min(1,fit)):1;
     state=normalizeInspection(patch);
@@ -73,12 +75,14 @@ export function createInspection(canvas, { changed, invalidate, cancelNative }) 
     if (state.mode === 'play' || ![0,1,2].includes(event.button)) return;
     stop(event); cancelNative(); canvas.focus({preventScroll:true}); canvas.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, {x:event.clientX,y:event.clientY,pan:event.shiftKey||event.button!==0});
+    tap.down(event, event.button===0&&!event.shiftKey&&state.mode!=='pan');
     canvas.style.cursor='grabbing'; pinch=undefined;
   }, options);
   canvas.addEventListener('pointermove', event => {
     if (state.mode === 'play') return;
     stop(event);
     const previous=pointers.get(event.pointerId); if(!previous) return;
+    tap.move(event);
     const dx=event.clientX-previous.x,dy=event.clientY-previous.y;
     pointers.set(event.pointerId,{...previous,x:event.clientX,y:event.clientY});
     if(pointers.size===2) {
@@ -96,8 +100,10 @@ export function createInspection(canvas, { changed, invalidate, cancelNative }) 
   const end = event => {
     if(!pointers.has(event.pointerId)) return;
     stop(event);pointers.delete(event.pointerId);pinch=undefined;
+    const activateTap=tap.end(event);
     if(canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     canvas.style.cursor=pointers.size?'grabbing':'grab';
+    if(activateTap)activate?.();
   };
   for(const kind of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(kind,end,options);
   canvas.addEventListener('wheel',event=>{
@@ -111,6 +117,7 @@ export function createInspection(canvas, { changed, invalidate, cancelNative }) 
   canvas.addEventListener('keydown',event=>{
     if(state.mode==='play'||event.altKey||event.ctrlKey||event.metaKey)return;
     const key=event.key,step=Math.PI/12;
+    if(key==='Enter'||key===' '){stop(event);activate?.();return;}
     if(['Home','0'].includes(key)){stop(event);reset();return;}
     if(['+','=','-','_'].includes(key)){
       stop(event);state=normalizeInspection({...state,zoom:state.zoom*(['-','_'].includes(key)?1/1.1:1.1)});notify();return;
@@ -127,5 +134,5 @@ export function createInspection(canvas, { changed, invalidate, cancelNative }) 
   return { update,
     pointer(x,y) { return {x:(x-.5-state.panX)/(state.zoom*viewportScale)+.5,y:(y-.5-state.panY)/(state.zoom*viewportScale)+.5}; },
     neutral(capture) { views.delete(canvas);try { return capture(); } finally {views.set(canvas,cameraState());} },
-    dispose(){events.abort();pointers.clear();views.delete(canvas);} };
+    dispose(){events.abort();pointers.clear();tap.clear();views.delete(canvas);} };
 }

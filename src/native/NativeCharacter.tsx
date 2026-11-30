@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import type { NativeCommand, NativePreview } from './NativeCustomizer.js';
 
 export interface NativeReply { preview?: NativePreview; state?: Uint8Array; png?: Uint8Array; error?: boolean; rejected?: boolean; reaction?: number; }
+export interface PreviewAnimationEvent { animation: string; animationStatus: 'playing' | 'busy' | 'unavailable' | 'idle'; }
 export interface NativeCharacterHandle {
   command(command: NativeCommand & { state?: Uint8Array; seed?: bigint; visible?: boolean; thumbnails?: boolean }): Promise<NativeReply>;
 }
@@ -12,6 +13,8 @@ export interface InspectionView {
 interface Props {
   inspection?: InspectionView;
   onInspectionChange?: (view: InspectionView) => void;
+  onAnimation?: (event: PreviewAnimationEvent) => void;
+  onActivate?: () => void;
   initialState: Uint8Array;
   activity?: number;
   onPreview(preview: NativePreview): void;
@@ -37,7 +40,7 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
     active: !document.hidden, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     state: appearance.current, requestReady: true, framing: 'activity',
     ...(latest.current.activity ? { activity: { kind: latest.current.activity, turnId: 'dots-kit' } } : {}),
-  }); post({ type: 'orbit-character-inspection', view: latest.current.inspection ?? {}, viewportScale: geometryRef.current.fit }); };
+  }); post({ type: 'orbit-character-inspection', view: latest.current.inspection ?? {}, viewportScale: geometryRef.current.fit, externalActivation: Boolean(latest.current.onActivate) }); };
   const command = (request: NativeCommand & { state?: Uint8Array; seed?: bigint; visible?: boolean; thumbnails?: boolean }) => new Promise<NativeReply>((resolve, reject) => {
     const id = ++nextId.current;
     const timeout = setTimeout(() => { pending.current.delete(id); reject(new Error('The character is still preparing. Try again in a moment.')); }, 20000);
@@ -72,6 +75,8 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
         frame.current.dataset.startup = JSON.stringify(timings);
       }
       if (message.type === 'orbit-character-inspection' && message.view) latest.current.onInspectionChange?.(message.view);
+      if (message.type === 'orbit-character-animation') latest.current.onAnimation?.(message as PreviewAnimationEvent);
+      if (message.type === 'orbit-character-activate') latest.current.onActivate?.();
       if (message.type === 'orbit-character') {
         if (message.status === 'failed') { latest.current.onBusy(false); latest.current.onError(`The native character could not start (${message.reason ?? 'renderer'}). Reload to retry.`); }
         if (message.status === 'ready') {
@@ -113,9 +118,9 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
   }, []);
 
   useEffect(() => { if (loaded.current) { latest.current.onBusy(true); start(); } }, [props.activity]);
-  useEffect(() => { if (loaded.current) post({ type: 'orbit-character-inspection', view: props.inspection ?? {}, viewportScale: geometry.fit }); }, [props.inspection, geometry]);
+  useEffect(() => { if (loaded.current) post({ type: 'orbit-character-inspection', view: props.inspection ?? {}, viewportScale: geometry.fit, externalActivation: Boolean(props.onActivate) }); }, [props.inspection, geometry, Boolean(props.onActivate)]);
 
-  return <iframe ref={frame} className="native-character-frame" style={{ position: 'absolute', width: geometry.side || undefined, height: geometry.side || undefined, left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }} src={`/dots-kit/renderer/frame.html${runtimeVersion?`?runtime=${runtimeVersion}`:''}`} title={props.inspection?.mode === 'orbit' ? "Character preview. Drag to rotate; Shift or right-drag to move; scroll or pinch to zoom; double-click to reset." : props.inspection?.mode === 'pan' ? "Character preview. Drag to move; scroll or pinch to zoom; double-click to reset." : "Interactive native character. Drag to play."} onLoad={() => {
+  return <iframe ref={frame} className="native-character-frame" style={{ position: 'absolute', width: geometry.side || undefined, height: geometry.side || undefined, left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }} src={`/dots-kit/renderer/frame.html${runtimeVersion?`?runtime=${runtimeVersion}`:''}`} title={props.inspection?.mode === 'orbit' ? "Character preview. Click to animate; drag to rotate; Shift or right-drag to move; scroll or pinch to zoom; double-click to reset." : props.inspection?.mode === 'pan' ? "Character preview. Drag to move; scroll or pinch to zoom; double-click to reset." : "Interactive native character. Drag to play."} onLoad={() => {
     // Chromium otherwise paints an opaque default background when an iframe's
     // color scheme disagrees with its embedding page.
     if (frame.current?.contentDocument) {

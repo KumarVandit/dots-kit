@@ -1,5 +1,5 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
-import {NativeCharacter,type NativeCharacterHandle,type InspectionView} from './native/NativeCharacter.js';
+import {NativeCharacter,type NativeCharacterHandle,type InspectionView,type PreviewAnimationEvent} from './native/NativeCharacter.js';
 import {NativeCustomizer,type NativeCommand,type NativePreview} from './native/NativeCustomizer.js';
 import {decodeAppearance,encodeAppearance,readNativeSave,writeNativeSave,clearNativeSave} from './native/state.js';
 import {MAX_CHARACTERS,PORTRAIT_VERSION,encodeLibraryThumbnail,readCharacterLibrary,writeCharacterLibrary,type SavedCharacter} from './native/library.js';
@@ -22,6 +22,9 @@ export default function App(){
  const [preview,setPreview]=useState<NativePreview|null>(null),[presets,setPresets]=useState<Preset[]>([]),[busy,setBusy]=useState(true),[error,setError]=useState('');
  const [library,setLibrary]=useState<SavedCharacter[]>([]),[all,setAll]=useState(false),[savedMessage,setSavedMessage]=useState('');
  const [inspection,setInspection]=useState<InspectionView>(PREVIEW_VIEW),[bounds,setBounds]=useState({left:-2000,top:0,width:512,height:512});
+ const [animation,setAnimation]=useState('signature'),[animationStatus,setAnimationStatus]=useState('');
+ const [activity,setActivity]=useState(0);
+ const activityRef=useRef(0),pendingAnimation=useRef<string|null>(null);
  const native=useRef<NativeCharacterHandle>(null),slot=useRef<HTMLDivElement>(null),defaults=useRef<Uint8Array|null>(null),currentId=useRef<string|null>(null);
  const visiblePresets=useRef(new Map<string,boolean>()),colorTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined),savedTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const latestPreview=useRef(preview);latestPreview.current=preview;
@@ -91,6 +94,15 @@ export default function App(){
    colorTimer.current=setTimeout(()=>{const tint=pendingTint.current;pendingTint.current=null;if(tint)void applyTint(tint,version);},120);
  }
  function visible(id:string,value:boolean){if(visiblePresets.current.get(id)===value)return;visiblePresets.current.set(id,value);void native.current?.command({action:'preset-thumbnail',value:id,visible:value}).catch(()=>{});}
+ function animationEvent(event:PreviewAnimationEvent){setAnimation(event.animation);setAnimationStatus(event.animationStatus);}
+ function animationBusy(value:boolean){setBusy(value);if(!value&&pendingAnimation.current){const next=pendingAnimation.current;pendingAnimation.current=null;void execute({action:'preview-animation',value:next});}}
+ function playAnimation(value:string){
+   const activities:Record<string,number>={working:1,searching:2,creating:3,payment:4,thinking:5,'needs-input':6,ready:7,paused:8,error:9};
+   const next=activities[value]??0;
+   if(next!==activityRef.current){pendingAnimation.current=value;activityRef.current=next;setAnimation(value);setActivity(next);setBusy(true);}
+   else void execute({action:'preview-animation',value});
+ }
+ function browseCharacters(){pendingAnimation.current=null;activityRef.current=0;setActivity(0);setAnimation('signature');setAnimationStatus('');setView('characters');}
  function load(preset:Preset){setInspection({...PREVIEW_VIEW});clearTimeout(colorTimer.current);currentId.current=null;setName(preset.title);setView('editor');setBusy(true);void execute({action:'restore',state:decodeAppearance(preset.appearance)});}
  function newDot(){if(!defaults.current)return;setInspection({...PREVIEW_VIEW});currentId.current=null;setName('dot');setView('editor');setBusy(true);void execute({action:'restore',state:defaults.current.slice()});}
  function openSaved(item:SavedCharacter){load({id:item.id,title:item.name,appearance:item.appearance});currentId.current=item.id;}
@@ -110,12 +122,12 @@ export default function App(){
  const renderer=<div ref={slot} className="native-slot-anchor"/>;
  const shown=all?presets:presets.slice(0,12);
  return <main className={`native-studio native-view-${view}`}>
-  {view==='editor'&&<NativeCustomizer preview={preview} name={name} onNameChange={setName} onCommand={request=>void command(request)} onSave={()=>void save()} onClose={()=>setView('characters')} onBrowsePresets={()=>setView('characters')} renderer={renderer} busy={busy} error={error} onCustomColor={customColor} savedMessage={savedMessage}/>}
+  {view==='editor'&&<NativeCustomizer preview={preview} name={name} onNameChange={setName} onCommand={request=>void command(request)} onSave={()=>void save()} onClose={browseCharacters} onBrowsePresets={browseCharacters} renderer={renderer} busy={busy} error={error} onCustomColor={customColor} savedMessage={savedMessage} animation={animation} animationStatus={animationStatus} onAnimationChange={playAnimation}/>}
   {view==='characters'&&<section className="native-library" aria-label="Characters"><header><button className="native-text-button" onClick={()=>setView('editor')}>Back</button><h1>Characters</h1><button className="native-text-button" onClick={newDot} disabled={!preview}>New dot</button></header>
    <div className="native-library-content">{library.length>0&&<><h2>Saved</h2><div className="native-library-grid native-saved-grid">{library.map(item=><div className="native-saved-card" key={item.id}><button className="native-preset-card" onClick={()=>openSaved(item)} aria-label={`Edit ${item.name}`}><span className="native-preset-portrait">{item.thumbnail&&<img src={item.thumbnail} alt=""/>}</span><span>{item.name}</span></button><button className="native-delete-character" aria-label={`Delete ${item.name}`} title={`Delete ${item.name}`} onClick={()=>deleteSaved(item.id)}>×</button></div>)}</div></>}
    <div id="native-preset-grid" className="native-library-grid">{shown.map(preset=><PresetTile key={preset.id} preset={preset} thumbnail={preview?.presets.find(item=>item.id===preset.id)?.thumbnail} onVisible={visible} onSelect={()=>load(preset)}/>)}</div>{presets.length>12&&<button className="native-text-button native-more-characters" aria-expanded={all} aria-controls="native-preset-grid" onClick={()=>setAll(value=>!value)}>{all?'Fewer characters':'More characters'}</button>}</div>{error&&<p className="native-error" role="alert">{error}</p>}
   </section>}
-  {initialState&&<div className="native-engine-layer" style={bounds} aria-hidden={view==='characters'}><NativeCharacter ref={native} initialState={initialState} inspection={view==='editor'?inspection:undefined} onInspectionChange={setInspection} onPreview={setPreview} onBusy={setBusy} onError={setError}/>{busy&&!preview&&<span className="native-engine-loading" role="status">Loading</span>}</div>}
+  {initialState&&<div className="native-engine-layer" style={bounds} aria-hidden={view==='characters'}><NativeCharacter ref={native} initialState={initialState} activity={activity} inspection={view==='editor'?inspection:undefined} onInspectionChange={setInspection} onAnimation={animationEvent} onActivate={()=>{if(view==='editor'&&!busy)playAnimation(animation);}} onPreview={setPreview} onBusy={animationBusy} onError={setError}/>{busy&&!preview&&<span className="native-engine-loading" role="status">Loading</span>}</div>}
   {!initialState&&error&&<p className="native-startup-error" role="alert">{error}</p>}
  </main>;
 }

@@ -4,8 +4,10 @@ import {readFile} from 'node:fs/promises';
 import {get,list,put,del,BlobPreconditionFailedError} from '@vercel/blob';
 import {SHARE_ID,normalizeCreator,type CommunityDot} from '../src/community.js';
 import {decodeAppearance} from '../src/native/state.js';
+import {GALLERY_MOTION_VERSION,galleryAnimation,isGalleryAnimation,type GalleryAnimation} from '../src/native/gallery-animation.js';
+import {validateMotionVideo,motionByteRange} from './motion-video.js';
 
-type Post={id:string;name:string;appearance:string;creator:string;imagePath:string;imageType:string;imageHash:string;owner:string;updatedAt:string;published:boolean;};
+type Post={id:string;name:string;appearance:string;creator:string;imagePath:string;imageType:string;imageHash:string;owner:string;updatedAt:string;published:boolean;animation?:GalleryAnimation;motionPath?:string;motionType?:string;motionHash?:string;motionPosterPath?:string;motionPosterType?:string;motionVersion?:number;};
 type Request=IncomingMessage&{body?:unknown;originalUrl?:string};
 export type CommunityStore={get:typeof get;list:typeof list;put:typeof put;del:typeof del};
 const PREFIX='community/posts/';
@@ -44,7 +46,7 @@ export function validateThumbnail(value:unknown):{bytes:Buffer;type:string}{
   if(width!==512||height!==512)throw new Error('The dot preview must be 512 × 512.');
   return {bytes,type:`image/${match[1]}`};
 }
-const publicPost=(post:Post):CommunityDot=>({id:post.id,name:post.name,appearance:post.appearance,creator:post.creator,updatedAt:post.updatedAt,thumbnail:`/api/community?image=${post.id}&v=${Date.parse(post.updatedAt)}`});
+const publicPost=(post:Post):CommunityDot=>({id:post.id,name:post.name,appearance:post.appearance,creator:post.creator,updatedAt:post.updatedAt,thumbnail:`/api/community?image=${post.id}&v=${Date.parse(post.updatedAt)}`,animation:galleryAnimation(post.animation),...(post.motionPath?{motion:`/api/community?video=${post.id}&v=${post.motionHash}`,motionPoster:`/api/community?poster=${post.id}&v=${post.motionHash}`,motionVersion:post.motionVersion??1}:{})});
 async function readPost(id:string,store:CommunityStore){
   let active=true;
   let result=await store.get(`${PREFIX}${id}.json`,{access:'private',useCache:false});
@@ -65,9 +67,9 @@ async function quota(req:Request,store:CommunityStore){
   throw Object.assign(new Error('You’ve shared a lot of dots. Please try again in an hour.'),{status:429});
 }
 async function body(req:Request){
-  if(req.body!==undefined){const text=typeof req.body==='string'?req.body:JSON.stringify(req.body);if(text.length>280000)throw new Error('This dot is too large to share.');return typeof req.body==='string'?JSON.parse(text):req.body;}
+  if(req.body!==undefined){const text=typeof req.body==='string'?req.body:JSON.stringify(req.body);if(text.length>1_900_000)throw new Error('This dot is too large to share.');return typeof req.body==='string'?JSON.parse(text):req.body;}
   const parts:Buffer[]=[];let length=0;
-  for await(const part of req){const buffer=Buffer.from(part);length+=buffer.length;if(length>280000)throw new Error('This dot is too large to share.');parts.push(buffer);}
+  for await(const part of req){const buffer=Buffer.from(part);length+=buffer.length;if(length>1_900_000)throw new Error('This dot is too large to share.');parts.push(buffer);}
   return JSON.parse(Buffer.concat(parts).toString());
 }
 function json(res:ServerResponse,status:number,data:unknown){res.statusCode=status;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data));}
@@ -77,6 +79,23 @@ export function createCommunityHandler(store:CommunityStore={get,list,put,del}){
   try{
     const url=new URL(req.originalUrl??req.url??'/api/community','https://dots.vaandeetttt.com');
     if(req.method==='GET'){
+      const video=url.searchParams.get('video'),poster=url.searchParams.get('poster');
+      if(video||poster){
+        const id=video||poster!;if(!SHARE_ID.test(id))return json(res,404,{error:'Dot not found.'});
+        const record=await readPost(id,store);const path=video?record?.post.motionPath:record?.post.motionPosterPath;
+        if(!record?.post.published||!path)return json(res,404,{error:'Animated preview not found.'});
+        const file=await store.get(path,{access:'private'});if(file?.statusCode!==200)return json(res,404,{error:'Animated preview not found.'});
+        const bytes=Buffer.from(await new Response(file.stream).arrayBuffer());res.setHeader('Content-Type',(video?record.post.motionType:record.post.motionPosterType)!);res.setHeader('Cache-Control','public, max-age=30, s-maxage=30');
+        if(video){
+          res.setHeader('Accept-Ranges','bytes');
+          if(req.headers.range){
+            const range=motionByteRange(req.headers.range,bytes.length);res.setHeader('Cache-Control','no-store');
+            if(!range){res.setHeader('Content-Range',`bytes */${bytes.length}`);res.statusCode=416;res.end();return;}
+            res.statusCode=206;res.setHeader('Content-Range',`bytes ${range.start}-${range.end}/${bytes.length}`);res.setHeader('Content-Length',range.end-range.start+1);res.end(bytes.subarray(range.start,range.end+1));return;
+          }
+        }
+        res.setHeader('Content-Length',bytes.length);res.end(bytes);return;
+      }
       const image=url.searchParams.get('image');
       if(image){
         if(!SHARE_ID.test(image))return json(res,404,{error:'Dot not found.'});
@@ -96,7 +115,7 @@ export function createCommunityHandler(store:CommunityStore={get,list,put,del}){
       }
       res.setHeader('Cache-Control','no-store');return json(res,200,{items:items.slice(0,24)});
     }
-    if(!['POST','DELETE'].includes(req.method??'')){res.setHeader('Allow','GET, POST, DELETE');return json(res,405,{error:'Method not allowed.'});}
+    if(!['POST','PATCH','DELETE'].includes(req.method??'')){res.setHeader('Allow','GET, POST, PATCH, DELETE');return json(res,405,{error:'Method not allowed.'});}
     res.setHeader('Cache-Control','no-store');
     const allowed=new Set(['https://dots.vaandeetttt.com',...(process.env.NODE_ENV!=='production'?['http://127.0.0.1:3428','http://localhost:3428','http://127.0.0.1:3429','http://localhost:3429']:[])]);
     if(!req.headers.origin||!allowed.has(req.headers.origin))return json(res,403,{error:'Share dots from Dots Kit.'});
@@ -118,15 +137,31 @@ export function createCommunityHandler(store:CommunityStore={get,list,put,del}){
       }
       return json(res,200,{});
     }
+    if(req.method==='PATCH'){
+      if(!current?.active||!current.post.published)return json(res,404,{error:'Dot not found.'});
+      if(value.appearance!==current.post.appearance||value.animation!==galleryAnimation(current.post.animation))return json(res,409,{error:'This dot changed while its animated preview was preparing.'});
+      if(value.motionVersion!==GALLERY_MOTION_VERSION)return json(res,400,{error:'Choose a current animated preview.'});
+      const motion=validateMotionVideo(value.motion),poster=validateThumbnail(value.motionPoster);
+      const motionHash=createHash('sha256').update(motion.bytes).digest('hex');
+      if(current.post.motionHash===motionHash&&current.post.motionVersion===GALLERY_MOTION_VERSION)return json(res,200,{item:publicPost(current.post)});
+      await quota(req,store);
+      const motionPath=`community/motions/${value.id}/${motionHash}.${motion.type==='video/webm'?'webm':'mp4'}`,motionPosterPath=`community/motions/${value.id}/${motionHash}.${poster.type==='image/png'?'png':'webp'}`;
+      await Promise.all([store.put(motionPath,motion.bytes,{access:'private',contentType:motion.type,addRandomSuffix:false,allowOverwrite:true}),store.put(motionPosterPath,poster.bytes,{access:'private',contentType:poster.type,addRandomSuffix:false,allowOverwrite:true})]);
+      const post:Post={...current.post,motionVersion:GALLERY_MOTION_VERSION,motionPath,motionType:motion.type,motionHash,motionPosterPath,motionPosterType:poster.type,updatedAt:new Date().toISOString()};
+      await store.put(`${PREFIX}${post.id}.json`,JSON.stringify(post),{access:'private',contentType:'application/json',addRandomSuffix:false,ifMatch:current.etag});
+      return json(res,200,{item:publicPost(post)});
+    }
     if(value.consent!==true)return json(res,400,{error:'Choose Share publicly to publish your dot.'});
     if(typeof value.name!=='string'||!value.name.trim()||value.name.length>32||/[\x00-\x1f]/.test(value.name))return json(res,400,{error:'Give your dot a name of up to 32 characters.'});
     if(typeof value.appearance!=='string'||value.appearance.length>16384||typeof value.thumbnail!=='string'||typeof value.creator!=='string')return json(res,400,{error:'Choose a valid dot and preview.'});
+    if(value.animation!==undefined&&!isGalleryAnimation(value.animation))return json(res,400,{error:'Choose a valid gallery animation.'});
+    const animation=galleryAnimation(value.animation);
     const thumbnail=validateThumbnail(value.thumbnail);await validateState(value.appearance);
     const creator=normalizeCreator(value.creator);
     await quota(req,store);
     const imageHash=createHash('sha256').update(thumbnail.bytes).digest('hex'),imagePath=`community/images/${value.id}/${imageHash}.${thumbnail.type==='image/png'?'png':'webp'}`;
     if(current?.post.imageHash!==imageHash)await store.put(imagePath,thumbnail.bytes,{access:'private',contentType:thumbnail.type,addRandomSuffix:false,allowOverwrite:true});
-    const post:Post={id:value.id,name:value.name.trim(),appearance:value.appearance,imagePath,imageHash,imageType:thumbnail.type,creator,owner:hash(token),updatedAt:new Date().toISOString(),published:true};
+    const post:Post={id:value.id,name:value.name.trim(),appearance:value.appearance,imagePath,imageHash,imageType:thumbnail.type,creator,owner:hash(token),updatedAt:new Date().toISOString(),published:true,animation,...(current?.post.appearance===value.appearance&&galleryAnimation(current.post.animation)===animation?{motionPath:current.post.motionPath,motionType:current.post.motionType,motionHash:current.post.motionHash,motionPosterPath:current.post.motionPosterPath,motionPosterType:current.post.motionPosterType,motionVersion:current.post.motionVersion}:{})};
     await store.put(`${PREFIX}${post.id}.json`,JSON.stringify(post),{access:'private',contentType:'application/json',addRandomSuffix:false,...(current?.active?{ifMatch:current.etag}:{})});
     return json(res,200,{item:publicPost(post)});
   }catch(error){

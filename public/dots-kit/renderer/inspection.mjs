@@ -38,6 +38,12 @@ for (const method of ['bufferData', 'bufferSubData']) {
   };
 }
 
+/** Give hidden captures a wider camera without adding input handlers. */
+export function captureProjection(canvas,zoom=.5){
+  views.set(canvas,normalizeInspection({zoom}));
+  return()=>views.delete(canvas);
+}
+
 export function createInspection(canvas, { changed, invalidate, cancelNative, activate }) {
   let state = normalizeInspection();
   let viewportScale = 1;

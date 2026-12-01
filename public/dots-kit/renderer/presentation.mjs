@@ -1164,6 +1164,17 @@ export function createPresentation({
         }
         return respond(data.id, {});
       }
+      if (data.action === 'library-preview') {
+        if (!engine || !(data.port instanceof MessagePort) || !(data.state instanceof Uint8Array) || data.state.length>65536 || engine.validateAppearance(data.state) || typeof data.value!=='string' || data.value.length>128 || !['idle','signature','wave','working','searching','creating','thinking','payment','needs-input','ready','paused','error'].includes(data.animation)) {
+          data.port?.close?.();return respond(data.id,{error:true});
+        }
+        try {
+          presetPreviews ??= new PresetPreviews(engine,fittedFrame);
+          await presetPreviews.add(data.value,data.port,0,{state:data.state,animation:data.animation});
+          respond(data.id,{});
+        } catch {respond(data.id,{error:true});}
+        return;
+      }
       if (data.action === "preset-preview") {
         if (
           !engine ||

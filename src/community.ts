@@ -1,7 +1,8 @@
 import {decodeAppearance} from './native/state.js';
+import {isGalleryAnimation,type GalleryAnimation} from './native/gallery-animation.js';
 
-export interface CommunityDot {id:string;name:string;appearance:string;creator:string;updatedAt:string;thumbnail:string;}
-export interface ShareKey {id:string;token:string;creator:string;published?:boolean;}
+export interface CommunityDot {id:string;name:string;appearance:string;creator:string;updatedAt:string;thumbnail:string;animation?:GalleryAnimation;motion?:string;motionPoster?:string;motionVersion?:number;}
+export interface ShareKey {id:string;token:string;creator:string;published?:boolean;motionKey?:string;}
 const KEY='dots-kit:sharing:v1';
 export const SHARE_ID=/^\d{13}-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -41,5 +42,10 @@ export async function communityRequest(method:string,body?:Record<string,unknown
 export function isCommunityDot(value:unknown):value is CommunityDot {
   if(!value||typeof value!=='object')return false;
   const item=value as CommunityDot;
-  try{return SHARE_ID.test(item.id)&&typeof item.name==='string'&&item.name.length<=32&&typeof item.creator==='string'&&normalizeCreator(item.creator)===item.creator&&item.thumbnail.startsWith('/api/community?image=')&&Boolean(decodeAppearance(item.appearance));}catch{return false;}
+  try{return (item.animation===undefined||isGalleryAnimation(item.animation))&&(item.motion===undefined||item.motion.startsWith(`/api/community?video=${item.id}&`))&&(item.motionPoster===undefined||item.motionPoster.startsWith(`/api/community?poster=${item.id}&`))&&SHARE_ID.test(item.id)&&typeof item.name==='string'&&item.name.length<=32&&typeof item.creator==='string'&&normalizeCreator(item.creator)===item.creator&&item.thumbnail.startsWith('/api/community?image=')&&Boolean(decodeAppearance(item.appearance));}catch{return false;}
+}
+
+/** A late preview upload cannot roll a newer public edit back in the gallery. */
+export function mergeCommunityMotion(items:CommunityDot[],incoming:CommunityDot):CommunityDot[]{
+  return items.map(current=>current.id===incoming.id&&current.appearance===incoming.appearance&&(current.animation??'idle')===(incoming.animation??'idle')&&Date.parse(incoming.updatedAt)>=Date.parse(current.updatedAt)?incoming:current);
 }

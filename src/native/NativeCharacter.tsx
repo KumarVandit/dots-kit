@@ -4,7 +4,7 @@ import type { NativeCommand, NativePreview } from './NativeCustomizer.js';
 export interface NativeReply { preview?: NativePreview; state?: Uint8Array; png?: Uint8Array; error?: boolean; rejected?: boolean; reaction?: number; }
 export interface PreviewAnimationEvent { animation: string; animationStatus: 'playing' | 'busy' | 'unavailable' | 'idle'; }
 export interface NativeCharacterHandle {
-  command(command: NativeCommand & { state?: Uint8Array; seed?: bigint; visible?: boolean; thumbnails?: boolean }): Promise<NativeReply>;
+  command(command: NativeCommand & { state?: Uint8Array; seed?: bigint; visible?: boolean; thumbnails?: boolean; port?:MessagePort; animation?:string }, transfer?:Transferable[]): Promise<NativeReply>;
 }
 export interface InspectionView {
   mode: 'play' | 'orbit' | 'pan';
@@ -37,18 +37,18 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
   const nextId = useRef(0);
   const pending = useRef(new Map<number, { resolve(reply: NativeReply): void; reject(error: Error): void; timeout: ReturnType<typeof setTimeout> }>());
   const loaded = useRef(false);
-  const post = (message: Record<string, unknown>) => frame.current?.contentWindow?.postMessage({ ...message, ownerId: owner.current }, location.origin);
+  const post = (message: Record<string, unknown>, transfer:Transferable[]=[]) => frame.current?.contentWindow?.postMessage({ ...message, ownerId: owner.current }, location.origin,transfer);
   const start = () => { post({
     type: 'orbit-character', presentation: latest.current.activity ? 'avatar' : 'editor',
     active: latest.current.active !== false && !document.hidden, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     state: appearance.current, requestReady: true, framing: 'activity',
     ...(latest.current.activity ? { activity: { kind: latest.current.activity, turnId: 'dots-kit' } } : {}),
   }); post({ type: 'orbit-character-inspection', view: latest.current.inspection ?? {}, viewportScale: geometryRef.current.fit, externalActivation: Boolean(latest.current.onActivate) }); };
-  const command = (request: NativeCommand & { state?: Uint8Array; seed?: bigint; visible?: boolean; thumbnails?: boolean }) => new Promise<NativeReply>((resolve, reject) => {
+  const command = (request: NativeCommand & { state?: Uint8Array; seed?: bigint; visible?: boolean; thumbnails?: boolean; port?:MessagePort; animation?:string }, transfer:Transferable[]=[]) => new Promise<NativeReply>((resolve, reject) => {
     const id = ++nextId.current;
     const timeout = setTimeout(() => { pending.current.delete(id); reject(new Error('The character is still preparing. Try again in a moment.')); }, 20000);
     pending.current.set(id, { resolve, reject, timeout });
-    post({ type: 'orbit-character-editor', id, ...request });
+    post({ type: 'orbit-character-editor', id, ...request }, transfer);
   });
   useImperativeHandle(ref, () => ({ command }), []);
 

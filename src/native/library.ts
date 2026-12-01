@@ -1,5 +1,6 @@
 import { decodeAppearance } from './state.js';
-export interface SavedCharacter { id: string; name: string; appearance: string; thumbnail?: string; thumbnailVersion?: 2 | 3; }
+import {isGalleryAnimation,type GalleryAnimation} from './gallery-animation.js';
+export interface SavedCharacter { id: string; name: string; appearance: string; thumbnail?: string; thumbnailVersion?: 2 | 3; animation?: GalleryAnimation; }
 export interface LibraryStorage {getItem(key:string):string|null;setItem(key:string,value:string):void;}
 const KEY='dots-kit:characters:v1';
 export const MAX_CHARACTERS=12;
@@ -31,6 +32,7 @@ function valid(item:unknown):item is SavedCharacter {
   if(typeof value.id!=='string'||!value.id||value.id.length>128||typeof value.name!=='string'||!value.name.trim()||value.name.length>32||typeof value.appearance!=='string')return false;
   if(value.thumbnail!==undefined && (typeof value.thumbnail!=='string'||value.thumbnail.length>MAX_THUMBNAIL_LENGTH||!/^data:image\/(webp|png);base64,[A-Za-z0-9+/]+=*$/.test(value.thumbnail)))return false;
   if(value.thumbnailVersion!==undefined && (![2,PORTRAIT_VERSION].includes(value.thumbnailVersion)||!value.thumbnail))return false;
+  if(value.animation!==undefined&&!isGalleryAnimation(value.animation))return false;
   try {decodeAppearance(value.appearance);return true;}catch{return false;}
 }
 export function readCharacterLibrary(storage?:LibraryStorage):SavedCharacter[] {

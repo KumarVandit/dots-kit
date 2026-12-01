@@ -190,7 +190,7 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
           <div className="native-option-grid native-motion-grid" role="group" aria-label="Animations">
             {ANIMATIONS.map(([value,title])=><button key={value} type="button" className={`native-option native-motion-option${animation===value?' is-selected':''}`} aria-label={title} aria-pressed={animation===value} tabIndex={active?0:-1} disabled={disabled} onClick={()=>onAnimationChange?.(value)}>{title}</button>)}
           </div>
-          <p className="native-motion-hint">Click the character to replay. Drag to rotate.</p>
+          <p className="native-motion-hint">Used in Saved and Community. Click the character to replay.</p>
           <span className="native-color-sr-only" role="status">{animationStatus==='busy'?'The animation is still playing.':animationStatus==='unavailable'?'This animation is unavailable for this character.':animationStatus==='playing'?'Playing animation.':animationStatus==='idle'?'Animation stopped.':''}</span>
         </>:<div className="native-option-grid" role="group" aria-label={tab.title} aria-busy={busy}>
           {tab.id === 4 && <button type="button" className={`native-option${!selectedAccessory ? ' is-selected' : ''}`} aria-label="None" aria-pressed={!selectedAccessory} disabled={disabled} tabIndex={active?0:-1} onClick={() => { selectedAccessories.forEach(accessory => onCommand({ action: 'select', category: 4, value: accessory.id })); }}>{<NativeThumbnail provider={thumbnails} shape={selectedShape} category="accessory" option={{ id: 'none', title: 'None', slot: '', selected: !selectedAccessory, available: true }} />}</button>}

@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {GALLERY_MOTION_VERSION} from '../src/native/gallery-animation.js';
 import {Readable} from 'node:stream';
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import {createCommunityHandler,validateThumbnail,type CommunityStore} from '../server/community.js';
-import {normalizeCreator,newShareKey,isCommunityDot} from '../src/community.js';
+import {normalizeCreator,newShareKey,isCommunityDot,mergeCommunityMotion} from '../src/community.js';
 import {readFileSync} from 'node:fs';
 
 const appearance=JSON.parse(readFileSync(new URL('../public/dots-kit/default-appearance.json',import.meta.url),'utf8')).state;
@@ -30,9 +31,9 @@ function fixture(){
     async del(path:string,options:{ifMatch?:string}){if(records.get(path)?.etag!==options.ifMatch)throw new Error('etag conflict');records.delete(path);},
   } as unknown as CommunityStore;
   const handler=createCommunityHandler(store);
-  async function request(method:string,data?:unknown,token='a'.repeat(64),origin='https://dots.vaandeetttt.com',query=''){
+  async function request(method:string,data?:unknown,token='a'.repeat(64),origin='https://dots.vaandeetttt.com',query='',extraHeaders:Record<string,string>={}){
     const req=Readable.from([]) as unknown as IncomingMessage&{body?:unknown};
-    Object.assign(req,{method,url:`/api/community${query}`,body:data,headers:{origin,'content-type':'application/json',authorization:`Bearer ${token}`},socket:{remoteAddress:'127.0.0.1'}});
+    Object.assign(req,{method,url:`/api/community${query}`,body:data,headers:{origin,'content-type':'application/json',authorization:`Bearer ${token}`,...extraHeaders},socket:{remoteAddress:'127.0.0.1'}});
     const headers:Record<string,string>={};let output:unknown;
     const res={statusCode:200,setHeader(name:string,value:string){headers[name]=value;},end(value:unknown){output=value;}};
     await handler(req,res as unknown as ServerResponse);
@@ -94,4 +95,38 @@ test('publication quota is durable and withdrawing a dot still works after the q
   for(let i=0;i<24;i++)assert.equal((await f.request('POST',body)).status,200);
   assert.equal((await f.request('POST',body)).status,429);
   assert.equal((await f.request('DELETE',{id})).status,200);
+});
+
+test('only the owner can attach a current motion; readers stream it and withdrawal removes public access',async()=>{
+  const f=fixture(),id=newShareKey().id;
+  const post={id,consent:true,name:'Moss',appearance,thumbnail,creator:'',animation:'wave'};
+  assert.equal((await f.request('POST',post)).status,200);
+  const video=readFileSync(new URL('../public/dots-kit/motions/v1/alfred.mp4',import.meta.url));
+  const motion={id,appearance,animation:'wave',motion:`data:video/mp4;base64,${video.toString('base64')}`,motionPoster:thumbnail,motionVersion:GALLERY_MOTION_VERSION};
+  assert.equal((await f.request('PATCH',motion,'b'.repeat(64))).status,403);
+  assert.equal((await f.request('PATCH',{...motion,animation:'idle'})).status,409);
+  assert.equal((await f.request('PATCH',{...motion,motion:'data:video/mp4;base64,bm90LXZpZGVv'})).status,400);
+  const saved=await f.request('PATCH',motion);assert.equal(saved.status,200);assert.ok(isCommunityDot(saved.data.item));assert.ok(saved.data.item.motion);assert.equal(saved.data.item.motionVersion,GALLERY_MOTION_VERSION);
+  const feed=await f.request('GET');assert.equal(feed.data.items[0].animation,'wave');assert.equal(feed.data.items[0].motion,saved.data.item.motion);
+  const playback=await f.request('GET',undefined,undefined,undefined,`?video=${id}`);assert.equal(playback.status,200);assert.equal(playback.headers['Content-Type'],'video/mp4');assert.deepEqual(playback.data,video);
+  const partial=await f.request('GET',undefined,undefined,undefined,`?video=${id}`,{range:'bytes=0-127'});assert.equal(partial.status,206);assert.deepEqual(partial.data,video.subarray(0,128));
+  assert.equal((await f.request('PATCH',{...motion,motionVersion:1})).status,400);
+  const different=JSON.parse(readFileSync(new URL('../public/dots-kit/catalog.json',import.meta.url),'utf8')).presets[0].appearance;
+  assert.equal((await f.request('POST',{...post,appearance:different})).status,200);
+  assert.equal((await f.request('PATCH',motion)).status,409);
+  assert.equal((await f.request('POST',{...post,animation:'thinking'})).status,200);
+  assert.equal((await f.request('GET',undefined,undefined,undefined,`?video=${id}`)).status,404);
+  assert.equal((await f.request('PATCH',motion)).status,409);
+  assert.equal((await f.request('DELETE',{id})).status,200);
+  assert.equal((await f.request('GET',undefined,undefined,undefined,`?video=${id}`)).status,404);
+});
+
+
+test('a delayed motion reply cannot replace a newer name, appearance or animation in the gallery',()=>{
+ const base={id:'one',name:'Current',appearance,creator:'',updatedAt:'2026-12-02T00:00:02Z',thumbnail:'/api/community?image=one',animation:'idle' as const};
+ const older={...base,name:'Old',updatedAt:'2026-12-02T00:00:01Z',motion:'/api/community?video=one&v=old'};
+ assert.equal(mergeCommunityMotion([base],older)[0],base);
+ assert.equal(mergeCommunityMotion([{...base,appearance:'new-state'}],{...older,updatedAt:'2026-12-02T00:00:03Z'})[0].appearance,'new-state');
+ assert.equal(mergeCommunityMotion([{...base,animation:'wave'}],{...older,updatedAt:'2026-12-02T00:00:03Z'})[0].animation,'wave');
+ const newer={...base,updatedAt:'2026-12-02T00:00:03Z',motion:'/api/community?video=one&v=new'};assert.equal(mergeCommunityMotion([base],newer)[0],newer);
 });

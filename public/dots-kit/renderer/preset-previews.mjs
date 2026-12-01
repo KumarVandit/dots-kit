@@ -1,9 +1,9 @@
 import {
-  ActivityKind,
   Quality,
-  ReactionKind,
   ReactionResult,
 } from "../runtime/orbit-enums.mjs";
+import { captureProjection } from './inspection.mjs';
+import { playPreviewReaction } from './reactions.mjs';
 import { CharacterActivityController } from "./activity.mjs";
 
 /** @typedef {{scale: number, translateX: number, translateY: number}} Presentation */
@@ -16,7 +16,10 @@ import { CharacterActivityController } from "./activity.mjs";
  * @property {boolean} waiting
  * @property {import("../runtime/orbit-characters.mjs").Character} character
  * @property {CharacterActivityController} activity
- * @property {"gaze" | "idle" | "signature"} motion
+ * @property {string} motion
+ * @property {number} activityKind
+ * @property {boolean} custom
+ * @property {() => void} releaseProjection
  * @property {number} motionStartedAt
  * @property {number} motionCue
  * @property {Presentation | null} presentation
@@ -40,7 +43,7 @@ export function presetMotion(index) {
 /** Reuses the editor's module for the currently interacted preset tile. */
 export class PresetPreviews {
   /**
-   * Neutral fits for this iframe's fixed 256px Compact preset previews.
+   * Neutral fits for this iframe's fixed preview buffers.
    * @type {Map<string, Presentation>}
    */
   presentations = new Map();
@@ -63,8 +66,8 @@ export class PresetPreviews {
     document.addEventListener("visibilitychange", this.visibilityChanged);
   }
 
-  /** @param {string} presetId @param {MessagePort} port @param {number} index @returns {Promise<void>} */
-  async add(presetId, port, index) {
+  /** @param {string} presetId @param {MessagePort} port @param {number} index @param {{state: Uint8Array, animation: string}} [custom] @returns {Promise<void>} */
+  async add(presetId, port, index, custom) {
     if (this.disposed) {
       port.close();
       throw new Error("Preset previews are disposed");
@@ -91,22 +94,26 @@ export class PresetPreviews {
     document.body.append(canvas);
     /** @type {import("../runtime/orbit-characters.mjs").Character | undefined} */
     let character;
-    const motion = presetMotion(index);
+    const releaseProjection=custom?captureProjection(canvas,.5):()=>{};
+    const motion = custom?.animation ?? presetMotion(index);
+    const activities={working:1,searching:2,creating:3,payment:4,thinking:5,'needs-input':6,ready:7,paused:8,error:9,gaze:7};
+    const activityKind=activities[motion]??0;
     const activity = new CharacterActivityController();
     try {
-      character = new this.engine.Character(`#${canvas.id}`, 256, 256, {
+      character = new this.engine.Character(`#${canvas.id}`, custom?640:256, custom?640:256, {
         activities: motion !== "idle",
       });
       if (
-        !character.setQuality(Quality.Compact) ||
-        character.restore(this.engine.presetAppearance(presetId)) ||
-        (motion === "gaze" && !activity.bind(character))
+        !character.setQuality(custom?Quality.Balanced:Quality.Compact) ||
+        character.restore(custom?.state??this.engine.presetAppearance(presetId)) ||
+        (activityKind && !activity.bind(character))
       ) {
         throw new Error("Could not initialize preset preview");
       }
       character.setReducedMotion(true);
       character.setActive(!document.hidden);
     } catch (error) {
+      releaseProjection();
       port.close();
       try {
         character?.delete();
@@ -127,6 +134,9 @@ export class PresetPreviews {
         character: renderer,
         activity,
         motion,
+        activityKind,
+        custom:Boolean(custom),
+        releaseProjection,
         motionStartedAt: 0,
         motionCue: -1,
         presentation: null,
@@ -173,6 +183,8 @@ export class PresetPreviews {
       return;
     }
     this.preview = undefined;
+    if(preview.custom)this.presentations.delete(preview.presetId);
+    preview.releaseProjection();
     preview.reject(new DOMException("Preset preview removed", "AbortError"));
     // Notify the tile even if the first-frame promise has already resolved.
     preview.port.postMessage(null);
@@ -243,7 +255,7 @@ export class PresetPreviews {
       return;
     }
     const elapsed = this.lastTick == null ? 0 : timestamp - this.lastTick;
-    const frameInterval = 1000 / 30;
+    const frameInterval = 1000 / (preview.custom?20:30);
     if (
       this.lastTick != null &&
       elapsed + this.frameRemainder < frameInterval
@@ -293,11 +305,11 @@ export class PresetPreviews {
             preview.motionCue = cue;
           }
         }
-      } else if (preview.motion === "signature") {
+      } else if ((preview.motion === "signature" || preview.motion === "wave")) {
         const cue = Math.floor((timestamp - preview.motionStartedAt) / 8000);
         if (cue !== preview.motionCue) {
           preview.motionCue = cue;
-          const result = preview.character.playReaction(ReactionKind.Signature);
+          const result = playPreviewReaction(preview.character,preview.motion);
           if (result === ReactionResult.Unsupported) {
             preview.motion = "idle";
           } else if (
@@ -336,9 +348,9 @@ export class PresetPreviews {
         }
         preview.presentation = presentation;
         preview.motionStartedAt = timestamp;
-        if (preview.motion === "gaze") {
+        if (preview.activityKind) {
           preview.activity.requested = {
-            kind: ActivityKind.Ready,
+            kind: preview.activityKind,
             turnId: null,
           };
           if (!preview.activity.apply(preview.character, false)) {
@@ -351,13 +363,14 @@ export class PresetPreviews {
       const { context, canvas, presentation } = preview;
       const { width, height } = context.canvas;
       // Match the static thumbnail's size, with extra canvas room for reactions.
-      const side = Math.min(canvas.width, canvas.height);
+      const side = preview.custom?Math.min(width,height):Math.min(canvas.width, canvas.height);
+      const frameScale=preview.custom ? (preview.activityKind ? 0.65 : 0.8) : 1,inset=(1-frameScale)/2;
       context.drawImage(
         canvas,
-        (width - side) / 2 + presentation.translateX * side,
-        (height - side) / 2 + presentation.translateY * side,
-        presentation.scale * side,
-        presentation.scale * side,
+        width*inset + (width - side) / 2 + presentation.translateX * side*frameScale,
+        height*inset + (height - side) / 2 + presentation.translateY * side*frameScale,
+        presentation.scale * side*frameScale,
+        presentation.scale * side*frameScale,
       );
       const bitmap = context.canvas.transferToImageBitmap();
       try {

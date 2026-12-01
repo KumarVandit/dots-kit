@@ -7,21 +7,24 @@ import {applyCustomColor,readCustomColor,clearCustomColor,isNamedAppearance,read
 import './native/studio.css';
 import defaultAppearance from '../public/dots-kit/default-appearance.json';
 import {ShareDot} from './native/ShareDot.js';
-import {communityRequest,isCommunityDot,newShareKey,readShareKeys,writeShareKey,type CommunityDot,type ShareKey} from './community.js';
+import {communityRequest,isCommunityDot,mergeCommunityMotion,newShareKey,readShareKeys,writeShareKey,type CommunityDot,type ShareKey} from './community.js';
 import landingPresets from '../public/dots-kit/landing-presets.json';
 import {preloadRuntime} from './native/preload-runtime.js';
 import type {LibraryTab} from './native/LibraryTabs.js';
 import {LibraryPager} from './native/LibraryPager.js';
-import {StarterGallery,StarterPortrait} from './native/StarterPortrait.js';
+import {MotionGallery,GalleryPortrait} from './native/StarterPortrait.js';
+import {useGalleryMotions} from './native/useGalleryMotions.js';
+import {clipKey,clipDataUrl,type GalleryClip,type MotionAppearance} from './native/gallery-motion.js';
+import {GALLERY_MOTION_VERSION,GALLERY_ACTIVITY_KINDS,galleryAnimation,type GalleryAnimation} from './native/gallery-animation.js';
 
-type Preset={id:string;title:string;appearance:string;thumbnail?:string};
+type Preset={id:string;title:string;appearance:string;thumbnail?:string;animation?:GalleryAnimation};
 type View='editor'|'characters';
 const PREVIEW_VIEW:InspectionView={mode:'orbit',zoom:1,yaw:0,pitch:0,panX:0,panY:0};
 
 function PresetTile({preset,thumbnail,onVisible,onSelect,onPrepare}:{preset:Preset;thumbnail?:string|null;onPrepare():void;onVisible(id:string,visible:boolean):void;onSelect():void}) {
  const element=useRef<HTMLButtonElement>(null);
  useEffect(()=>{if(!element.current||preset.thumbnail)return;const observer=new IntersectionObserver(([entry])=>onVisible(preset.id,entry.isIntersecting),{rootMargin:'120px'});observer.observe(element.current);return()=>{observer.disconnect();onVisible(preset.id,false);};},[preset.id,preset.thumbnail]);
- return <button ref={element} className="native-preset-card" onPointerEnter={event=>{if(event.pointerType==='mouse')onPrepare();}} onFocus={onPrepare} onClick={onSelect} aria-label={`Customize ${preset.title}`}>{thumbnail?<StarterPortrait id={preset.id} thumbnail={thumbnail}/>:<span className="native-preset-portrait"><span className="native-preset-loading"/></span>}<span>{preset.title}</span></button>;
+ return <button ref={element} className="native-preset-card" onPointerEnter={event=>{if(event.pointerType==='mouse')onPrepare();}} onFocus={onPrepare} onClick={onSelect} aria-label={`Customize ${preset.title}`}>{thumbnail?<GalleryPortrait starterId={preset.id} thumbnail={thumbnail}/>:<span className="native-preset-portrait"><span className="native-preset-loading"/></span>}<span>{preset.title}</span></button>;
 }
 
 export default function App(){
@@ -32,7 +35,7 @@ export default function App(){
  const [galleryTab,setGalleryTab]=useState<LibraryTab>('characters'),[openingPortrait,setOpeningPortrait]=useState<string|null>(null),[galleryMoving,setGalleryMoving]=useState(false);
  const [library,setLibrary]=useState<SavedCharacter[]>(readCharacterLibrary),[all,setAll]=useState(false),[savedMessage,setSavedMessage]=useState('');
  const [inspection,setInspection]=useState<InspectionView>(PREVIEW_VIEW),[bounds,setBounds]=useState({left:-2000,top:0,width:512,height:512});
- const [animation,setAnimation]=useState('signature'),[animationStatus,setAnimationStatus]=useState('');
+ const [animation,setAnimation]=useState('idle'),[galleryMotion,setGalleryMotion]=useState<GalleryAnimation>('idle'),[animationStatus,setAnimationStatus]=useState('');
  const [activity,setActivity]=useState(0);
  const activityRef=useRef(0),pendingAnimation=useRef<string|null>(null);
  const native=useRef<NativeCharacterHandle>(null),slot=useRef<HTMLDivElement>(null),defaults=useRef<Uint8Array|null>(null),currentId=useRef<string|null>(null);
@@ -40,6 +43,8 @@ export default function App(){
  const latestPreview=useRef(preview);latestPreview.current=preview;
  const latestLibrary=useRef(library);latestLibrary.current=library;
  const failedPortraits=useRef(new Set<string>());
+ const uploadingMotions=useRef(new Set<string>());
+ const motionQueue=useGalleryMotions({enabled:(view==='characters'||Boolean(shareItem))&&!galleryMoving,ready:Boolean(preview)&&!busy,native,needRenderer:prepareCharacter,complete:(item,clip)=>{for(const saved of latestLibrary.current)if(clipKey(saved)===clipKey(item))void uploadSharedMotion(saved,clip);}});
  const [portraitAttempt,setPortraitAttempt]=useState(0);
  useEffect(()=>{const controller=new AbortController();
    // The tiny initial appearance ships with the app; gallery metadata must not
@@ -56,7 +61,6 @@ export default function App(){
    return()=>cancelAnimationFrame(frame);
  },[view,communityTarget,galleryTab,galleryMoving]);
  useLayoutEffect(()=>{if(view==='characters'){setBounds({left:-2000,top:0,width:512,height:512});return;}const element=slot.current;if(!element)return;const measure=()=>{const r=element.getBoundingClientRect();setBounds({left:r.left,top:r.top,width:Math.max(1,r.width),height:Math.max(1,r.height)});};measure();const observer=new ResizeObserver(measure);observer.observe(element);window.addEventListener('resize',measure);window.addEventListener('scroll',measure,true);return()=>{observer.disconnect();window.removeEventListener('resize',measure);window.removeEventListener('scroll',measure,true);};},[view,initialState]);
- useEffect(()=>{if(view==='characters'&&galleryTab==='community'&&community[0]&&!engineStarted&&!galleryMoving)prepareCharacter(community[0]);},[view,galleryTab,community[0]?.appearance,engineStarted,galleryMoving]);
  useEffect(()=>{if(view!=='characters'||!preview?.presets.length)return;for(const[id,visible]of visiblePresets.current)if(visible)void native.current?.command({action:'preset-thumbnail',value:id,visible:true}).catch(()=>{});},[view,preview?.presets.length]);
  useEffect(()=>{
    if(view!=='characters'||busy||!preview)return;
@@ -115,9 +119,8 @@ export default function App(){
  function animationEvent(event:PreviewAnimationEvent){setAnimation(event.animation);setAnimationStatus(event.animationStatus);}
  function animationBusy(value:boolean){setBusy(value);if(!value)setOpeningPortrait(null);if(!value&&pendingAnimation.current){const next=pendingAnimation.current;pendingAnimation.current=null;void execute({action:'preview-animation',value:next});}}
  function playAnimation(value:string){
-   setAnimation(value);
-   const activities:Record<string,number>={working:1,searching:2,creating:3,payment:4,thinking:5,'needs-input':6,ready:7,paused:8,error:9};
-   const next=activities[value]??0;
+   setGalleryMotion(galleryAnimation(value));setAnimation(value);
+   const next=GALLERY_ACTIVITY_KINDS[value]??0;
    // Only cross between the reaction and activity renderers. Starting a new
    // activity on the current renderer preserves its scene, clock and canvas.
    const switching=Boolean(next)!==Boolean(activityRef.current);
@@ -125,21 +128,28 @@ export default function App(){
    if(switching){pendingAnimation.current=value;setAnimation(value);setActivity(next);setBusy(true);}
    else void execute({action:'preview-animation',value});
  }
- function browseCharacters(){pendingAnimation.current=null;activityRef.current=0;setActivity(0);setAnimation('signature');setAnimationStatus('');setView('characters');}
+ function browseCharacters(){pendingAnimation.current=null;activityRef.current=0;setActivity(0);setAnimation('idle');setAnimationStatus('');setView('characters');}
  function prepareCharacter(item:{appearance:string}){preloadRuntime();if(!engineStarted&&!galleryMoving){setInitialState(decodeAppearance(item.appearance));setEngineStarted(true);}}
- function openAppearance(state:Uint8Array,portrait?:string){setCommunityTarget(null);setInspection({...PREVIEW_VIEW});setView('editor');setBusy(true);setError('');setSavedMessage('');clearTimeout(savedTimer.current);setOpeningPortrait(portrait??null);preloadRuntime();setInitialState(state);setEngineStarted(true);}
- function load(preset:Preset){clearTimeout(colorTimer.current);currentId.current=null;setName(preset.title);openAppearance(decodeAppearance(preset.appearance),preset.thumbnail??preview?.presets.find(item=>item.id===preset.id)?.thumbnail??undefined);}
+ function openAppearance(state:Uint8Array,portrait?:string,motion:GalleryAnimation='idle'){const kind=GALLERY_ACTIVITY_KINDS[motion]??0;activityRef.current=kind;setActivity(kind);pendingAnimation.current=motion;setAnimation(motion);setGalleryMotion(motion);setCommunityTarget(null);setInspection({...PREVIEW_VIEW});setView('editor');setBusy(true);setError('');setSavedMessage('');clearTimeout(savedTimer.current);setOpeningPortrait(portrait??null);preloadRuntime();setInitialState(state);setEngineStarted(true);}
+ function load(preset:Preset){clearTimeout(colorTimer.current);currentId.current=null;setName(preset.title);openAppearance(decodeAppearance(preset.appearance),preset.thumbnail??preview?.presets.find(item=>item.id===preset.id)?.thumbnail??undefined,galleryAnimation(preset.animation));}
  function newDot(){if(!defaults.current)return;currentId.current=null;setName('dot');openAppearance(defaults.current.slice());}
- function openSaved(item:SavedCharacter){load({id:item.id,title:item.name,appearance:item.appearance,thumbnail:item.thumbnail});currentId.current=item.id;}
+ function openSaved(item:SavedCharacter){load({id:item.id,title:item.name,appearance:item.appearance,thumbnail:item.thumbnail,animation:item.animation});currentId.current=item.id;}
  function openShare(item:SavedCharacter){setCommunityTarget(null);if(item.thumbnailVersion!==PORTRAIT_VERSION){openSaved(item);setSavedMessage('Save to share');}else setShareItem(item);}
  async function removePublic(localId:string){const key=readShareKeys()[localId];if(!key?.published)return;await communityRequest('DELETE',{id:key.id},key.token);const next={...key,published:false};writeShareKey(localId,next);setShareKeys(keys=>({...keys,[localId]:next}));setCommunity(items=>items.filter(item=>item.id!==key.id));}
- async function deleteSaved(id:string){try{await removePublic(id);const next=library.filter(item=>item.id!==id);writeCharacterLibrary(next);setLibrary(next);if(currentId.current===id){currentId.current=null;clearNativeSave();}}catch{setError('Could not remove this dot. Please try again.');}}
+ async function deleteSaved(id:string){try{await removePublic(id);const next=library.filter(item=>item.id!==id);writeCharacterLibrary(next);motionQueue.release(id);setLibrary(next);if(currentId.current===id){currentId.current=null;clearNativeSave();}}catch{setError('Could not remove this dot. Please try again.');}}
+ async function uploadSharedMotion(item:SavedCharacter,clip:GalleryClip){
+   const key=readShareKeys()[item.id];if(!key?.published||key.motionKey===clip.key||community.some(dot=>dot.id===key.id&&dot.motion&&dot.motionVersion===GALLERY_MOTION_VERSION&&clipKey(dot)===clipKey(item)))return;
+   const identity=key.id+clip.key;if(uploadingMotions.current.has(identity))return;uploadingMotions.current.add(identity);
+   try{const reply=await communityRequest('PATCH',{id:key.id,appearance:item.appearance,animation:galleryAnimation(item.animation),motion:await clipDataUrl(clip.video),motionPoster:clip.poster,motionVersion:GALLERY_MOTION_VERSION},key.token);if(reply.item&&isCommunityDot(reply.item)){setCommunity(items=>mergeCommunityMotion(items,reply.item!));const latest=readShareKeys()[item.id],current=latestLibrary.current.find(value=>value.id===item.id);if(current&&clipKey(current)===clip.key&&latest?.id===key.id&&latest.published){const uploaded={...latest,motionKey:clip.key};writeShareKey(item.id,uploaded);setShareKeys(keys=>({...keys,[item.id]:uploaded}));}}}
+   catch{uploadingMotions.current.delete(identity);/* Retry from the persisted cache on the next gallery visit. */}
+ }
  async function share(creator:string){
    if(!shareItem?.thumbnail)throw new Error('Save your dot before sharing it.');
    const key=readShareKeys()[shareItem.id]??newShareKey();key.creator=creator;writeShareKey(shareItem.id,key);setShareKeys(keys=>({...keys,[shareItem.id]:key}));
-   const reply=await communityRequest('POST',{id:key.id,name:shareItem.name,appearance:shareItem.appearance,thumbnail:shareItem.thumbnail,creator,consent:true},key.token);
+   const reply=await communityRequest('POST',{id:key.id,name:shareItem.name,appearance:shareItem.appearance,thumbnail:shareItem.thumbnail,creator,consent:true,animation:galleryAnimation(shareItem.animation)},key.token);
    if(!reply.item||!isCommunityDot(reply.item))throw new Error('Could not confirm this public dot. Please try again.');
-   const published={...key,published:true};writeShareKey(shareItem.id,published);setShareKeys(keys=>({...keys,[shareItem.id]:published}));setCommunity(items=>[reply.item!,...items.filter(item=>item.id!==key.id)]);setSavedMessage('Shared');
+   const published={...key,published:true,motionKey:reply.item.motion&&reply.item.motionVersion===GALLERY_MOTION_VERSION?clipKey(shareItem):undefined};writeShareKey(shareItem.id,published);setShareKeys(keys=>({...keys,[shareItem.id]:published}));setCommunity(items=>[reply.item!,...items.filter(item=>item.id!==key.id)]);setSavedMessage('Shared');
+   const clip=motionQueue.clips.get(clipKey(shareItem));if(clip)void uploadSharedMotion(shareItem,clip);else motionQueue.retain(shareItem);
  }
  function viewSharedDot(){if(!shareItem)return;const key=readShareKeys()[shareItem.id];if(!key?.published)return;setShareItem(null);setAll(false);setGalleryTab('community');browseCharacters();setCommunityTarget(key.id);}
  async function save(){clearTimeout(colorTimer.current);if(!preview)return;try{
@@ -151,25 +161,25 @@ export default function App(){
    const portrait=await execute({action:'library-thumbnail',state:result.state});
    if(!portrait?.png)throw new Error('Could not prepare a high-resolution preview. Try saving again.');
    const thumbnail=await encodeLibraryThumbnail(portrait.png);
-   const item:SavedCharacter={id:existing??crypto.randomUUID(),name:safeName,appearance,thumbnail,thumbnailVersion:PORTRAIT_VERSION};
+   const item:SavedCharacter={id:existing??crypto.randomUUID(),name:safeName,appearance,thumbnail,thumbnailVersion:PORTRAIT_VERSION,animation:galleryMotion};
    const next=existing?library.map(value=>value.id===existing?item:value):[...library,item];writeCharacterLibrary(next);writeNativeSave({version:1,name:safeName,appearance});setLibrary(next);currentId.current=item.id;setName(safeName);setSavedMessage('Saved');clearTimeout(savedTimer.current);savedTimer.current=setTimeout(()=>setSavedMessage(''),1600);
-   setShareItem(item);
+   motionQueue.retain(item);setShareItem(item);
  }catch(error){setError(error instanceof Error?error.message:'Could not save locally.');}}
  const renderer=<div ref={slot} className="native-slot-anchor"/>;
  const shown=all?presets:presets.slice(0,12);
  return <main className={`native-studio native-view-${view}`}>
   {view==='editor'&&<NativeCustomizer preview={preview} name={name} onNameChange={setName} onCommand={request=>void command(request)} onPrepare={prepareOptions} onSave={()=>void save()} onClose={browseCharacters} onBrowsePresets={browseCharacters} renderer={renderer} busy={busy} error={error} onCustomColor={customColor} savedMessage={savedMessage} animation={animation} animationStatus={animationStatus} onAnimationChange={playAnimation}/>}
   {view==='characters'&&<section className="native-library" aria-label="Characters"><header><span aria-hidden="true"/><h1>Characters</h1><button className="native-text-button" onPointerEnter={preloadRuntime} onFocus={preloadRuntime} onClick={newDot} disabled={!initialState}>New dot</button></header>
-   <LibraryPager value={galleryTab} onChange={tab=>{setGalleryTab(tab);if(tab!=='characters')preloadRuntime();}} onMotionChange={setGalleryMoving}>
-   <div className="native-library-content" id="library-panel-saved" role="tabpanel" aria-labelledby="library-tab-saved" aria-hidden={galleryTab!=='saved'} inert={galleryTab!=='saved'}>
-    {library.length===0?<p className="native-library-empty">Your saved dots will appear here.</p>:<div className="native-library-grid native-saved-grid">{library.map(item=><div className="native-saved-card" key={item.id}><button className="native-preset-card" onPointerEnter={event=>{if(event.pointerType==='mouse')prepareCharacter(item);}} onFocus={()=>prepareCharacter(item)} onClick={()=>openSaved(item)} aria-label={`Edit ${item.name}`}><span className="native-preset-portrait">{item.thumbnail&&<img src={item.thumbnail} alt="" draggable={false}/>}</span><span>{item.name}</span></button><button className="native-delete-character" aria-label={`Delete ${item.name}`} title={`Delete ${item.name}`} onClick={()=>void deleteSaved(item.id)}>×</button><button className="native-text-button native-saved-share" aria-label={`${shareKeys[item.id]?.published?'Manage public':'Share'} ${item.name}`} onClick={()=>openShare(item)}>{shareKeys[item.id]?.published?'Shared':'Share'}</button></div>)}</div>}
-   </div>
-   <div className="native-library-content" id="library-panel-community" role="tabpanel" aria-labelledby="library-tab-community" aria-hidden={galleryTab!=='community'} inert={galleryTab!=='community'}>
-    {community.length>0?<section className="native-community" aria-label="Community dots"><div className="native-library-grid">{community.map((item,index)=><article className="native-community-card" key={item.id} id={`community-${item.id}`} data-revealed={communityTarget===item.id||undefined}><button className="native-preset-card" onPointerEnter={event=>{if(event.pointerType==='mouse')prepareCharacter(item);}} onFocus={()=>prepareCharacter(item)} onClick={()=>load({id:item.id,title:item.name,appearance:item.appearance,thumbnail:item.thumbnail})} aria-label={`Customize ${item.name}`}><span className="native-preset-portrait"><img src={item.thumbnail} alt="" loading={index<6?'eager':'lazy'} decoding="async" draggable={false}/></span><span>{item.name}</span></button>{item.creator&&<a className="native-creator" href={`https://x.com/${item.creator}`} target="_blank" rel="noopener noreferrer">@{item.creator}</a>}</article>)}</div></section>:<p className="native-library-empty">{communityError||'Shared dots will appear here.'}</p>}
-   </div>
-   <StarterGallery active={galleryTab==='characters'} moving={galleryMoving}>
+   <LibraryPager value={galleryTab} onChange={setGalleryTab} onMotionChange={setGalleryMoving}>
+   <MotionGallery collection="saved" active={galleryTab==='saved'} moving={galleryMoving} queue={motionQueue}>
+    {library.length===0?<p className="native-library-empty">Your saved dots will appear here.</p>:<div className="native-library-grid native-saved-grid">{library.map((item,index)=><div className="native-saved-card" key={item.id}><button className="native-preset-card" onPointerEnter={event=>{if(event.pointerType==='mouse')prepareCharacter(item);}} onFocus={()=>prepareCharacter(item)} onClick={()=>openSaved(item)} aria-label={`Edit ${item.name}`}><GalleryPortrait thumbnail={item.thumbnail??''} item={item} priority={index<6}/><span>{item.name}</span></button><button className="native-delete-character" aria-label={`Delete ${item.name}`} title={`Delete ${item.name}`} onClick={()=>void deleteSaved(item.id)}>×</button><button className="native-text-button native-saved-share" aria-label={`${shareKeys[item.id]?.published?'Manage public':'Share'} ${item.name}`} onClick={()=>openShare(item)}>{shareKeys[item.id]?.published?'Shared':'Share'}</button></div>)}</div>}
+   </MotionGallery>
+   <MotionGallery collection="community" active={galleryTab==='community'} moving={galleryMoving} queue={motionQueue}>
+    {community.length>0?<section className="native-community" aria-label="Community dots"><div className="native-library-grid">{community.map((item,index)=><article className="native-community-card" key={item.id} id={`community-${item.id}`} data-revealed={communityTarget===item.id||undefined}><button className="native-preset-card" onPointerEnter={event=>{if(event.pointerType==='mouse')prepareCharacter(item);}} onFocus={()=>prepareCharacter(item)} onClick={()=>load({id:item.id,title:item.name,appearance:item.appearance,thumbnail:item.thumbnail,animation:item.animation})} aria-label={`Customize ${item.name}`}><GalleryPortrait thumbnail={item.thumbnail} priority={index<6} item={item} motion={item.motionVersion===GALLERY_MOTION_VERSION?item.motion:undefined} motionPoster={item.motionVersion===GALLERY_MOTION_VERSION?item.motionPoster:undefined}/><span>{item.name}</span></button>{item.creator&&<a className="native-creator" href={`https://x.com/${item.creator}`} target="_blank" rel="noopener noreferrer">@{item.creator}</a>}</article>)}</div></section>:<p className="native-library-empty">{communityError||'Shared dots will appear here.'}</p>}
+   </MotionGallery>
+   <MotionGallery collection="characters" queue={motionQueue} active={galleryTab==='characters'} moving={galleryMoving}>
     <div id="native-preset-grid" className="native-library-grid">{shown.map(preset=><PresetTile key={preset.id} preset={preset} thumbnail={preset.thumbnail??preview?.presets.find(item=>item.id===preset.id)?.thumbnail} onPrepare={()=>prepareCharacter(preset)} onVisible={visible} onSelect={()=>load(preset)}/>)}</div>{presets.length>12&&<button className="native-text-button native-more-characters" aria-expanded={all} aria-controls="native-preset-grid" onClick={()=>{if(!all)setEngineStarted(true);setAll(value=>!value);}}>{all?'Fewer characters':'More characters'}</button>}
-   </StarterGallery></LibraryPager>{error&&<p className="native-error" role="alert">{error}</p>}
+   </MotionGallery></LibraryPager>{error&&<p className="native-error" role="alert">{error}</p>}
   </section>}
   {engineStarted&&initialState&&<div className="native-engine-layer" style={bounds} aria-hidden={view==='characters'}><NativeCharacter ref={native} active={view==='editor'||(!preview&&!galleryMoving)} initialState={initialState} activity={activity} inspection={view==='editor'?inspection:undefined} onInspectionChange={setInspection} onAnimation={animationEvent} onActivate={()=>{if(view==='editor'&&!busy)playAnimation(animation);}} onPreview={setPreview} onBusy={animationBusy} onError={setError}/>{openingPortrait&&busy&&<img className="native-opening-portrait" src={openingPortrait} alt="" draggable={false}/>}{busy&&!preview&&!openingPortrait&&<span className="native-engine-loading" role="status">Loading</span>}</div>}
   {!initialState&&error&&<p className="native-startup-error" role="alert">{error}</p>}

@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import { PAGER_SETTLE_MS, closestPage, dragPageStep, springFrames, springSample, wrapPage } from './pager-motion.js';
 import { WheelPaging } from './wheel-paging.js';
+import { PagerGesture } from './pager-gesture.js';
 
 export function pageAfterDrag(start: number, dx: number, dy: number, velocity: number, width: number, count: number): number {
   return wrapPage(start + dragPageStep(dx, dy, velocity, width), count);
@@ -23,7 +24,7 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
     let width = measuredWidth(), position = selected.current * width, suppressClick = false, originPage = NaN;
     const pages = Array.from(track.children) as HTMLElement[];
     type Motion = { animation: Animation; from: number; to: number; velocity: number };
-    type Grab = { id: number; capture: Element; x: number; y: number; start: number; page: number; lastX: number; lastAt: number; velocity: number; moved: boolean };
+    type Grab = { id: number; capture: Element; start: number; page: number; lastX: number; lastAt: number; velocity: number; moved: boolean; gesture: PagerGesture };
     let motion: Motion | undefined, grab: Grab | undefined;
     let wheelTimer: ReturnType<typeof setTimeout> | undefined;
     const wheelPaging = new WheelPaging();
@@ -92,21 +93,26 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
     controller.current = (page, immediate) => { releaseGrab(); clearTimeout(wheelTimer); wheelPaging.clear(); settle(page, immediate, undefined, true); };
     const excluded = (target: EventTarget | null) => target instanceof Element && Boolean(target.closest('.native-palette-region,input,textarea,select'));
     const down = (event: PointerEvent) => {
+      if(!event.isPrimary){
+        if(grab){const page=grab.page;grab.gesture.cancel();releaseGrab();suppressClick=true;settle(page);}
+        return;
+      }
       // A new click, including one in the excluded color strip, must never
       // inherit suppression from the previous drag's generated click.
       suppressClick = false;
-      if (!event.isPrimary || event.button !== 0 || excluded(event.target) || grab) return;
+      if (event.button !== 0 || excluded(event.target) || grab) return;
       clearTimeout(wheelTimer); wheelPaging.clear(); interrupt();
       const capture=event.target instanceof Element?event.target.closest('button,a')??row:row;
-      grab = { id: event.pointerId, capture, x: event.clientX, y: event.clientY, start: position, page: nearest(), lastX: event.clientX, lastAt: event.timeStamp, velocity: 0, moved: false };
+      grab = { id: event.pointerId, capture, start: position, page: nearest(), lastX: event.clientX, lastAt: event.timeStamp, velocity: 0, moved: false, gesture: new PagerGesture(event.clientX,event.clientY) };
       capture.setPointerCapture(event.pointerId);
     };
     const move = (event: PointerEvent) => {
       if (!grab || grab.id !== event.pointerId) return;
-      const dx = event.clientX - grab.x, dy = event.clientY - grab.y;
+      grab.gesture.move(event.clientX,event.clientY);
+      const dx=grab.gesture.dx;
       if (!grab.moved) {
-        if (Math.abs(dy) > 7 && Math.abs(dy) >= Math.abs(dx)) { const page = grab.page; releaseGrab(); settle(page); return; }
-        if (Math.abs(dx) < 7) return;
+        if (grab.gesture.axis==='vertical') { const page=grab.page;suppressClick=true;releaseGrab();settle(page);return; }
+        if (grab.gesture.axis!=='horizontal') return;
         grab.moved = true; row.focus({ preventScroll: true });
         notifyMotion(true);
         row.dataset.dragging = 'true'; track.style.willChange = 'transform'; grab.capture=row; row.setPointerCapture(event.pointerId);
@@ -119,13 +125,15 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
     };
     const end = (event: PointerEvent) => {
       if (!grab || event.pointerId !== grab.id || (event.type === 'lostpointercapture' && event.target !== grab.capture)) return;
-      const current = grab; releaseGrab();
-      // A deliberate click may interrupt the settling page; it is still a
-      // click. Only a real drag should suppress the generated click event.
-      if (!current.moved) { suppressClick=false; settle(nearest()); return; }
-      suppressClick = true;
-      const velocity = event.timeStamp - current.lastAt <= 100 ? current.velocity : 0;
-      const page = event.type === 'pointerup' ? current.page+dragPageStep(event.clientX-current.x,event.clientY-current.y,velocity,width) : current.page;
+      const current=grab;current.gesture.move(event.clientX,event.clientY);
+      if(event.type!=='pointerup')current.gesture.cancel();
+      releaseGrab();
+      // Scrolling, cancelled touches and short drags also suppress the
+      // compatibility click, even when no horizontal slide was painted.
+      suppressClick=current.gesture.suppressClick;
+      if(!suppressClick){settle(nearest());return;}
+      const velocity=current.gesture.axis==='horizontal'&&event.timeStamp-current.lastAt<=100?current.velocity:0;
+      const page=current.page+current.gesture.pageStep(width,velocity);
       settle(page, false, -velocity * 1000);
     };
     const nativeDrag = (event: DragEvent) => event.preventDefault();

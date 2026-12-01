@@ -83,7 +83,7 @@ Opening Eyes, Glasses, or Accessories prepares supported choices in the backgrou
 
 ## Community gallery
 
-Saving always keeps a private browser copy first. A separate prompt offers **Share publicly** or **Keep private**, with an optional X handle or profile URL for attribution. Shared dots appear in the landing gallery and can be opened as editable copies. **Shared** on a saved dot lets its creator update it or remove it from the community while keeping the private copy.
+Saving always keeps a private browser copy first. A separate prompt offers **Share publicly** or **Keep private**, with an optional X handle or profile URL for attribution. Shared dots appear in Community near the top of the landing gallery, after local saves and before the starter characters, and can be opened as editable copies. **Shared** on a saved dot lets its creator update it or remove it from the community while keeping the private copy.
 
 Sharing controls are stored in the creator’s browser. The studio only uploads an appearance and portrait after explicit consent; the SDK itself does not publish characters. X handles are attribution, not verified identities.
 

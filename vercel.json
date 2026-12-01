@@ -4,6 +4,7 @@
   "installCommand": "npm ci --include=dev",
   "buildCommand": "npm run build:studio",
   "outputDirectory": "dist/studio",
+  "functions": {"api/community.ts":{"includeFiles":"public/dots-kit/runtime/single-thread/orbit-characters.*"}},
   "headers": [
     {
       "source": "/(.*)",

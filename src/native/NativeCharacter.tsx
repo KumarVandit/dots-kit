@@ -11,6 +11,7 @@ export interface InspectionView {
   zoom: number; yaw: number; pitch: number; panX: number; panY: number;
 }
 interface Props {
+  active?: boolean;
   inspection?: InspectionView;
   onInspectionChange?: (view: InspectionView) => void;
   onAnimation?: (event: PreviewAnimationEvent) => void;
@@ -38,7 +39,7 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
   const post = (message: Record<string, unknown>) => frame.current?.contentWindow?.postMessage({ ...message, ownerId: owner.current }, location.origin);
   const start = () => { post({
     type: 'orbit-character', presentation: latest.current.activity ? 'avatar' : 'editor',
-    active: !document.hidden, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    active: latest.current.active !== false && !document.hidden, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     state: appearance.current, requestReady: true, framing: 'activity',
     ...(latest.current.activity ? { activity: { kind: latest.current.activity, turnId: 'dots-kit' } } : {}),
   }); post({ type: 'orbit-character-inspection', view: latest.current.inspection ?? {}, viewportScale: geometryRef.current.fit, externalActivation: Boolean(latest.current.onActivate) }); };
@@ -113,7 +114,7 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
     };
     const visibility = () => {
       if (!loaded.current) return;
-      post({ type: 'orbit-character', presentation: latest.current.activity ? 'avatar' : 'editor', active: !document.hidden, reducedMotion: media.matches, state: appearance.current });
+      post({ type: 'orbit-character', presentation: latest.current.activity ? 'avatar' : 'editor', active: latest.current.active !== false && !document.hidden, reducedMotion: media.matches });
     };
     const media = matchMedia('(prefers-reduced-motion: reduce)');
     window.addEventListener('message', receive);
@@ -130,6 +131,7 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
   }, []);
 
   useEffect(() => { if (loaded.current) { latest.current.onBusy(true); start(); } }, [props.activity]);
+  useEffect(() => { if (loaded.current) post({type:'orbit-character',presentation:latest.current.activity?'avatar':'editor',active:props.active!==false&&!document.hidden,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches}); },[props.active]);
   // Parent state mirrors the live camera; sending that same value back can
   // rewind a newer pointer event during a fast drag.
   useEffect(() => { if (loaded.current && props.inspection!==inspectionEcho.current) post({ type:'orbit-character-inspection',view:props.inspection??{} }); }, [props.inspection]);

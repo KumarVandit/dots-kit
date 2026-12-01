@@ -73,13 +73,21 @@ npm install
 npm run dev
 ```
 
-Open [localhost:3428](http://127.0.0.1:3428/). The editor opens with Shape, Eyes, Glasses, and Accessories. Swipe horizontally across the options, or drag with a mouse, to switch categories. Categories loop from the last back to the first in either direction, including horizontal wheel and trackpad gestures. Each category keeps its own vertical scroll position. The **Motion** tab previews Wave, each supported character’s special move, and nine activity animations. Click or tap the character to replay the selected animation, or choose **Idle** to stop an activity. Repeated clicks during a reaction do not queue extra plays. Its preview supports drag-to-rotate, Shift/right-drag to move, and wheel/pinch zoom. Double-click or press Home to reset the view; arrow keys rotate, Shift+arrows move, and +/− zoom. Built-in and saved colors share one horizontally scrollable strip. Click the color-wheel swatch to open the HSV/hex picker. Save a color for reuse, or choose **Delete color** in the picker to remove a saved color. **Save** stores the character and preview locally. The character library shows your saved characters and twelve starting presets, with the rest under **More characters**. Saved characters can be deleted individually.
+Open [localhost:3428](http://127.0.0.1:3428/). The studio opens with a gallery of twelve characters. Choose a character or **New dot** to open Shape, Eyes, Glasses, and Accessories. Swipe horizontally across the options, or drag with a mouse, to switch categories. Categories loop from the last back to the first in either direction, including horizontal wheel and trackpad gestures. Each category keeps its own vertical scroll position. The **Motion** tab previews Wave, each supported character’s special move, and nine activity animations. Click or tap the character to replay the selected animation, or choose **Idle** to stop an activity. Choosing a reaction again restarts it, including during its release. Its preview supports drag-to-rotate, Shift/right-drag to move, and wheel/pinch zoom. Double-click or press Home to reset the view; arrow keys rotate, Shift+arrows move, and +/− zoom. Built-in and saved colors share one horizontally scrollable strip. Click the color-wheel swatch to open the HSV/hex picker. Save a color for reuse, or choose **Delete color** in the picker to remove a saved color. **Save** stores the character and preview locally. The character library shows your saved characters and twelve starting presets, with the rest under **More characters**. Saved characters can be deleted individually; deleting a shared save also removes it from the community gallery.
 
 Local saves belong to the current browser and origin. The SDK's appearance bytes can also be stored by your app using `encodeAppearance` / `decodeAppearance`.
 
-Gallery portraits render at 512×512. Older saved previews refresh automatically from their saved appearance when you open the character library.
+Gallery portraits render at 512×512. The first twelve ship as static WebP images, so the landing page does not need a renderer. Older saved previews upgrade once the renderer starts; sharing an older save first opens it for a fresh save.
 
 Opening Eyes, Glasses, or Accessories prepares supported choices in the background, with hover and keyboard focus prioritizing a choice. The current avatar remains an interactive 3D preview during preparation. Prepared choices reuse the editor’s native cache at the same quality; a choice made before preparation finishes can still require its initial fitting. Preparation stops or yields for real edits, navigation, and resizing.
+
+## Community gallery
+
+Saving always keeps a private browser copy first. A separate prompt offers **Share publicly** or **Keep private**, with an optional X handle or profile URL for attribution. Shared dots appear in the landing gallery and can be opened as editable copies. **Shared** on a saved dot lets its creator update it or remove it from the community while keeping the private copy.
+
+Sharing controls are stored in the creator’s browser. The studio only uploads an appearance and portrait after explicit consent; the SDK itself does not publish characters. X handles are attribution, not verified identities.
+
+The hosted studio uses a private Vercel Blob store behind `/api/community`. Connect a private store to your Vercel project, then run `vercel env pull .env.local` for local development. See `.env.example`. Store credentials stay on the server. The endpoint validates native appearances and preview dimensions, limits publication requests, and keeps withdrawn posts in a private archive. The gallery reads only active public entries.
 
 ## Development
 

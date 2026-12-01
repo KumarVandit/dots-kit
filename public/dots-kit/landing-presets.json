@@ -1,0 +1,74 @@
+[
+  {
+    "id": "blue_beret",
+    "title": "Felipe",
+    "appearance": "T1JCQVNUMQAQAAAAc2l4X2xvYmVkX2Zsb3dlcgQAAABibHVlBAAAAG92YWwEAAAAbm9uZQEAAAAFAAAAYmVyZXQAAAAAAAAAAD8AT1JCSEVSRTEKAAAAYmx1ZV9iZXJldAYAAABGZWxpcGU=",
+    "thumbnail": "/dots-kit/portraits/v1/blue_beret.webp"
+  },
+  {
+    "id": "alfred",
+    "title": "Alfred",
+    "appearance": "T1JCQVNUMQAQAAAAcm91bmRlZF90cmlhbmdsZQYAAAB5ZWxsb3cLAAAAc2xlZXB5X2xpZHMQAAAAdGFsbF9vdmFsX2ZyYW1lcwEAAAADAAAAYm93AAAAAAAAAAA/AE9SQkhFUkUxBgAAAGFsZnJlZAYAAABBbGZyZWQ=",
+    "thumbnail": "/dots-kit/portraits/v1/alfred.webp"
+  },
+  {
+    "id": "purple_heart",
+    "title": "Jojo",
+    "appearance": "T1JCQVNUMQAFAAAAaGVhcnQGAAAAb3JjaGlkBAAAAG92YWwQAAAAcm91bmRfc3VuZ2xhc3NlcwAAAAAAAAAAAAAAAD8AT1JCSEVSRTEMAAAAcHVycGxlX2hlYXJ0BAAAAEpvam8=",
+    "thumbnail": "/dots-kit/portraits/v1/purple_heart.webp"
+  },
+  {
+    "id": "lime_frog",
+    "title": "Todd",
+    "appearance": "T1JCQVNUMQAVAAAAcm91bmRlZF9oZWFkX3R3b19lYXJzBAAAAGxpbWULAAAAcm91bmRfaW5zZXQEAAAAbm9uZQEAAAADAAAAYm93AAAAAAAAAAA/AE9SQkhFUkUxCQAAAGxpbWVfZnJvZwQAAABUb2Rk",
+    "thumbnail": "/dots-kit/portraits/v1/lime_frog.webp"
+  },
+  {
+    "id": "coral_monocle",
+    "title": "Iris",
+    "appearance": "T1JCQVNUMQAYAAAAdHdlbHZlX3NjYWxsb3BlZF9yb3NldHRlBQAAAGNvcmFsEQAAAGRvdWJsZV9oaWdobGlnaHRzBwAAAG1vbm9jbGUAAAAAAAAAAAAAAAA/AE9SQkhFUkUxDQAAAGNvcmFsX21vbm9jbGUEAAAASXJpcw==",
+    "thumbnail": "/dots-kit/portraits/v1/coral_monocle.webp"
+  },
+  {
+    "id": "gus",
+    "title": "Thelma",
+    "appearance": "T1JCQVNUMQAPAAAAcm91bmRlZF9kaWFtb25kDAAAAGxpZ2h0X3llbGxvdwQAAABvdmFsEgAAAGNsYXNzaWNfc3VuZ2xhc3NlcwEAAAADAAAAb3JiAQAAAAMAAABvcmIMAAAAbGlnaHRfeWVsbG93AAAAAD8AT1JCSEVSRTEDAAAAZ3VzBgAAAFRoZWxtYQ==",
+    "thumbnail": "/dots-kit/portraits/v1/gus.webp"
+  },
+  {
+    "id": "blue_spectacles",
+    "title": "Josh",
+    "appearance": "T1JCQVNUMQAMAAAAcm91bmRlZF9jdWJlBAAAAGN5YW4OAAAAY3Jlc2NlbnRfaW5zZXQQAAAAdGFsbF9vdmFsX2ZyYW1lcwEAAAAKAAAAdGhyZWVfbG9iZQAAAAAAAAAAPwBPUkJIRVJFMQ8AAABibHVlX3NwZWN0YWNsZXMEAAAASm9zaA==",
+    "thumbnail": "/dots-kit/portraits/v1/blue_spectacles.webp"
+  },
+  {
+    "id": "lime_headphones",
+    "title": "Iggy",
+    "appearance": "T1JCQVNUMQAPAAAAY2lyY2xlX3R3b19lYXJzBAAAAHBpbmsKAAAAc3dlcHRfbGlkcwQAAABub25lAQAAAAoAAABoZWFkcGhvbmVzAAAAAAAAAAA/AE9SQkhFUkUxDwAAAGxpbWVfaGVhZHBob25lcwQAAABJZ2d5",
+    "thumbnail": "/dots-kit/portraits/v1/lime_headphones.webp"
+  },
+  {
+    "id": "matisse",
+    "title": "Tavi",
+    "appearance": "T1JCQVNUMQAQAAAAc2l4X2xvYmVkX2Zsb3dlcgUAAABjb3JhbAQAAABvdmFsBwAAAG1vbm9jbGUBAAAABQAAAGJlcmV0AQAAAAUAAABiZXJldAYAAAB2aW9sZXQAAAAAPwEAAAAAAACAPwAAgD8AAIA/MzOzPgAAgD8AAR+Fa75cj0I+AAAAAAAAAAAAAAAAAAAAAI/CtT8zM9M/mplZPwABH4VrPlyPQj4AAAAAAAAAAAAAAAAAAAAAj8K1PzMz0z+amVk/AAEBAAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAAIAAAAFAAAAYmVyZXQHlZQUPqmoKD7p6Gg+FK5HP4/C9T0EAAAAYm9keQakcD0/KVwPPgAAAIA/AACAPwAAgD9PUkJSSUcxAAAAAAAAAIA/AAAAAAAAQD8AAEA/",
+    "thumbnail": "/dots-kit/portraits/v1/matisse.webp"
+  },
+  {
+    "id": "zadie",
+    "title": "Nomi",
+    "appearance": "T1JCQVNUMQAFAAAAaGVhcnQEAAAAdGVhbBIAAABoaWdobGlnaHRfY2Fwc3VsZXMQAAAAdGFsbF9vdmFsX2ZyYW1lcwEAAAADAAAAYm93AAAAAAAAAAA/AQAAAAAAAIA/AACAPwAAgD8zM7M+AACAPwABuB6Fvs3MzD0AAAAAAAAAAAAAAAAAAAAAFK5HP65HYT+amVk/AAG4HoU+zczMPQAAAAAAAAAAAAAAAAAAAAAUrkc/rkdhP5qZWT8AAQEAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAgAAAAQAAABib2R5BqRwPT8pXA8+AwAAAGJvdwfJyEg/+/r6PpybGz8Urkc/j8L1PQAAAIA/AACAPwAAgD9PUkJSSUcxAAAAAAAAAIA/AAAAAAAAQD8AAEA/",
+    "thumbnail": "/dots-kit/portraits/v1/zadie.webp"
+  },
+  {
+    "id": "otto",
+    "title": "Otto",
+    "appearance": "T1JCQVNUMQAMAAAAcm91bmRlZF9jdWJlBgAAAHllbGxvdwQAAABvdmFsBwAAAG1vbm9jbGUBAAAABgAAAGJlYW5pZQAAAAAAAAAAPwEAAAAAAACAPwAAgD8AAIA/MzOzPgAAgD8AAR+Fa77NzMw9AAAAAAAAAAAAAAAAAAAAAOxRuD8K18M/mplZPwABH4VrPs3MzD0AAAAAAAAAAAAAAAAAAAAA7FG4PwrXwz+amVk/AAEBAAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAAIAAAAGAAAAYmVhbmllB6Oioj6BgIA+4eBgPhSuRz+PwvU9BAAAAGJvZHkGpHA9PylcDz4AAACAPwAAgD8AAIA/T1JCUklHMQAAAAAAAACAPwAAAAAAAEA/AABAPw==",
+    "thumbnail": "/dots-kit/portraits/v1/otto.webp"
+  },
+  {
+    "id": "frida",
+    "title": "Fia",
+    "appearance": "T1JCQVNUMQAYAAAAdHdlbHZlX3NjYWxsb3BlZF9yb3NldHRlBgAAAG9yY2hpZAoAAABzd2VwdF9saWRzBAAAAG5vbmUBAAAAAwAAAGJvdwEAAAADAAAAYm93BAAAAGJsdWUAAAAAPwEAAAAAAACAPwAAgD8AAIA/MzOzPgAAgD8AAQAAgL57FC4+AAAAAAAAAAAAAAAAAAAAAAAAgD/NzIw/mplZPwABAACAPnsULj4AAAAAAAAAAAAAAAAAAAAAAACAP83MjD+amVk/AAEBAAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAAIAAAAEAAAAYm9keQakcD0/KVwPPgMAAABib3cHlZQUPqmoKD7p6Gg+FK5HP4/C9T0AAACAPwAAgD8AAIA/T1JCUklHMQAAAAAAAACAPwAAgD8AAEA/AABAPw==",
+    "thumbnail": "/dots-kit/portraits/v1/frida.webp"
+  }
+]

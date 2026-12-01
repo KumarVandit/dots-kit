@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -20,15 +20,14 @@ function engineDelivery(): Plugin {
       return [
         { tag: 'meta', attrs: { name: 'dots-runtime', content: runtimeVersion }, injectTo: 'head-prepend' },
         { tag: 'link', attrs: { rel: 'modulepreload', href: '/dots-kit/renderer/frame.mjs', crossorigin: 'anonymous' }, injectTo: 'head-prepend' },
-        {
-          tag: 'script', injectTo: 'head-prepend',
-          // Start the large downloads while React and the frame's module graph
-          // load. Only preload the runtime this browser will actually use.
-          children: `(()=>{const base=${JSON.stringify(engineBase)}+(crossOriginIsolated&&typeof SharedArrayBuffer!=='undefined'?'':'single-thread/');for(const ext of ['mjs','wasm','data']){const link=document.createElement('link');link.rel=ext==='mjs'?'modulepreload':'preload';if(ext!=='mjs')link.as='fetch';link.crossOrigin='anonymous';link.href=base+'orbit-characters.'+ext;document.head.append(link);}})();`,
-        },
       ];
     },
     configureServer(server) {
+      const env=loadEnv('development',process.cwd(),'');
+      for(const key of ['BLOB_STORE_ID','VERCEL_OIDC_TOKEN','BLOB_READ_WRITE_TOKEN'])if(env[key])process.env[key]=env[key];
+      server.middlewares.use('/api/community',async(request,response)=>{
+        try{const {default:handler}=await import('./server/community.js');await handler(request,response);}catch{response.statusCode=503;response.end(JSON.stringify({error:'Community sharing is temporarily unavailable.'}));}
+      });
       server.middlewares.use((request, _response, next) => {
         if (request.url?.startsWith(engineBase)) request.url = request.url.replace(engineBase, '/dots-kit/runtime/');
         next();

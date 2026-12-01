@@ -1,0 +1,140 @@
+import {createHash,timingSafeEqual} from 'node:crypto';
+import type {IncomingMessage,ServerResponse} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {get,list,put,del,BlobPreconditionFailedError} from '@vercel/blob';
+import {SHARE_ID,normalizeCreator,type CommunityDot} from '../src/community.js';
+import {decodeAppearance} from '../src/native/state.js';
+
+type Post={id:string;name:string;appearance:string;creator:string;imagePath:string;imageType:string;imageHash:string;owner:string;updatedAt:string;published:boolean;};
+type Request=IncomingMessage&{body?:unknown;originalUrl?:string};
+export type CommunityStore={get:typeof get;list:typeof list;put:typeof put;del:typeof del};
+const PREFIX='community/posts/';
+const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
+let native:Promise<import('../public/dots-kit/runtime/single-thread/orbit-characters.mjs').OrbitModule>|undefined;
+async function validateState(value:string){
+  const bytes=decodeAppearance(value);
+  native??=(async()=>{
+    const [{default:create},wasm,data]=await Promise.all([
+      import('../public/dots-kit/runtime/single-thread/orbit-characters.mjs'),
+      readFile(new URL('../public/dots-kit/runtime/single-thread/orbit-characters.wasm',import.meta.url)),
+      readFile(new URL('../public/dots-kit/runtime/single-thread/orbit-characters.data',import.meta.url)),
+    ]);
+    const compiled=await WebAssembly.compile(new Uint8Array(wasm));
+    // Metadata validation runs in Node, with no renderer, browser globals, or
+    // network downloads. Supply the pinned native files through loader hooks.
+    const options={printErr:()=>{},getPreloadedPackage:()=>new Uint8Array(data).buffer,instantiateWasm(imports:WebAssembly.Imports,receive:(instance:WebAssembly.Instance)=>void){const instance=new WebAssembly.Instance(compiled,imports);receive(instance);return instance.exports;}};
+    return create(options);
+  })().catch(error=>{native=undefined;throw error;});
+  if((await native).validateAppearance(bytes))throw new Error('Choose a valid dot appearance.');
+}
+export function validateThumbnail(value:unknown):{bytes:Buffer;type:string}{
+  if(typeof value!=='string'||value.length>180000)throw new Error('Choose a valid dot preview.');
+  const match=/^data:image\/(png|webp);base64,([A-Za-z0-9+/]+=*)$/.exec(value);
+  if(!match)throw new Error('Choose a PNG or WebP dot preview.');
+  const bytes=Buffer.from(match[2],'base64');
+  let width=0,height=0;
+  if(match[1]==='png'&&bytes.length>=24&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))&&bytes.toString('ascii',12,16)==='IHDR'){
+    width=bytes.readUInt32BE(16);height=bytes.readUInt32BE(20);
+  }else if(match[1]==='webp'&&bytes.length>=30&&bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP'){
+    const kind=bytes.toString('ascii',12,16);
+    if(kind==='VP8X'&&!(bytes[20]&2)){width=1+bytes.readUIntLE(24,3);height=1+bytes.readUIntLE(27,3);}
+    else if(kind==='VP8L'&&bytes[20]===47){const bits=bytes.readUInt32LE(21);width=(bits&0x3fff)+1;height=((bits>>>14)&0x3fff)+1;}
+    else if(kind==='VP8 '&&bytes[23]===157&&bytes[24]===1&&bytes[25]===42){width=bytes.readUInt16LE(26)&0x3fff;height=bytes.readUInt16LE(28)&0x3fff;}
+  }
+  if(width!==512||height!==512)throw new Error('The dot preview must be 512 × 512.');
+  return {bytes,type:`image/${match[1]}`};
+}
+const publicPost=(post:Post):CommunityDot=>({id:post.id,name:post.name,appearance:post.appearance,creator:post.creator,updatedAt:post.updatedAt,thumbnail:`/api/community?image=${post.id}&v=${Date.parse(post.updatedAt)}`});
+async function readPost(id:string,store:CommunityStore){
+  let active=true;
+  let result=await store.get(`${PREFIX}${id}.json`,{access:'private',useCache:false});
+  if(!result){active=false;result=await store.get(`community/archive/${id}.json`,{access:'private',useCache:false});}
+  if(result?.statusCode!==200)return;
+  // Compressed private reads expose W/ transport ETags. Conditional Blob
+  // writes use the same underlying store version without that transport prefix.
+  return {post:await new Response(result.stream).json() as Post,etag:result.blob.etag.replace(/^W\//,''),active};
+}
+function ownerMatches(post:Post,token:string){return timingSafeEqual(Buffer.from(post.owner,'hex'),Buffer.from(hash(token),'hex'));}
+async function quota(req:Request,store:CommunityStore){
+  const ip=String(req.headers['x-vercel-forwarded-for']??req.headers['x-real-ip']??req.socket.remoteAddress??'local').split(',')[0].trim();
+  const prefix=`community/rate/${hash(ip)}/${Math.floor(Date.now()/3600000)}/`;
+  const used=await store.list({prefix,limit:24});
+  for(let slot=used.blobs.length;slot<24;slot++){
+    try{await store.put(`${prefix}${slot}.json`,'1',{access:'private',addRandomSuffix:false,contentType:'application/json',ttlDays:1});return;}catch(error){if(!(error instanceof Error&&/already exists/i.test(error.message)))throw error;}
+  }
+  throw Object.assign(new Error('You’ve shared a lot of dots. Please try again in an hour.'),{status:429});
+}
+async function body(req:Request){
+  if(req.body!==undefined){const text=typeof req.body==='string'?req.body:JSON.stringify(req.body);if(text.length>280000)throw new Error('This dot is too large to share.');return typeof req.body==='string'?JSON.parse(text):req.body;}
+  const parts:Buffer[]=[];let length=0;
+  for await(const part of req){const buffer=Buffer.from(part);length+=buffer.length;if(length>280000)throw new Error('This dot is too large to share.');parts.push(buffer);}
+  return JSON.parse(Buffer.concat(parts).toString());
+}
+function json(res:ServerResponse,status:number,data:unknown){res.statusCode=status;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data));}
+
+export function createCommunityHandler(store:CommunityStore={get,list,put,del}){return async function handler(req:Request,res:ServerResponse){
+  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+  try{
+    const url=new URL(req.originalUrl??req.url??'/api/community','https://dots.vaandeetttt.com');
+    if(req.method==='GET'){
+      const image=url.searchParams.get('image');
+      if(image){
+        if(!SHARE_ID.test(image))return json(res,404,{error:'Dot not found.'});
+        const record=await readPost(image,store);if(!record?.post.published)return json(res,404,{error:'Dot not found.'});
+        const imageFile=await store.get(record.post.imagePath,{access:'private'});
+        if(imageFile?.statusCode!==200)return json(res,404,{error:'Dot preview not found.'});
+        res.setHeader('Content-Type',record.post.imageType);res.setHeader('Cache-Control','public, max-age=30, s-maxage=30');res.end(Buffer.from(await new Response(imageFile.stream).arrayBuffer()));return;
+      }
+      const blobs=[];let cursor:string|undefined;
+      do{const page=await store.list({prefix:PREFIX,limit:1000,cursor});blobs.push(...page.blobs);cursor=page.hasMore?page.cursor:undefined;}while(cursor&&blobs.length<5000);
+      const recent=blobs.sort((a,b)=>b.uploadedAt.getTime()-a.uploadedAt.getTime()||a.pathname.localeCompare(b.pathname));
+      const items:CommunityDot[]=[];
+      // Over-read a little so withdrawn posts don't leave holes in the gallery.
+      for(let start=0;start<recent.length&&items.length<24;start+=24){
+        const records=await Promise.all(recent.slice(start,start+24).map(b=>readPost(b.pathname.slice(PREFIX.length,-5),store)));
+        items.push(...records.filter((r):r is NonNullable<typeof r>=>Boolean(r?.post.published)).map(r=>publicPost(r.post)));
+      }
+      res.setHeader('Cache-Control','no-store');return json(res,200,{items:items.slice(0,24)});
+    }
+    if(!['POST','DELETE'].includes(req.method??'')){res.setHeader('Allow','GET, POST, DELETE');return json(res,405,{error:'Method not allowed.'});}
+    res.setHeader('Cache-Control','no-store');
+    const allowed=new Set(['https://dots.vaandeetttt.com',...(process.env.NODE_ENV!=='production'?['http://127.0.0.1:3428','http://localhost:3428','http://127.0.0.1:3429','http://localhost:3429']:[])]);
+    if(!req.headers.origin||!allowed.has(req.headers.origin))return json(res,403,{error:'Share dots from Dots Kit.'});
+    if(!String(req.headers['content-type']??'').startsWith('application/json'))return json(res,415,{error:'Send a dot as JSON.'});
+    const token=/^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization??'')?.[1];
+    if(!token)return json(res,401,{error:'This browser cannot manage that public dot.'});
+    const value=await body(req) as Record<string,unknown>;
+    if(typeof value.id!=='string'||!SHARE_ID.test(value.id))return json(res,400,{error:'Choose a valid dot.'});
+    if(req.method==='POST'&&value.consent!==true)return json(res,400,{error:'Choose Share publicly to publish your dot.'});
+    const current=await readPost(value.id,store);
+    if(current&&!ownerMatches(current.post,token))return json(res,403,{error:'This browser cannot manage that public dot.'});
+    if(req.method==='DELETE'){
+      if(!current)return json(res,404,{error:'Dot not found.'});
+      if(current.active){
+        // Keep the recoverable private record and portrait, while removing the
+        // public index entry. A stale tab cannot delete a newer published edit.
+        await store.put(`community/archive/${value.id}.json`,JSON.stringify({...current.post,published:false}),{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:true});
+        await store.del(`${PREFIX}${value.id}.json`,{ifMatch:current.etag});
+      }
+      return json(res,200,{});
+    }
+    if(value.consent!==true)return json(res,400,{error:'Choose Share publicly to publish your dot.'});
+    if(typeof value.name!=='string'||!value.name.trim()||value.name.length>32||/[\x00-\x1f]/.test(value.name))return json(res,400,{error:'Give your dot a name of up to 32 characters.'});
+    if(typeof value.appearance!=='string'||value.appearance.length>16384||typeof value.thumbnail!=='string'||typeof value.creator!=='string')return json(res,400,{error:'Choose a valid dot and preview.'});
+    const thumbnail=validateThumbnail(value.thumbnail);await validateState(value.appearance);
+    const creator=normalizeCreator(value.creator);
+    await quota(req,store);
+    const imageHash=createHash('sha256').update(thumbnail.bytes).digest('hex'),imagePath=`community/images/${value.id}/${imageHash}.${thumbnail.type==='image/png'?'png':'webp'}`;
+    if(current?.post.imageHash!==imageHash)await store.put(imagePath,thumbnail.bytes,{access:'private',contentType:thumbnail.type,addRandomSuffix:false,allowOverwrite:true});
+    const post:Post={id:value.id,name:value.name.trim(),appearance:value.appearance,imagePath,imageHash,imageType:thumbnail.type,creator,owner:hash(token),updatedAt:new Date().toISOString(),published:true};
+    await store.put(`${PREFIX}${post.id}.json`,JSON.stringify(post),{access:'private',contentType:'application/json',addRandomSuffix:false,...(current?.active?{ifMatch:current.etag}:{})});
+    return json(res,200,{item:publicPost(post)});
+  }catch(error){
+    if(error instanceof BlobPreconditionFailedError)return json(res,409,{error:'This dot changed in another tab. Please try again.'});
+    const message=error instanceof Error?error.message:'';
+    const validation=/^(Choose|Enter|Give|The dot preview|This dot is too large|Invalid character)/.test(message);
+    const status=(error as {status?:number})?.status??(validation?400:503);
+    return json(res,status,{error:validation||status===429?message:'Community sharing is temporarily unavailable. Your dot is still saved privately.'});
+  }
+};}
+export default createCommunityHandler();

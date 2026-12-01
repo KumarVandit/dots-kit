@@ -40,7 +40,7 @@ test('interrupting and reversing preserves both the current position and velocit
   assert.ok(Math.abs((tiny.position-current.position)/.000001-current.velocity)<1);
 });
 test('wrapping remains bounded after many turns and never skips multiple pages', () => {
-  for(const count of [1,4,5])for(let start=-25;start<25;start++){
+  for(const count of [1,3,4,5])for(let start=-25;start<25;start++){
     assert.equal(pageAfterDrag(start,-2000,0,-1,320,count),wrapPage(start+1,count));
     assert.equal(pageAfterDrag(start,2000,0,1,320,count),wrapPage(start-1,count));
   }

@@ -51,7 +51,8 @@
 
 .native-library-tabs {flex:none;margin:0 24px 12px;gap:24px;}
 .native-library-tabs button:focus-visible {outline-offset:-2px;border-radius:6px;}
-.native-library-content[hidden] {display:none;}
+.native-library-content {touch-action:pan-y pinch-zoom;}
+.native-library-pager:focus {outline:none;}
 .native-library-empty {margin:32px 20px;color:#929292;font-size:13px;line-height:1.5;}
 .native-opening-portrait {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#282828;pointer-events:none;}
 @media(max-width:639px) {.native-library-tabs {margin-inline:16px;gap:24px;}}

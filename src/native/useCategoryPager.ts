@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 import { PAGER_SETTLE_MS, closestPage, dragPageStep, springFrames, springSample, wrapPage } from './pager-motion.js';
 import { WheelPaging } from './wheel-paging.js';
 
@@ -15,7 +15,7 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
   const controller = useRef<(next: number, immediate?: boolean) => void>(() => {});
   const goTo = useCallback((next: number, immediate = false) => controller.current(next, immediate), []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const row = ref.current, track = trackRef.current;
     if (!row || !track) return;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -97,7 +97,7 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
       suppressClick = false;
       if (!event.isPrimary || event.button !== 0 || excluded(event.target) || grab) return;
       clearTimeout(wheelTimer); wheelPaging.clear(); interrupt();
-      const capture=event.target instanceof Element?event.target.closest('button')??row:row;
+      const capture=event.target instanceof Element?event.target.closest('button,a')??row:row;
       grab = { id: event.pointerId, capture, x: event.clientX, y: event.clientY, start: position, page: nearest(), lastX: event.clientX, lastAt: event.timeStamp, velocity: 0, moved: false };
       capture.setPointerCapture(event.pointerId);
     };
@@ -128,6 +128,7 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
       const page = event.type === 'pointerup' ? current.page+dragPageStep(event.clientX-current.x,event.clientY-current.y,velocity,width) : current.page;
       settle(page, false, -velocity * 1000);
     };
+    const nativeDrag = (event: DragEvent) => event.preventDefault();
     const click = (event: MouseEvent) => {
       if (suppressClick && event.detail !== 0) { suppressClick = false; event.preventDefault(); event.stopPropagation(); }
     };
@@ -164,6 +165,7 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
     paint(position); row.dataset.page = String(selected.current); observer.observe(row);
     row.addEventListener('pointerdown', down); row.addEventListener('pointermove', move, { passive: false });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) row.addEventListener(type, end);
+    row.addEventListener('dragstart', nativeDrag);
     row.addEventListener('click', click, true); row.addEventListener('wheel', wheel, { passive: false }); reduced.addEventListener('change', reduce);
     window.addEventListener('blur',cancel);
     return () => {
@@ -173,6 +175,7 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
       delete row.dataset.dragging; track.style.willChange = '';
       row.removeEventListener('pointerdown', down); row.removeEventListener('pointermove', move);
       for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) row.removeEventListener(type, end);
+      row.removeEventListener('dragstart', nativeDrag);
       row.removeEventListener('click', click, true); row.removeEventListener('wheel', wheel); reduced.removeEventListener('change', reduce);
       window.removeEventListener('blur',cancel);
       pages.forEach(page=>{page.style.order='';});

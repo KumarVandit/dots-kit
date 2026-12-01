@@ -57,3 +57,9 @@
 .native-library-empty {margin:32px 20px;color:#929292;font-size:13px;line-height:1.5;}
 .native-opening-portrait {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#282828;pointer-events:none;}
 @media(max-width:639px) {.native-library-tabs {margin-inline:16px;gap:24px;}}
+
+.native-motion-portrait {position:relative;isolation:isolate;overflow:hidden;border-radius:10px;}
+.native-motion-portrait video {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:0;transition:opacity 180ms ease-out;}
+.native-motion-portrait video.is-playing {opacity:1;}
+.native-preset-card:has(.native-motion-portrait):hover {background:#181818;}
+@media(prefers-reduced-motion:reduce) {.native-motion-portrait video {transition:none;}}

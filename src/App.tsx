@@ -12,6 +12,7 @@ import landingPresets from '../public/dots-kit/landing-presets.json';
 import {preloadRuntime} from './native/preload-runtime.js';
 import type {LibraryTab} from './native/LibraryTabs.js';
 import {LibraryPager} from './native/LibraryPager.js';
+import {StarterGallery,StarterPortrait} from './native/StarterPortrait.js';
 
 type Preset={id:string;title:string;appearance:string;thumbnail?:string};
 type View='editor'|'characters';
@@ -20,7 +21,7 @@ const PREVIEW_VIEW:InspectionView={mode:'orbit',zoom:1,yaw:0,pitch:0,panX:0,panY
 function PresetTile({preset,thumbnail,onVisible,onSelect,onPrepare}:{preset:Preset;thumbnail?:string|null;onPrepare():void;onVisible(id:string,visible:boolean):void;onSelect():void}) {
  const element=useRef<HTMLButtonElement>(null);
  useEffect(()=>{if(!element.current||preset.thumbnail)return;const observer=new IntersectionObserver(([entry])=>onVisible(preset.id,entry.isIntersecting),{rootMargin:'120px'});observer.observe(element.current);return()=>{observer.disconnect();onVisible(preset.id,false);};},[preset.id,preset.thumbnail]);
- return <button ref={element} className="native-preset-card" onPointerEnter={event=>{if(event.pointerType==='mouse')onPrepare();}} onFocus={onPrepare} onClick={onSelect} aria-label={`Customize ${preset.title}`}><span className="native-preset-portrait">{thumbnail?<img src={thumbnail} alt="" draggable={false} width={512} height={512}/>:<span className="native-preset-loading"/>}</span><span>{preset.title}</span></button>;
+ return <button ref={element} className="native-preset-card" onPointerEnter={event=>{if(event.pointerType==='mouse')onPrepare();}} onFocus={onPrepare} onClick={onSelect} aria-label={`Customize ${preset.title}`}>{thumbnail?<StarterPortrait id={preset.id} thumbnail={thumbnail}/>:<span className="native-preset-portrait"><span className="native-preset-loading"/></span>}<span>{preset.title}</span></button>;
 }
 
 export default function App(){
@@ -166,9 +167,9 @@ export default function App(){
    <div className="native-library-content" id="library-panel-community" role="tabpanel" aria-labelledby="library-tab-community" aria-hidden={galleryTab!=='community'} inert={galleryTab!=='community'}>
     {community.length>0?<section className="native-community" aria-label="Community dots"><div className="native-library-grid">{community.map((item,index)=><article className="native-community-card" key={item.id} id={`community-${item.id}`} data-revealed={communityTarget===item.id||undefined}><button className="native-preset-card" onPointerEnter={event=>{if(event.pointerType==='mouse')prepareCharacter(item);}} onFocus={()=>prepareCharacter(item)} onClick={()=>load({id:item.id,title:item.name,appearance:item.appearance,thumbnail:item.thumbnail})} aria-label={`Customize ${item.name}`}><span className="native-preset-portrait"><img src={item.thumbnail} alt="" loading={index<6?'eager':'lazy'} decoding="async" draggable={false}/></span><span>{item.name}</span></button>{item.creator&&<a className="native-creator" href={`https://x.com/${item.creator}`} target="_blank" rel="noopener noreferrer">@{item.creator}</a>}</article>)}</div></section>:<p className="native-library-empty">{communityError||'Shared dots will appear here.'}</p>}
    </div>
-   <div className="native-library-content" id="library-panel-characters" role="tabpanel" aria-labelledby="library-tab-characters" aria-hidden={galleryTab!=='characters'} inert={galleryTab!=='characters'}>
+   <StarterGallery active={galleryTab==='characters'} moving={galleryMoving}>
     <div id="native-preset-grid" className="native-library-grid">{shown.map(preset=><PresetTile key={preset.id} preset={preset} thumbnail={preset.thumbnail??preview?.presets.find(item=>item.id===preset.id)?.thumbnail} onPrepare={()=>prepareCharacter(preset)} onVisible={visible} onSelect={()=>load(preset)}/>)}</div>{presets.length>12&&<button className="native-text-button native-more-characters" aria-expanded={all} aria-controls="native-preset-grid" onClick={()=>{if(!all)setEngineStarted(true);setAll(value=>!value);}}>{all?'Fewer characters':'More characters'}</button>}
-   </div></LibraryPager>{error&&<p className="native-error" role="alert">{error}</p>}
+   </StarterGallery></LibraryPager>{error&&<p className="native-error" role="alert">{error}</p>}
   </section>}
   {engineStarted&&initialState&&<div className="native-engine-layer" style={bounds} aria-hidden={view==='characters'}><NativeCharacter ref={native} active={view==='editor'||(!preview&&!galleryMoving)} initialState={initialState} activity={activity} inspection={view==='editor'?inspection:undefined} onInspectionChange={setInspection} onAnimation={animationEvent} onActivate={()=>{if(view==='editor'&&!busy)playAnimation(animation);}} onPreview={setPreview} onBusy={animationBusy} onError={setError}/>{openingPortrait&&busy&&<img className="native-opening-portrait" src={openingPortrait} alt="" draggable={false}/>}{busy&&!preview&&!openingPortrait&&<span className="native-engine-loading" role="status">Loading</span>}</div>}
   {!initialState&&error&&<p className="native-startup-error" role="alert">{error}</p>}

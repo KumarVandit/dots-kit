@@ -23,7 +23,7 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
     let width = measuredWidth(), position = selected.current * width, suppressClick = false, originPage = NaN;
     const pages = Array.from(track.children) as HTMLElement[];
     type Motion = { animation: Animation; from: number; to: number; velocity: number };
-    type Grab = { id: number; capture: Element; x: number; y: number; start: number; page: number; lastX: number; lastAt: number; velocity: number; moved: boolean; interrupted: boolean };
+    type Grab = { id: number; capture: Element; x: number; y: number; start: number; page: number; lastX: number; lastAt: number; velocity: number; moved: boolean };
     let motion: Motion | undefined, grab: Grab | undefined;
     let wheelTimer: ReturnType<typeof setTimeout> | undefined;
     const wheelPaging = new WheelPaging();
@@ -96,10 +96,9 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
       // inherit suppression from the previous drag's generated click.
       suppressClick = false;
       if (!event.isPrimary || event.button !== 0 || excluded(event.target) || grab) return;
-      const interrupted=Boolean(motion);
       clearTimeout(wheelTimer); wheelPaging.clear(); interrupt();
       const capture=event.target instanceof Element?event.target.closest('button')??row:row;
-      grab = { id: event.pointerId, capture, x: event.clientX, y: event.clientY, start: position, page: nearest(), lastX: event.clientX, lastAt: event.timeStamp, velocity: 0, moved: false, interrupted };
+      grab = { id: event.pointerId, capture, x: event.clientX, y: event.clientY, start: position, page: nearest(), lastX: event.clientX, lastAt: event.timeStamp, velocity: 0, moved: false };
       capture.setPointerCapture(event.pointerId);
     };
     const move = (event: PointerEvent) => {
@@ -121,7 +120,9 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
     const end = (event: PointerEvent) => {
       if (!grab || event.pointerId !== grab.id || (event.type === 'lostpointercapture' && event.target !== grab.capture)) return;
       const current = grab; releaseGrab();
-      if (!current.moved) { suppressClick=current.interrupted; settle(nearest()); return; }
+      // A deliberate click may interrupt the settling page; it is still a
+      // click. Only a real drag should suppress the generated click event.
+      if (!current.moved) { suppressClick=false; settle(nearest()); return; }
       suppressClick = true;
       const velocity = event.timeStamp - current.lastAt <= 100 ? current.velocity : 0;
       const page = event.type === 'pointerup' ? current.page+dragPageStep(event.clientX-current.x,event.clientY-current.y,velocity,width) : current.page;

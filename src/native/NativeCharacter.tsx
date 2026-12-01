@@ -69,6 +69,13 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
       const message = event.data;
       if (message.type === 'orbit-character' && message.status === 'loaded') { loaded.current = true; start(); return; }
       if (message.ownerId !== owner.current) return;
+      // An outgoing presentation can already have a reply in the message queue.
+      // It must not release a motion queued for the incoming renderer.
+      if (message.presentation && message.presentation !== (latest.current.activity ? 'avatar' : 'editor')) {
+        const request = message.type === 'orbit-character-editor' ? pending.current.get(message.id) : undefined;
+        if (request) { clearTimeout(request.timeout); pending.current.delete(message.id); request.resolve(message); }
+        return;
+      }
       if (message.type === 'orbit-character' && message.status === 'startup-stage' && frame.current) {
         // Keep startup diagnostics inspectable without adding interface chrome.
         const timings = JSON.parse(frame.current.dataset.startup ?? '{}');

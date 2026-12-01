@@ -98,9 +98,14 @@ export default function App(){
  function animationEvent(event:PreviewAnimationEvent){setAnimation(event.animation);setAnimationStatus(event.animationStatus);}
  function animationBusy(value:boolean){setBusy(value);if(!value&&pendingAnimation.current){const next=pendingAnimation.current;pendingAnimation.current=null;void execute({action:'preview-animation',value:next});}}
  function playAnimation(value:string){
+   setAnimation(value);
    const activities:Record<string,number>={working:1,searching:2,creating:3,payment:4,thinking:5,'needs-input':6,ready:7,paused:8,error:9};
    const next=activities[value]??0;
-   if(next!==activityRef.current){pendingAnimation.current=value;activityRef.current=next;setAnimation(value);setActivity(next);setBusy(true);}
+   // Only cross between the reaction and activity renderers. Starting a new
+   // activity on the current renderer preserves its scene, clock and canvas.
+   const switching=Boolean(next)!==Boolean(activityRef.current);
+   activityRef.current=next;
+   if(switching){pendingAnimation.current=value;setAnimation(value);setActivity(next);setBusy(true);}
    else void execute({action:'preview-animation',value});
  }
  function browseCharacters(){pendingAnimation.current=null;activityRef.current=0;setActivity(0);setAnimation('signature');setAnimationStatus('');setView('characters');}

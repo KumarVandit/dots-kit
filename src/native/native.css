@@ -19,6 +19,7 @@
 .native-customizer button { -webkit-tap-highlight-color: transparent; }
 .native-customizer button:focus-visible, .native-name:focus-visible { outline: 2px solid #f5f5f5; outline-offset: 3px; }
 .native-customizer button:disabled { opacity: .45; cursor: not-allowed; }
+.native-customizer[aria-busy='true'] button:disabled { opacity: 1; cursor: progress; }
 .native-controls { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .native-controls-header { display: flex; height: 64px; flex-shrink: 0; align-items: center; gap: 12px; padding: 0 16px; }
 .native-icon-button { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; padding: 0; border: 0; border-radius: 50%; color: var(--native-muted); background: transparent; cursor: pointer; }

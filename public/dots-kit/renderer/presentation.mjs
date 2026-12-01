@@ -9,6 +9,7 @@ import { createInspection } from "./inspection.mjs";
 import { CharacterActivityController } from "./activity.mjs";
 import { presetMotion, PresetPreviews } from "./preset-previews.mjs";
 import { OptionPreparation } from './option-preparation.mjs';
+import { playPreviewReaction } from './reactions.mjs';
 
 /**
  * @typedef {{mode: "avatar" | "editor", ownerId: string | undefined}} PresentationLease
@@ -50,7 +51,9 @@ export function createPresentation({
     }
   }
   /** @param {PresentationLease | undefined} nextLease */
-  function setLease(nextLease) {
+  function setLease(nextLease, retainVisible = false) {
+    if (queuedPreview) reply(queuedPreview.id, { cancelled: true }, queuedPreview.lease);
+    queuedPreview = undefined;
     optionPreparation?.dispose();optionPreparation=undefined;
     presented = false;
     active = false;
@@ -79,8 +82,9 @@ export function createPresentation({
     updateActive();
     lease = nextLease;
     presented = nextLease != null;
-    canvas.hidden = !presented;
-    canvas.classList.remove("ready");
+    canvas.hidden = !presented && !retainVisible;
+    if (!retainVisible) canvas.classList.remove("ready");
+    if (presented) ready = false;
     if (presented && !activityAnimation) {
       const custom = thumbnailUrls.get("custom");
       if (custom) {
@@ -151,6 +155,7 @@ export function createPresentation({
   let externalActivation = false;
   let previewEpisode = 0;
   let previewPlays = 0;
+  let queuedPreview;
   const previewActivities = { idle: 0, working: 1, searching: 2, creating: 3, payment: 4, thinking: 5, 'needs-input': 6, ready: 7, paused: 8, error: 9 };
 
   function playPreviewAnimation(value = previewAnimation) {
@@ -160,17 +165,16 @@ export function createPresentation({
     if (ready && character && !pending && !needsFraming && !completingEdit && active && !document.hidden) {
       attempted = true;
       if (value in previewActivities) {
+        if (value === 'idle' && !activityAnimation) {
+          character.setActive(false); character.setActive(true);
+        }
         activity.requested = { kind: previewActivities[value], turnId: `preview-${++previewEpisode}` };
         result = activity.apply(character, false) ? ReactionResult.Accepted : ReactionResult.Unavailable;
       } else {
         activity.requested = { kind: ActivityKind.None, turnId: null };
         if(activityAnimation)activity.apply(character, false);
         const reacting=optionPreparation?.displayCharacter??character;
-        result = reacting.playReaction(value === 'wave' ? ReactionKind.Wave : ReactionKind.Signature);
-        if (value === 'signature' && result === ReactionResult.Unsupported) {
-          value = 'wave';
-          result = reacting.playReaction(ReactionKind.Wave);
-        }
+        result = playPreviewReaction(reacting, value);
       }
     }
     if (result === ReactionResult.Accepted) { if(optionPreparation?.displayCharacter)optionPreparation.holdPreview();previewAnimation = value; canvas.dataset.animationPlays = String(++previewPlays); schedule(); }
@@ -275,8 +279,19 @@ export function createPresentation({
     const available=catalog[category].filter(item=>current.isAvailable(category,item.id));
     optionPreparation.request(category,[...available.filter(item=>!current.isSelected(category,item.id)).map(item=>item.id),...(category===4?['none']:[])],available.some(item=>item.id===priority)?priority:undefined);
   }
+  function stopOptionPreparation() {
+    const foreground = optionPreparation?.foreground;
+    optionPreparation?.stop();
+    if (optionPreparation && !foreground) {
+      if (optionPreparation.covered) {
+        completingEdit = true; editSubmitted = false;
+        character.setActive(true); schedule();
+      } else optionPreparation.resume();
+    }
+  }
   function finishEditTiming() {
     if(!editTiming)return;
+    restoredAppearance = character.state(); requestedAppearance = restoredAppearance;
     const now=performance.now(),preparation=character.preparationStats(),cache=character.characterCacheStats();
     const requests=performance.getEntriesByType('resource').filter(entry=>entry.startTime>=editTiming.start&&!entry.name.startsWith('blob:'));
     postMessage({type:'orbit-character',status:'edit-timing',timing:{
@@ -552,6 +567,10 @@ export function createPresentation({
       // idle frames, but gaze smoothing and drag release still need time to settle.
       // https://github.com/openai/orbit-character-engine/blob/99e40752539923873e2e17808e532b90b4c2b319/sdk/web/README.md#pointer-input
       if(optionPreparation?.foreground&&admitted&&!preparation.pending&&!needsFraming&&!completingEdit&&!pending)optionPreparation.resume();
+      if (queuedPreview && ready && !preparation.pending && !needsFraming && !completingEdit && !pending) {
+        const request = queuedPreview; queuedPreview = undefined;
+        reply(request.id, playPreviewAnimation(request.value), request.lease);
+      }
       schedule();
     } catch {
       fail();
@@ -1187,15 +1206,17 @@ export function createPresentation({
         return;
       }
       if (data.action === 'preview-animation') {
+        stopOptionPreparation();
+        if (active && !document.hidden && (!ready || needsFraming || completingEdit || pending || character?.preparationStats().pending)) {
+          if (queuedPreview) reply(queuedPreview.id, { cancelled: true }, queuedPreview.lease);
+          queuedPreview = { id: data.id, value: data.value, lease: requestLease };
+          schedule(); return;
+        }
         return respond(data.id, playPreviewAnimation(data.value));
       }
       if(data.action==='prepare-options'){
         if(data.category===-1){
-          const foreground=optionPreparation?.foreground;optionPreparation?.stop();
-          if(optionPreparation&&!foreground){
-            if(optionPreparation.covered){completingEdit=true;editSubmitted=false;character.setActive(true);schedule();}
-            else optionPreparation.resume();
-          }
+          stopOptionPreparation();
           return respond(data.id,{});
         }
         prepareOptions(data.category,typeof data.value==='string'?data.value:undefined);
@@ -1317,6 +1338,11 @@ export function createPresentation({
       const editStarted=performance.now();
       await optionPreparation?.beforeEdit(data.category,value);
       if(disposed||lease!==requestLease)return;
+      const footprint = () => JSON.stringify([
+        character.depth(),
+        ...[Category.Shape,Category.Accessory].map(category => catalog[category].filter(item => character.isSelected(category,item.id)).map(item => item.id)),
+      ]);
+      const previousFootprint = footprint();
       try {
         switch (data.action) {
           case "preset":
@@ -1397,15 +1423,22 @@ export function createPresentation({
         accepted = false;
       }
       if (accepted) {
+        // Subsequent visibility/activity messages repeat these same bytes;
+        // they must not restore and hide an appearance we already installed.
+        restoredAppearance = character.state(); requestedAppearance = restoredAppearance;
         editTiming={start:editStarted,action:data.action,category:data.category,value:typeof value==='string'?value:undefined};
         if (!activityAnimation) {
           // Discard the old gaze and wait for fresh movement plus a settled preview.
           cancelPointer();
           hoverResumeAt = Infinity;
         }
-        needsFraming = true;
-        framingSubmitted = false;
-        fitReadbackRetries = 0;
+        // Paint-only edits and facial options keep the current fit and render
+        // clock. Refitting them froze the pose and resized the whole scene.
+        needsFraming = needsFraming || previousFootprint !== footprint();
+        if (needsFraming) {
+          framingSubmitted = false;
+          fitReadbackRetries = 0;
+        }
         completingEdit = true;
         editSubmitted = false;
         character.setActive(true);
@@ -1541,13 +1574,13 @@ export function createPresentation({
       }
       updateActive();
       character.setReducedMotion(reducedMotion);
-      // A new owner needs a fresh presentation acknowledgement without restoring
-      // or recompiling the same character. Reuse the normal readiness checks.
+      // New leases use the normal first-frame readiness path. Repeated
+      // requests from the current owner keep their visible presentation.
       if (data.requestReady === true && ready) {
-        clearResizePreview();
-        ready = false;
-        canvas.classList.remove("ready");
+        // The same owner is updating an already presented scene (for example
+        // an SDK activity change). Acknowledge it without hiding the canvas.
         resize();
+        notify('ready', restoredAppearance);
       }
       schedule();
     }
@@ -1596,7 +1629,7 @@ export function createPresentation({
 
   /** @param {number} size */
   function setSize(size) {
-    character?.resize(size, size);
+    if (canvas.width !== size || canvas.height !== size) character?.resize(size, size);
     character?.setDisplayScale(
       size / Math.max(1, Math.min(innerWidth, innerHeight)) / contentScale,
     );
@@ -2195,6 +2228,7 @@ export function createPresentation({
   return {
     receive,
     setLease,
+    hide() { canvas.hidden = true; canvas.classList.remove('ready'); },
     dispose,
     get phase() {
       return phase;

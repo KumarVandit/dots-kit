@@ -30,16 +30,20 @@ let currentLease;
 /** @type {Promise<import("../runtime/orbit-characters.mjs").OrbitModule | undefined> | undefined} */
 let initialization;
 let disposed = false;
+let outgoingPresentation;
 
 /** @param {Record<string, unknown>} message @param {PresentationLease | undefined} lease */
 function send(message, lease) {
   if (disposed || lease !== currentLease) {
     return;
   }
+  if (message.type === 'orbit-character' && message.status === 'ready') {
+    outgoingPresentation?.hide(); outgoingPresentation = undefined;
+  }
   parent.postMessage(
     lease?.ownerId === undefined
       ? message
-      : { ...message, ownerId: lease.ownerId },
+      : { ...message, ownerId: lease.ownerId, presentation: lease.mode },
     location.origin,
   );
 }
@@ -49,6 +53,7 @@ function dispose() {
     return;
   }
   disposed = true;
+  outgoingPresentation?.hide(); outgoingPresentation = undefined;
   events.abort();
   performance.mark("orbit-character.dispose");
   let presentationsDisposed = 0;
@@ -159,7 +164,11 @@ function receive(event) {
         return;
       }
       if (currentLease) {
-        presentations.get(currentLease.mode)?.setLease(undefined);
+        const outgoing = presentations.get(currentLease.mode);
+        outgoingPresentation?.hide(); outgoingPresentation = outgoing;
+        // Keep the last composited GPU frame visible until the replacement
+        // has presented. Copying a discarded WebGL drawing buffer can be blank.
+        outgoing?.setLease(undefined, true);
       }
       currentLease = {
         ownerId: typeof data.ownerId === "string" ? data.ownerId : undefined,

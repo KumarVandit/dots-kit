@@ -90,7 +90,7 @@ function NativeThumbnail({ provider, shape, category, option }: {
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    setStatus('loading');
+    // Keep the previous thumbnail visible until its replacement is decoded.
     void provider.load({ shape, category, option: option.id || 'none', dark: true, signal: controller.signal }).then(image => {
       if (!active || !canvas.current) return;
       if (!image) { setStatus('missing'); return; }
@@ -169,7 +169,7 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
     tabs.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus({ preventScroll: true });
   }
 
-  return <section className="native-customizer" aria-label="Customize character" onKeyDown={event => { if (event.key === 'Escape') onClose(); }}>
+  return <section className="native-customizer" aria-label="Customize character" aria-busy={busy&&Boolean(preview)} onKeyDown={event => { if (event.key === 'Escape') onClose(); }}>
     <div className="native-controls">
       <div className="native-controls-header">
         {<button className="native-icon-button" type="button" aria-label="Back to characters" onClick={onBrowsePresets}>

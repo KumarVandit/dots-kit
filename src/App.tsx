@@ -10,15 +10,16 @@ import {ShareDot} from './native/ShareDot.js';
 import {communityRequest,isCommunityDot,newShareKey,readShareKeys,writeShareKey,type CommunityDot,type ShareKey} from './community.js';
 import landingPresets from '../public/dots-kit/landing-presets.json';
 import {preloadRuntime} from './native/preload-runtime.js';
+import {LibraryTabs,type LibraryTab} from './native/LibraryTabs.js';
 
 type Preset={id:string;title:string;appearance:string;thumbnail?:string};
 type View='editor'|'characters';
 const PREVIEW_VIEW:InspectionView={mode:'orbit',zoom:1,yaw:0,pitch:0,panX:0,panY:0};
 
-function PresetTile({preset,thumbnail,onVisible,onSelect}:{preset:Preset;thumbnail?:string|null;onVisible(id:string,visible:boolean):void;onSelect():void}) {
+function PresetTile({preset,thumbnail,onVisible,onSelect,onPrepare}:{preset:Preset;thumbnail?:string|null;onPrepare():void;onVisible(id:string,visible:boolean):void;onSelect():void}) {
  const element=useRef<HTMLButtonElement>(null);
  useEffect(()=>{if(!element.current||preset.thumbnail)return;const observer=new IntersectionObserver(([entry])=>onVisible(preset.id,entry.isIntersecting),{rootMargin:'120px'});observer.observe(element.current);return()=>{observer.disconnect();onVisible(preset.id,false);};},[preset.id,preset.thumbnail]);
- return <button ref={element} className="native-preset-card" onPointerEnter={preloadRuntime} onFocus={preloadRuntime} onClick={onSelect} aria-label={`Customize ${preset.title}`}><span className="native-preset-portrait">{thumbnail?<img src={thumbnail} alt="" draggable={false} width={512} height={512}/>:<span className="native-preset-loading"/>}</span><span>{preset.title}</span></button>;
+ return <button ref={element} className="native-preset-card" onPointerEnter={onPrepare} onFocus={onPrepare} onClick={onSelect} aria-label={`Customize ${preset.title}`}><span className="native-preset-portrait">{thumbnail?<img src={thumbnail} alt="" draggable={false} width={512} height={512}/>:<span className="native-preset-loading"/>}</span><span>{preset.title}</span></button>;
 }
 
 export default function App(){
@@ -26,7 +27,7 @@ export default function App(){
  const [canReturn,setCanReturn]=useState(false),[shareItem,setShareItem]=useState<SavedCharacter|null>(null),[shareKeys,setShareKeys]=useState<Record<string,ShareKey>>(readShareKeys),[community,setCommunity]=useState<CommunityDot[]>([]),[communityError,setCommunityError]=useState(''),[communityTarget,setCommunityTarget]=useState<string|null>(null);
  const [preview,setPreview]=useState<NativePreview|null>(null),[presets,setPresets]=useState<Preset[]>(landingPresets),[busy,setBusy]=useState(true),[error,setError]=useState('');
  const [engineStarted,setEngineStarted]=useState(false);
- const engineReady=useRef(false),pendingRestore=useRef<Uint8Array|null>(null);
+ const [galleryTab,setGalleryTab]=useState<LibraryTab>('characters'),[openingPortrait,setOpeningPortrait]=useState<string|null>(null);
  const [library,setLibrary]=useState<SavedCharacter[]>(readCharacterLibrary),[all,setAll]=useState(false),[savedMessage,setSavedMessage]=useState('');
  const [inspection,setInspection]=useState<InspectionView>(PREVIEW_VIEW),[bounds,setBounds]=useState({left:-2000,top:0,width:512,height:512});
  const [animation,setAnimation]=useState('signature'),[animationStatus,setAnimationStatus]=useState('');
@@ -51,8 +52,9 @@ export default function App(){
    if(view!=='characters'||!communityTarget)return;
    const frame=requestAnimationFrame(()=>{const card=document.getElementById(`community-${communityTarget}`);if(!card)return;card.querySelector('button')?.focus({preventScroll:true});card.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});
    return()=>cancelAnimationFrame(frame);
- },[view,communityTarget]);
+ },[view,communityTarget,galleryTab]);
  useLayoutEffect(()=>{if(view==='characters'){setBounds({left:-2000,top:0,width:512,height:512});return;}const element=slot.current;if(!element)return;const measure=()=>{const r=element.getBoundingClientRect();setBounds({left:r.left,top:r.top,width:Math.max(1,r.width),height:Math.max(1,r.height)});};measure();const observer=new ResizeObserver(measure);observer.observe(element);window.addEventListener('resize',measure);window.addEventListener('scroll',measure,true);return()=>{observer.disconnect();window.removeEventListener('resize',measure);window.removeEventListener('scroll',measure,true);};},[view,initialState]);
+ useEffect(()=>{if(view==='characters'&&galleryTab==='community'&&community[0]&&!engineStarted)prepareCharacter(community[0]);},[view,galleryTab,community[0]?.appearance,engineStarted]);
  useEffect(()=>{if(view!=='characters'||!preview?.presets.length)return;for(const[id,visible]of visiblePresets.current)if(visible)void native.current?.command({action:'preset-thumbnail',value:id,visible:true}).catch(()=>{});},[view,preview?.presets.length]);
  useEffect(()=>{
    if(view!=='characters'||busy||!preview)return;
@@ -109,7 +111,7 @@ export default function App(){
  function visible(id:string,value:boolean){if(visiblePresets.current.get(id)===value)return;visiblePresets.current.set(id,value);void native.current?.command({action:'preset-thumbnail',value:id,visible:value}).catch(()=>{});}
  function prepareOptions(category:number,value?:string){void native.current?.command({action:'prepare-options',category,value}).catch(()=>{});}
  function animationEvent(event:PreviewAnimationEvent){setAnimation(event.animation);setAnimationStatus(event.animationStatus);}
- function animationBusy(value:boolean){if(!value){engineReady.current=true;if(pendingRestore.current){const state=pendingRestore.current;pendingRestore.current=null;setBusy(true);void execute({action:'restore',state});return;}}setBusy(value);if(!value&&pendingAnimation.current){const next=pendingAnimation.current;pendingAnimation.current=null;void execute({action:'preview-animation',value:next});}}
+ function animationBusy(value:boolean){setBusy(value);if(!value)setOpeningPortrait(null);if(!value&&pendingAnimation.current){const next=pendingAnimation.current;pendingAnimation.current=null;void execute({action:'preview-animation',value:next});}}
  function playAnimation(value:string){
    setAnimation(value);
    const activities:Record<string,number>={working:1,searching:2,creating:3,payment:4,thinking:5,'needs-input':6,ready:7,paused:8,error:9};
@@ -122,10 +124,11 @@ export default function App(){
    else void execute({action:'preview-animation',value});
  }
  function browseCharacters(){pendingAnimation.current=null;activityRef.current=0;setActivity(0);setAnimation('signature');setAnimationStatus('');setView('characters');}
- function openAppearance(state:Uint8Array){setCommunityTarget(null);setCanReturn(true);setInspection({...PREVIEW_VIEW});setView('editor');setBusy(true);preloadRuntime();if(!engineStarted){setInitialState(state);setEngineStarted(true);}else if(engineReady.current)void execute({action:'restore',state});else pendingRestore.current=state;}
- function load(preset:Preset){clearTimeout(colorTimer.current);currentId.current=null;setName(preset.title);openAppearance(decodeAppearance(preset.appearance));}
+ function prepareCharacter(item:{appearance:string}){preloadRuntime();if(!engineStarted){setInitialState(decodeAppearance(item.appearance));setEngineStarted(true);}}
+ function openAppearance(state:Uint8Array,portrait?:string){setCommunityTarget(null);setCanReturn(true);setInspection({...PREVIEW_VIEW});setView('editor');setBusy(true);setError('');setSavedMessage('');clearTimeout(savedTimer.current);setOpeningPortrait(portrait??null);preloadRuntime();setInitialState(state);setEngineStarted(true);}
+ function load(preset:Preset){clearTimeout(colorTimer.current);currentId.current=null;setName(preset.title);openAppearance(decodeAppearance(preset.appearance),preset.thumbnail??preview?.presets.find(item=>item.id===preset.id)?.thumbnail??undefined);}
  function newDot(){if(!defaults.current)return;currentId.current=null;setName('dot');openAppearance(defaults.current.slice());}
- function openSaved(item:SavedCharacter){load({id:item.id,title:item.name,appearance:item.appearance});currentId.current=item.id;}
+ function openSaved(item:SavedCharacter){load({id:item.id,title:item.name,appearance:item.appearance,thumbnail:item.thumbnail});currentId.current=item.id;}
  function openShare(item:SavedCharacter){setCommunityTarget(null);if(item.thumbnailVersion!==PORTRAIT_VERSION){openSaved(item);setSavedMessage('Save to share');}else setShareItem(item);}
  async function removePublic(localId:string){const key=readShareKeys()[localId];if(!key?.published)return;await communityRequest('DELETE',{id:key.id},key.token);const next={...key,published:false};writeShareKey(localId,next);setShareKeys(keys=>({...keys,[localId]:next}));setCommunity(items=>items.filter(item=>item.id!==key.id));}
  async function deleteSaved(id:string){try{await removePublic(id);const next=library.filter(item=>item.id!==id);writeCharacterLibrary(next);setLibrary(next);if(currentId.current===id){currentId.current=null;clearNativeSave();}}catch{setError('Could not remove this dot. Please try again.');}}
@@ -136,7 +139,7 @@ export default function App(){
    if(!reply.item||!isCommunityDot(reply.item))throw new Error('Could not confirm this public dot. Please try again.');
    const published={...key,published:true};writeShareKey(shareItem.id,published);setShareKeys(keys=>({...keys,[shareItem.id]:published}));setCommunity(items=>[reply.item!,...items.filter(item=>item.id!==key.id)]);setSavedMessage('Shared');
  }
- function viewSharedDot(){if(!shareItem)return;const key=readShareKeys()[shareItem.id];if(!key?.published)return;setShareItem(null);setAll(false);browseCharacters();setCommunityTarget(key.id);}
+ function viewSharedDot(){if(!shareItem)return;const key=readShareKeys()[shareItem.id];if(!key?.published)return;setShareItem(null);setAll(false);setGalleryTab('community');browseCharacters();setCommunityTarget(key.id);}
  async function save(){clearTimeout(colorTimer.current);if(!preview)return;try{
    const tint=pendingTint.current;pendingTint.current=null;if(tint)await applyTint(tint,colorRevision.current);
    const result=await execute({action:'snapshot'});if(!result?.state||!result.png)throw new Error('The character is still preparing. Try saving again.');
@@ -155,12 +158,18 @@ export default function App(){
  return <main className={`native-studio native-view-${view}`}>
   {view==='editor'&&<NativeCustomizer preview={preview} name={name} onNameChange={setName} onCommand={request=>void command(request)} onPrepare={prepareOptions} onSave={()=>void save()} onClose={browseCharacters} onBrowsePresets={browseCharacters} renderer={renderer} busy={busy} error={error} onCustomColor={customColor} savedMessage={savedMessage} animation={animation} animationStatus={animationStatus} onAnimationChange={playAnimation}/>}
   {view==='characters'&&<section className="native-library" aria-label="Characters"><header>{canReturn?<button className="native-text-button" onClick={()=>setView('editor')}>Back</button>:<span/>}<h1>Characters</h1><button className="native-text-button" onPointerEnter={preloadRuntime} onFocus={preloadRuntime} onClick={newDot} disabled={!initialState}>New dot</button></header>
-   <div className="native-library-content">{library.length>0&&<><h2>Saved</h2><div className="native-library-grid native-saved-grid">{library.map(item=><div className="native-saved-card" key={item.id}><button className="native-preset-card" onClick={()=>openSaved(item)} aria-label={`Edit ${item.name}`}><span className="native-preset-portrait">{item.thumbnail&&<img src={item.thumbnail} alt="" draggable={false}/>}</span><span>{item.name}</span></button><button className="native-delete-character" aria-label={`Delete ${item.name}`} title={`Delete ${item.name}`} onClick={()=>void deleteSaved(item.id)}>×</button><button className="native-text-button native-saved-share" aria-label={`${shareKeys[item.id]?.published?'Manage public':'Share'} ${item.name}`} onClick={()=>openShare(item)}>{shareKeys[item.id]?.published?'Shared':'Share'}</button></div>)}</div></>}
-   {community.length>0&&<section className="native-community" aria-label="Community dots"><h2>Community</h2><div className="native-library-grid">{community.map(item=><article className="native-community-card" key={item.id} id={`community-${item.id}`} data-revealed={communityTarget===item.id||undefined}><button className="native-preset-card" onClick={()=>load({id:item.id,title:item.name,appearance:item.appearance})} aria-label={`Customize ${item.name}`}><span className="native-preset-portrait"><img src={item.thumbnail} alt="" loading="lazy" draggable={false}/></span><span>{item.name}</span></button>{item.creator&&<a className="native-creator" href={`https://x.com/${item.creator}`} target="_blank" rel="noopener noreferrer">@{item.creator}</a>}</article>)}</div></section>}
-   {community.length>0&&<h2>Starter characters</h2>}<div id="native-preset-grid" className="native-library-grid">{shown.map(preset=><PresetTile key={preset.id} preset={preset} thumbnail={preset.thumbnail??preview?.presets.find(item=>item.id===preset.id)?.thumbnail} onVisible={visible} onSelect={()=>load(preset)}/>)}</div>{presets.length>12&&<button className="native-text-button native-more-characters" aria-expanded={all} aria-controls="native-preset-grid" onClick={()=>{if(!all)setEngineStarted(true);setAll(value=>!value);}}>{all?'Fewer characters':'More characters'}</button>}
-   {communityError&&<p className="native-community-error">{communityError}</p>}</div>{error&&<p className="native-error" role="alert">{error}</p>}
+   <LibraryTabs value={galleryTab} onChange={tab=>{setGalleryTab(tab);if(tab!=='characters')preloadRuntime();}}/>
+   <div className="native-library-content" id="library-panel-saved" role="tabpanel" aria-labelledby="library-tab-saved" hidden={galleryTab!=='saved'}>
+    {library.length===0?<p className="native-library-empty">Your saved dots will appear here.</p>:<div className="native-library-grid native-saved-grid">{library.map(item=><div className="native-saved-card" key={item.id}><button className="native-preset-card" onPointerEnter={()=>prepareCharacter(item)} onFocus={()=>prepareCharacter(item)} onClick={()=>openSaved(item)} aria-label={`Edit ${item.name}`}><span className="native-preset-portrait">{item.thumbnail&&<img src={item.thumbnail} alt="" draggable={false}/>}</span><span>{item.name}</span></button><button className="native-delete-character" aria-label={`Delete ${item.name}`} title={`Delete ${item.name}`} onClick={()=>void deleteSaved(item.id)}>×</button><button className="native-text-button native-saved-share" aria-label={`${shareKeys[item.id]?.published?'Manage public':'Share'} ${item.name}`} onClick={()=>openShare(item)}>{shareKeys[item.id]?.published?'Shared':'Share'}</button></div>)}</div>}
+   </div>
+   <div className="native-library-content" id="library-panel-community" role="tabpanel" aria-labelledby="library-tab-community" hidden={galleryTab!=='community'}>
+    {community.length>0?<section className="native-community" aria-label="Community dots"><div className="native-library-grid">{community.map(item=><article className="native-community-card" key={item.id} id={`community-${item.id}`} data-revealed={communityTarget===item.id||undefined}><button className="native-preset-card" onPointerEnter={()=>prepareCharacter(item)} onFocus={()=>prepareCharacter(item)} onClick={()=>load({id:item.id,title:item.name,appearance:item.appearance,thumbnail:item.thumbnail})} aria-label={`Customize ${item.name}`}><span className="native-preset-portrait"><img src={item.thumbnail} alt="" loading="lazy" draggable={false}/></span><span>{item.name}</span></button>{item.creator&&<a className="native-creator" href={`https://x.com/${item.creator}`} target="_blank" rel="noopener noreferrer">@{item.creator}</a>}</article>)}</div></section>:<p className="native-library-empty">{communityError||'Shared dots will appear here.'}</p>}
+   </div>
+   <div className="native-library-content" id="library-panel-characters" role="tabpanel" aria-labelledby="library-tab-characters" hidden={galleryTab!=='characters'}>
+    <div id="native-preset-grid" className="native-library-grid">{shown.map(preset=><PresetTile key={preset.id} preset={preset} thumbnail={preset.thumbnail??preview?.presets.find(item=>item.id===preset.id)?.thumbnail} onPrepare={()=>prepareCharacter(preset)} onVisible={visible} onSelect={()=>load(preset)}/>)}</div>{presets.length>12&&<button className="native-text-button native-more-characters" aria-expanded={all} aria-controls="native-preset-grid" onClick={()=>{if(!all)setEngineStarted(true);setAll(value=>!value);}}>{all?'Fewer characters':'More characters'}</button>}
+   </div>{error&&<p className="native-error" role="alert">{error}</p>}
   </section>}
-  {engineStarted&&initialState&&<div className="native-engine-layer" style={bounds} aria-hidden={view==='characters'}><NativeCharacter ref={native} active={view==='editor'||!preview} initialState={initialState} activity={activity} inspection={view==='editor'?inspection:undefined} onInspectionChange={setInspection} onAnimation={animationEvent} onActivate={()=>{if(view==='editor'&&!busy)playAnimation(animation);}} onPreview={setPreview} onBusy={animationBusy} onError={setError}/>{busy&&!preview&&<span className="native-engine-loading" role="status">Loading</span>}</div>}
+  {engineStarted&&initialState&&<div className="native-engine-layer" style={bounds} aria-hidden={view==='characters'}><NativeCharacter ref={native} active={view==='editor'||!preview} initialState={initialState} activity={activity} inspection={view==='editor'?inspection:undefined} onInspectionChange={setInspection} onAnimation={animationEvent} onActivate={()=>{if(view==='editor'&&!busy)playAnimation(animation);}} onPreview={setPreview} onBusy={animationBusy} onError={setError}/>{openingPortrait&&busy&&<img className="native-opening-portrait" src={openingPortrait} alt="" draggable={false}/>}{busy&&!preview&&!openingPortrait&&<span className="native-engine-loading" role="status">Loading</span>}</div>}
   {!initialState&&error&&<p className="native-startup-error" role="alert">{error}</p>}
   {shareItem&&<ShareDot key={shareItem.id} item={shareItem} creator={shareKeys[shareItem.id]?.creator??''} published={Boolean(shareKeys[shareItem.id]?.published)} onShare={share} onRemove={()=>removePublic(shareItem.id)} onClose={()=>setShareItem(null)} onViewCommunity={viewSharedDot}/>}
  </main>;

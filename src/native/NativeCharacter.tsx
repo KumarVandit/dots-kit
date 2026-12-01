@@ -33,6 +33,7 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
   const latest = useRef(props); latest.current = props;
   const inspectionEcho = useRef<InspectionView | undefined>(undefined);
   const appearance = useRef(props.initialState);
+  const loadingAppearance = useRef<Uint8Array|null>(props.initialState);
   const nextId = useRef(0);
   const pending = useRef(new Map<number, { resolve(reply: NativeReply): void; reject(error: Error): void; timeout: ReturnType<typeof setTimeout> }>());
   const loaded = useRef(false);
@@ -93,12 +94,14 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
       if (message.type === 'orbit-character') {
         if (message.status === 'failed') { latest.current.onBusy(false); latest.current.onError(`The native character could not start (${message.reason ?? 'renderer'}). Reload to retry.`); }
         if (message.status === 'ready') {
-          latest.current.onBusy(false);
+          const expected=loadingAppearance.current;
+          if(expected&&(!(message.state instanceof Uint8Array)||message.state.length!==expected.length||!expected.every((byte,index)=>byte===message.state[index])))return;
+          loadingAppearance.current=null;
           void command({ action: 'catalog', thumbnails: false }).catch(error => latest.current.onError(error.message));
         }
       }
       if (message.type === 'orbit-character-editor') {
-        if (message.preview) {
+        if (message.preview && !loadingAppearance.current) {
           const preview = message.preview as NativePreview;
           appearance.current = preview.state;
           latest.current.onPreview(preview);
@@ -130,6 +133,14 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
     };
   }, []);
 
+  useEffect(()=>{
+    if(appearance.current===props.initialState)return;
+    // A new gallery selection can arrive during startup, resize or a paused
+    // scene. The owner-state handshake accepts it in all of those phases;
+    // editor commands reject it until the previous scene is ready.
+    appearance.current=props.initialState;loadingAppearance.current=props.initialState;
+    latest.current.onBusy(true);if(loaded.current)start();
+  },[props.initialState]);
   useEffect(() => { if (loaded.current) { latest.current.onBusy(true); start(); } }, [props.activity]);
   useEffect(() => { if (loaded.current) post({type:'orbit-character',presentation:latest.current.activity?'avatar':'editor',active:props.active!==false&&!document.hidden,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches}); },[props.active]);
   // Parent state mirrors the live camera; sending that same value back can

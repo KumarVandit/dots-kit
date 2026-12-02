@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {get,list,put,del,BlobPreconditionFailedError} from '@vercel/blob';
 import {SHARE_ID,normalizeCreator,type CommunityDot} from '../src/community.js';
 import {decodeAppearance} from '../src/native/state.js';
-import {GALLERY_MOTION_VERSION,galleryAnimation,isGalleryAnimation,type GalleryAnimation} from '../src/native/gallery-animation.js';
+import {GALLERY_MOTION_VERSION,galleryPreviewSide,galleryAnimation,isGalleryAnimation,type GalleryAnimation} from '../src/native/gallery-animation.js';
 import {validateMotionVideo,motionByteRange} from './motion-video.js';
 
 type Post={id:string;name:string;appearance:string;creator:string;imagePath:string;imageType:string;imageHash:string;owner:string;updatedAt:string;published:boolean;animation?:GalleryAnimation;motionPath?:string;motionType?:string;motionHash?:string;motionPosterPath?:string;motionPosterType?:string;motionVersion?:number;};
@@ -141,7 +141,7 @@ export function createCommunityHandler(store:CommunityStore={get,list,put,del}){
       if(!current?.active||!current.post.published)return json(res,404,{error:'Dot not found.'});
       if(value.appearance!==current.post.appearance||value.animation!==galleryAnimation(current.post.animation))return json(res,409,{error:'This dot changed while its animated preview was preparing.'});
       if(value.motionVersion!==GALLERY_MOTION_VERSION)return json(res,400,{error:'Choose a current animated preview.'});
-      const motion=validateMotionVideo(value.motion),poster=validateThumbnail(value.motionPoster);
+      const motion=validateMotionVideo(value.motion,galleryPreviewSide(value.animation)),poster=validateThumbnail(value.motionPoster);
       const motionHash=createHash('sha256').update(motion.bytes).digest('hex');
       if(current.post.motionHash===motionHash&&current.post.motionVersion===GALLERY_MOTION_VERSION)return json(res,200,{item:publicPost(current.post)});
       await quota(req,store);

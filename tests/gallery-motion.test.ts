@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GalleryMotionQueue,clipKey,type GalleryClip,type MotionAppearance} from '../src/native/gallery-motion.js';
-import {galleryAnimation} from '../src/native/gallery-animation.js';
+import {galleryAnimation,galleryRecordingMime} from '../src/native/gallery-animation.js';
 import {readCharacterLibrary,writeCharacterLibrary} from '../src/native/library.js';
 import {validateMotionVideo,motionByteRange} from '../server/motion-video.js';
 import {readFileSync} from 'node:fs';
@@ -65,4 +65,11 @@ test('saving a newer appearance replaces an obsolete queued capture for the same
  const queue=new GalleryMotionQueue({needRenderer(){},render:async value=>{rendered.push(value.appearance);return clip(value);}});
  queue.retain({...item,id:'one'});queue.retain({appearance:'new-state',id:'one',animation:'wave'});queue.configure(true,true);
  t.mock.timers.tick(701);await flush();assert.deepEqual(rendered,['new-state']);queue.dispose();
+});
+
+
+test('MP4-only browsers select a codec level that admits the larger prop stage',()=>{
+ assert.equal(galleryRecordingMime(type=>type.startsWith('video/mp4;')),'video/mp4;codecs=avc1.42E01F');
+ assert.equal(galleryRecordingMime(type=>type==='video/mp4'),'video/mp4');
+ assert.equal(galleryRecordingMime(()=>false),undefined);
 });

@@ -1,5 +1,5 @@
 import {decodeAppearance} from './state.js';
-import {GALLERY_MOTION_VERSION,galleryAnimation,type GalleryAnimation} from './gallery-animation.js';
+import {GALLERY_MOTION_VERSION,galleryAnimation,galleryPreviewSide,galleryRecordingMime,type GalleryAnimation} from './gallery-animation.js';
 import type {NativeCharacterHandle} from './NativeCharacter.js';
 
 export type MotionAppearance={id?:string;appearance:string;animation?:GalleryAnimation};
@@ -31,9 +31,10 @@ const abortError=()=>new DOMException('Preview interrupted','AbortError');
 /** One native character, one encoder, with immediate cancellation on interaction. */
 export async function recordGalleryClip(native:NativeCharacterHandle,item:MotionAppearance,signal:AbortSignal):Promise<GalleryClip>{
   if(signal.aborted)throw abortError();
-  const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/mp4;codecs=avc1.42E01E','video/mp4'].find(type=>MediaRecorder.isTypeSupported(type));
+  const mime=galleryRecordingMime(type=>MediaRecorder.isTypeSupported(type));
   if(!mime)throw new Error('Video previews are unavailable.');
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=384;
+  const side=galleryPreviewSide(item.animation);
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=side;
   const context=canvas.getContext('2d',{alpha:false});if(!context)throw new Error('Preview canvas unavailable.');
   const channel=new MessageChannel(),id=`clip-${crypto.randomUUID()}`,parts:Blob[]=[];
   const stream=canvas.captureStream(20),recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:700_000});
@@ -51,7 +52,7 @@ export async function recordGalleryClip(native:NativeCharacterHandle,item:Motion
     channel.port2.onmessage=event=>{
       const image=event.data as ImageBitmap|null;if(!image){if(!closed)reject(new Error('Preview renderer stopped.'));return;}
       if(closed){image.close();return;}
-      context.fillStyle='#181818';context.fillRect(0,0,384,384);context.drawImage(image,0,0);image.close();
+      context.fillStyle='#181818';context.fillRect(0,0,side,side);context.drawImage(image,0,0);image.close();
       if(!began){
         const cover=document.createElement('canvas');cover.width=cover.height=512;cover.getContext('2d')?.drawImage(canvas,0,0,512,512);poster=cover.toDataURL('image/webp',.92);
         began=performance.now();recorder.start(500);

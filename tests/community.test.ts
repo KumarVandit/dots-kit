@@ -99,15 +99,15 @@ test('publication quota is durable and withdrawing a dot still works after the q
 
 test('only the owner can attach a current motion; readers stream it and withdrawal removes public access',async()=>{
   const f=fixture(),id=newShareKey().id;
-  const post={id,consent:true,name:'Moss',appearance,thumbnail,creator:'',animation:'wave'};
+  const post={id,consent:true,name:'Moss',appearance,thumbnail,creator:'',animation:'idle'};
   assert.equal((await f.request('POST',post)).status,200);
   const video=readFileSync(new URL('../public/dots-kit/motions/v1/alfred.mp4',import.meta.url));
-  const motion={id,appearance,animation:'wave',motion:`data:video/mp4;base64,${video.toString('base64')}`,motionPoster:thumbnail,motionVersion:GALLERY_MOTION_VERSION};
+  const motion={id,appearance,animation:'idle',motion:`data:video/mp4;base64,${video.toString('base64')}`,motionPoster:thumbnail,motionVersion:GALLERY_MOTION_VERSION};
   assert.equal((await f.request('PATCH',motion,'b'.repeat(64))).status,403);
-  assert.equal((await f.request('PATCH',{...motion,animation:'idle'})).status,409);
+  assert.equal((await f.request('PATCH',{...motion,animation:'wave'})).status,409);
   assert.equal((await f.request('PATCH',{...motion,motion:'data:video/mp4;base64,bm90LXZpZGVv'})).status,400);
   const saved=await f.request('PATCH',motion);assert.equal(saved.status,200);assert.ok(isCommunityDot(saved.data.item));assert.ok(saved.data.item.motion);assert.equal(saved.data.item.motionVersion,GALLERY_MOTION_VERSION);
-  const feed=await f.request('GET');assert.equal(feed.data.items[0].animation,'wave');assert.equal(feed.data.items[0].motion,saved.data.item.motion);
+  const feed=await f.request('GET');assert.equal(feed.data.items[0].animation,'idle');assert.equal(feed.data.items[0].motion,saved.data.item.motion);
   const playback=await f.request('GET',undefined,undefined,undefined,`?video=${id}`);assert.equal(playback.status,200);assert.equal(playback.headers['Content-Type'],'video/mp4');assert.deepEqual(playback.data,video);
   const partial=await f.request('GET',undefined,undefined,undefined,`?video=${id}`,{range:'bytes=0-127'});assert.equal(partial.status,206);assert.deepEqual(partial.data,video.subarray(0,128));
   assert.equal((await f.request('PATCH',{...motion,motionVersion:1})).status,400);

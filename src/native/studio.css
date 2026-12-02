@@ -63,3 +63,12 @@
 .native-motion-portrait video.is-playing {opacity:1;}
 .native-preset-card:has(.native-motion-portrait):hover {background:#181818;}
 @media(prefers-reduced-motion:reduce) {.native-motion-portrait video {transition:none;}}
+
+/* Keep a one-column character size; wider motions reserve real grid space. */
+.native-saved-card,.native-community-card {display:flex;flex-direction:column;}
+.native-saved-card>.native-preset-card,.native-community-card>.native-preset-card {flex:1;}
+.native-preset-portrait {flex:1;min-height:0;}
+.native-library-grid>[data-motion-wide] {grid-column:span 2;}
+/* One extra grid gap (8px) and card inset (10px) are excluded from the body unit. */
+.native-preset-portrait[data-motion-wide]>img {width:calc(100% - 18px);height:calc(100% - 18px);}
+.native-preset-portrait[data-motion-wide]>video {inset:9px;width:calc(100% - 18px);height:calc(100% - 18px);}

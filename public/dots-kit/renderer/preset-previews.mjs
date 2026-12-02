@@ -2,6 +2,7 @@ import {
   Quality,
   ReactionResult,
 } from "../runtime/orbit-enums.mjs";
+import { galleryCaptureLayout,galleryBodyAnchor,alignGalleryBody } from './gallery-framing.mjs';
 import { captureProjection } from './inspection.mjs';
 import { playPreviewReaction } from './reactions.mjs';
 import { CharacterActivityController } from "./activity.mjs";
@@ -18,10 +19,13 @@ import { CharacterActivityController } from "./activity.mjs";
  * @property {CharacterActivityController} activity
  * @property {string} motion
  * @property {number} activityKind
+ * @property {boolean} wide
+ * @property {{neutral: (capture: () => unknown) => unknown} | undefined} projection
  * @property {boolean} custom
  * @property {() => void} releaseProjection
  * @property {number} motionStartedAt
  * @property {number} motionCue
+ * @property {Presentation | undefined} alignment
  * @property {Presentation | null} presentation
  * @property {boolean} firstFrame
  * @property {boolean} ready
@@ -73,10 +77,12 @@ export class PresetPreviews {
       throw new Error("Preset previews are disposed");
     }
     this.remove();
+    const motion = custom?.animation ?? presetMotion(index);
+    const wide=Boolean(custom&&motion!=="idle"),size=wide?768:384;
     /** @type {OffscreenCanvasRenderingContext2D | null} */
     let context;
     try {
-      context = new OffscreenCanvas(384, 384).getContext("2d");
+      context = new OffscreenCanvas(size, size).getContext("2d");
     } catch (error) {
       port.close();
       throw error;
@@ -94,13 +100,13 @@ export class PresetPreviews {
     document.body.append(canvas);
     /** @type {import("../runtime/orbit-characters.mjs").Character | undefined} */
     let character;
-    const releaseProjection=custom?captureProjection(canvas,.5):()=>{};
-    const motion = custom?.animation ?? presetMotion(index);
+    const projection=custom?captureProjection(canvas,.5):undefined;
+    const releaseProjection=()=>projection?.dispose();
     const activities={working:1,searching:2,creating:3,payment:4,thinking:5,'needs-input':6,ready:7,paused:8,error:9,gaze:7};
     const activityKind=activities[motion]??0;
     const activity = new CharacterActivityController();
     try {
-      character = new this.engine.Character(`#${canvas.id}`, custom?640:256, custom?640:256, {
+      character = new this.engine.Character(`#${canvas.id}`, custom?1024:256, custom?1024:256, {
         activities: motion !== "idle",
       });
       if (
@@ -136,10 +142,12 @@ export class PresetPreviews {
         motion,
         activityKind,
         custom:Boolean(custom),
+        projection,wide,
         releaseProjection,
         motionStartedAt: 0,
         motionCue: -1,
         presentation: null,
+        alignment:undefined,
         firstFrame: false,
         ready: false,
         elapsed: 0,
@@ -339,7 +347,21 @@ export class PresetPreviews {
       if (!preview.presentation) {
         let presentation = this.presentations.get(preview.presetId);
         if (!presentation) {
-          const fitted = this.fittedFrame(preview.canvas);
+          let source=preview.canvas;
+          if(preview.projection){
+            // Fit the unzoomed neutral pose, matching the original portraits.
+            // Measuring the overscan view itself would shrink the body again.
+            const pixels=preview.projection.neutral(()=>preview.character.captureNeutral(512,512,1));
+            if(!pixels)throw new Error('Neutral gallery framing unavailable');
+            source=document.createElement('canvas');source.width=source.height=512;
+            const neutral=source.getContext('2d');if(!neutral)throw new Error('Neutral gallery canvas unavailable');
+            neutral.putImageData(new ImageData(new Uint8ClampedArray(pixels),512,512),0,0);
+            const raw=document.createElement('canvas');raw.width=preview.canvas.width;raw.height=preview.canvas.height;
+            const live=raw.getContext('2d',{willReadFrequently:true});if(!live)throw new Error('Live gallery bounds unavailable');live.drawImage(preview.canvas,0,0);
+            const referenceAnchor=galleryBodyAnchor(pixels,512,512),liveAnchor=galleryBodyAnchor(live.getImageData(0,0,raw.width,raw.height).data,raw.width,raw.height);
+            if(referenceAnchor&&liveAnchor)preview.alignment=alignGalleryBody(referenceAnchor,liveAnchor);
+          }
+          const fitted = this.fittedFrame(source);
           if (!fitted) {
             return;
           }
@@ -362,16 +384,13 @@ export class PresetPreviews {
       }
       const { context, canvas, presentation } = preview;
       const { width, height } = context.canvas;
-      // Match the static thumbnail's size, with extra canvas room for reactions.
-      const side = preview.custom?Math.min(width,height):Math.min(canvas.width, canvas.height);
-      const frameScale=preview.custom ? (preview.activityKind ? 0.65 : 0.8) : 1,inset=(1-frameScale)/2;
-      context.drawImage(
-        canvas,
-        width*inset + (width - side) / 2 + presentation.translateX * side*frameScale,
-        height*inset + (height - side) / 2 + presentation.translateY * side*frameScale,
-        presentation.scale * side*frameScale,
-        presentation.scale * side*frameScale,
-      );
+      if(preview.custom){
+        const frame=galleryCaptureLayout(presentation,preview.wide,preview.alignment);
+        context.drawImage(canvas,frame.translateX*width,frame.translateY*height,frame.scale*width,frame.scale*height);
+      }else{
+        const side=Math.min(canvas.width,canvas.height);
+        context.drawImage(canvas,(width-side)/2+presentation.translateX*side,(height-side)/2+presentation.translateY*side,presentation.scale*side,presentation.scale*side);
+      }
       const bitmap = context.canvas.transferToImageBitmap();
       try {
         preview.waiting = true;

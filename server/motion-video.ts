@@ -1,7 +1,7 @@
 const MAX_CLIP_BYTES=1_200_000;
 
 /** Check container metadata before making a generated, silent preview public. */
-export function validateMotionVideo(value:unknown):{bytes:Buffer;type:string}{
+export function validateMotionVideo(value:unknown,expectedSide?:number):{bytes:Buffer;type:string}{
   if(typeof value!=='string'||value.length>Math.ceil(MAX_CLIP_BYTES*4/3)+64)throw new Error('Choose a valid animated preview.');
   const match=/^data:video\/(webm|mp4);base64,([A-Za-z0-9+/]+=*)$/.exec(value);
   if(!match)throw new Error('Choose a WebM or MP4 animated preview.');
@@ -30,7 +30,7 @@ export function validateMotionVideo(value:unknown):{bytes:Buffer;type:string}{
       if(['moov','trak','mdia','minf','stbl'].includes(type))walk(body,limit,depth+1);position=limit;
     }}walk(0,bytes.length);
   }
-  if(!video||audio||width!==384||height!==384)throw new Error('Choose a silent 384 × 384 animated preview.');
+  if(!video||audio||width!==height||![384,768].includes(width)||(expectedSide!==undefined&&width!==expectedSide))throw new Error('Choose a silent animated preview with the correct gallery dimensions.');
   return {bytes,type:`video/${match[1]}`};
 }
 

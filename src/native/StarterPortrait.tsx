@@ -1,6 +1,6 @@
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import landingPresets from '../../public/dots-kit/landing-presets.json';
-import {galleryPreviewScale} from './gallery-animation.js';
+import {galleryPreviewScale,isWideGalleryMotion} from './gallery-animation.js';
 import type {LibraryTab} from './LibraryTabs.js';
 import {type GalleryClip,type GalleryMotionQueue,type MotionAppearance,clipKey} from './gallery-motion.js';
 
@@ -36,7 +36,7 @@ export function GalleryPortrait({thumbnail,starterId,item,motion,motionPoster,pr
   useEffect(()=>{const inset=Boolean(item&&!clip&&!motionPoster);if(poster===cover.src&&inset===cover.inset)return;if(!poster){setCover({src:'',inset});return;}let active=true;const image=new Image();image.src=poster;void image.decode().then(()=>{if(active)setCover({src:poster,inset});}).catch(()=>{});return()=>{active=false;};},[poster,key]);
   useEffect(()=>{if(source&&allowed&&visible&&!failed)setRequested(true);},[source,allowed,visible,failed]);
   useEffect(()=>{const player=video.current;if(!player)return;if(allowed&&visible&&!failed)void player.play().catch(()=>{});else player.pause();return()=>player.pause();},[allowed,visible,requested,failed,source]);
-  return <span ref={element} className={`native-preset-portrait${source||item?' native-motion-portrait':''}`}>
+  return <span ref={element} data-motion-wide={item&&isWideGalleryMotion(item.animation)||undefined} className={`native-preset-portrait${source||item?' native-motion-portrait':''}`}>
     {cover.src?<img src={cover.src} style={cover.inset?{transform:`scale(${galleryPreviewScale(item?.animation)})`}:undefined} alt="" loading={priority?'eager':'lazy'} decoding="async" draggable={false} width={512} height={512}/>:<span className="native-preset-loading"/>}
     {source&&requested&&!failed&&<video ref={video} src={source} className={playing?'is-playing':undefined} muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} disablePictureInPicture draggable={false} onPlaying={()=>setPlaying(true)} onError={()=>{setPlaying(false);setFailed(true);}}/>}
   </span>;

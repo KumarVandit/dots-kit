@@ -23,14 +23,14 @@ test('the landing gallery ships twelve matching, full-resolution native portrait
   assert.ok(bytes<1024*1024,'the first twelve portraits stay under one megabyte combined');
 });
 function fixture(){
-  const records=new Map<string,{body:string|Buffer;etag:string;uploadedAt:Date}>();let revision=0;
+  const records=new Map<string,{body:string|Buffer;etag:string;uploadedAt:Date}>();let revision=0;const listPrefixes:string[]=[];
   const store={
     async get(path:string){const item=records.get(path);return item?{statusCode:200,stream:new ReadableStream({start(controller){controller.enqueue(typeof item.body==='string'?new TextEncoder().encode(item.body):item.body);controller.close();}}),blob:{etag:`W/${item.etag}`}}:null;},
-    async list(options:{prefix:string;limit:number}){return {blobs:[...records.keys()].filter(pathname=>pathname.startsWith(options.prefix)).sort().slice(0,options.limit).map(pathname=>({pathname,uploadedAt:records.get(pathname)!.uploadedAt})),hasMore:false};},
+    async list(options:{prefix:string;limit:number}){listPrefixes.push(options.prefix);return {blobs:[...records.keys()].filter(pathname=>pathname.startsWith(options.prefix)).sort().slice(0,options.limit).map(pathname=>({pathname,uploadedAt:records.get(pathname)!.uploadedAt})),hasMore:false};},
     async put(path:string,body:string|Buffer,options:{ifMatch?:string;allowOverwrite?:boolean}){const old=records.get(path);if(old&&!options.ifMatch&&!options.allowOverwrite)throw new Error('The blob already exists.');if(old&&options.ifMatch&&old.etag!==options.ifMatch)throw new Error('etag conflict');records.set(path,{body,etag:`"${++revision}"`,uploadedAt:new Date(revision)});return{};},
     async del(path:string,options:{ifMatch?:string}){if(records.get(path)?.etag!==options.ifMatch)throw new Error('etag conflict');records.delete(path);},
   } as unknown as CommunityStore;
-  const handler=createCommunityHandler(store);
+  let handler=createCommunityHandler(store);
   async function request(method:string,data?:unknown,token='a'.repeat(64),origin='https://dots.vaandeetttt.com',query='',extraHeaders:Record<string,string>={}){
     const req=Readable.from([]) as unknown as IncomingMessage&{body?:unknown};
     Object.assign(req,{method,url:`/api/community${query}`,body:data,headers:{origin,'content-type':'application/json',authorization:`Bearer ${token}`,...extraHeaders},socket:{remoteAddress:'127.0.0.1'}});
@@ -39,7 +39,7 @@ function fixture(){
     await handler(req,res as unknown as ServerResponse);
     return {status:res.statusCode,headers,data:Buffer.isBuffer(output)?output:JSON.parse(String(output)),text:String(output)};
   }
-  return {records,request};
+  return {records,request,listPrefixes,restart(){handler=createCommunityHandler(store);}};
 }
 
 test('creator handles support X profiles and reject arbitrary links, paths, and markup',()=>{
@@ -183,8 +183,49 @@ test('public renames preserve existing animation and image assets without additi
  assert.equal((await f.request('POST',{...post,name:'  Mint   cloud  '})).status,200);
  const renamed=JSON.parse(String(f.records.get(path)!.body));assert.equal(renamed.name,'Mint cloud');assert.equal(renamed.motionPath,'existing.webm');assert.equal(renamed.motionHash,'same-motion');assert.equal(renamed.imagePath,previous.imagePath);
  assert.equal([...f.records.keys()].filter(path=>path.startsWith('community/images/')).length,1);
- assert.ok([...f.records.keys()].every(path=>!path.startsWith('community/names/')));
+ assert.ok(renamed.displayName,'the assigned public name is stored with the post');
  const feed=await f.request('GET');assert.equal(feed.data.items[0].name,'Mint cloud');assert.equal(feed.data.items[0].creator,'renamer');
  assert.equal((await f.request('POST',{...post,name:'x'.repeat(33)})).status,400);
  assert.equal((await f.request('POST',{...post,name:''})).status,400);
+});
+
+test('permanent numbers survive fresh readers, later arrivals, withdrawal and owner edits',async()=>{
+ const f=fixture(),post={consent:true,name:'Mint',appearance,thumbnail,creator:''},first=newShareKey().id,second=newShareKey().id,third=newShareKey().id;
+ assert.equal((await f.request('POST',{...post,id:first})).data.item.displayName,'Mint');
+ assert.equal((await f.request('POST',{...post,id:second})).data.item.displayName,'Mint 2');f.restart();
+ assert.equal((await f.request('POST',{...post,id:third})).data.item.displayName,'Mint 3');
+ await f.request('DELETE',{id:first});f.restart();const feed=(await f.request('GET')).data.items;
+ assert.equal(feed.find((item:{id:string})=>item.id===second).displayName,'Mint 2');assert.equal(feed.find((item:{id:string})=>item.id===third).displayName,'Mint 3');
+ assert.equal((await f.request('POST',{...post,id:second})).data.item.displayName,'Mint 2');
+ const fourth=await f.request('POST',{...post,id:newShareKey().id});assert.equal(fourth.data.item.displayName,'Mint 4');
+ assert.equal((await f.request('POST',{...post,id:second,name:'Clover'})).data.item.displayName,'Clover');
+ assert.equal((await f.request('POST',{...post,id:second})).data.item.displayName,'Mint 2','an owner can restore their own reserved name');
+});
+test('simultaneous publications reserve different numbers and respect literal numbered names',async()=>{
+ const f=fixture(),post={consent:true,name:'Mint',appearance,thumbnail,creator:''};
+ const literal=await f.request('POST',{...post,id:newShareKey().id,name:'Mint 2'});assert.equal(literal.data.item.displayName,'Mint 2');
+ const replies=await Promise.all(Array.from({length:4},()=>f.request('POST',{...post,id:newShareKey().id})));
+ assert.ok(replies.every(reply=>reply.status===200));assert.deepEqual(new Set(replies.map(reply=>reply.data.item.displayName)),new Set(['Mint','Mint 3','Mint 4','Mint 5']));
+});
+test('legacy labels migrate once without changing appearances, animation pointers or ownership',async()=>{
+ const f=fixture(),post={consent:true,name:'Mint',appearance,thumbnail,creator:''};
+ const ids=[newShareKey().id,newShareKey().id,newShareKey().id];
+ for(const id of ids)assert.equal((await f.request('POST',{...post,id})).status,200);
+ for(const path of [...f.records.keys()])if(path.startsWith('community/names/'))f.records.delete(path);
+ const originals=new Map();
+ for(const id of ids){const path=`community/posts/${id}.json`,record=f.records.get(path)!,value=JSON.parse(String(record.body));delete value.displayName;delete value.nameNumber;originals.set(id,value);f.records.set(path,{...record,body:JSON.stringify(value)});}
+ f.restart();const migrated=(await f.request('GET')).data.items;
+ assert.equal(new Set(migrated.map((item:{displayName:string})=>item.displayName)).size,3);
+ for(const id of ids){const value=JSON.parse(String(f.records.get(`community/posts/${id}.json`)!.body)),old=originals.get(id);assert.equal(value.appearance,old.appearance);assert.equal(value.owner,old.owner);assert.equal(value.imagePath,old.imagePath);assert.equal(value.updatedAt,old.updatedAt);}
+ f.restart();assert.deepEqual((await f.request('GET')).data.items.map((item:{id:string;displayName:string})=>[item.id,item.displayName]),migrated.map((item:{id:string;displayName:string})=>[item.id,item.displayName]));
+ assert.equal((await f.request('POST',{...post,id:newShareKey().id})).data.item.displayName,'Mint 4');
+});
+
+test('after one-time migration, new names and handles use indexes rather than gallery scans',async()=>{
+ const f=fixture(),post={consent:true,name:'Mint',appearance,thumbnail};
+ for(let index=0;index<10;index++){const reply=await f.request('POST',{...post,id:newShareKey().id,creator:`fast_${index}`});assert.equal(reply.status,200);assert.equal(reply.data.item.displayName,index===0?'Mint':`Mint ${index+1}`);}
+ assert.equal(f.listPrefixes.filter(prefix=>prefix==='community/posts/').length,1,'only initialization scans legacy posts');
+ const namesBefore=[...f.records].filter(([path])=>path.startsWith('community/names/')).map(([path,value])=>[path,value.etag]);
+ f.restart();await f.request('GET');await f.request('GET');
+ assert.deepEqual([...f.records].filter(([path])=>path.startsWith('community/names/')).map(([path,value])=>[path,value.etag]),namesBefore,'reads never reassign numbers');
 });

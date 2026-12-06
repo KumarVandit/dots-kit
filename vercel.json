@@ -33,7 +33,7 @@
       ]
     },
     {
-      "source": "/dots-kit/motions/v2/:path*",
+      "source": "/dots-kit/motions/:path*",
       "headers": [
         {
           "key": "Cache-Control",

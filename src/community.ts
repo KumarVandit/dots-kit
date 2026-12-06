@@ -1,9 +1,9 @@
 import {decodeAppearance} from './native/state.js';
 import {isGalleryAnimation,type GalleryAnimation} from './native/gallery-animation.js';
 
-export interface CommunityDot {id:string;name:string;appearance:string;creator:string;updatedAt:string;thumbnail:string;animation?:GalleryAnimation;motion?:string;motionPoster?:string;motionVersion?:number;}
+export interface CommunityDot {id:string;name:string;displayName?:string;appearance:string;creator:string;updatedAt:string;thumbnail:string;animation?:GalleryAnimation;motion?:string;motionPoster?:string;motionVersion?:number;}
 export interface ShareKey {id:string;token:string;creator:string;published?:boolean;motionKey?:string;}
-export interface ExistingCommunityDot {id:string;name:string;creator:string;updatedAt:string;}
+export interface ExistingCommunityDot {id:string;name:string;displayName?:string;creator:string;updatedAt:string;}
 export class CommunityHandleConflict extends Error {
  constructor(public existing:ExistingCommunityDot){super(`@${existing.creator} already has a Community dot.`);}
 }
@@ -52,7 +52,7 @@ export async function communityRequest(method:string,body?:Record<string,unknown
 export function isCommunityDot(value:unknown):value is CommunityDot {
   if(!value||typeof value!=='object')return false;
   const item=value as CommunityDot;
-  try{return (item.animation===undefined||isGalleryAnimation(item.animation))&&(item.motion===undefined||item.motion.startsWith(`/api/community?video=${item.id}&`))&&(item.motionPoster===undefined||item.motionPoster.startsWith(`/api/community?poster=${item.id}&`))&&SHARE_ID.test(item.id)&&typeof item.name==='string'&&item.name.length<=32&&typeof item.creator==='string'&&normalizeCreator(item.creator)===item.creator&&item.thumbnail.startsWith('/api/community?image=')&&Boolean(decodeAppearance(item.appearance));}catch{return false;}
+  try{return (item.displayName===undefined||typeof item.displayName==='string'&&item.displayName.length>0&&item.displayName.length<=32)&&(item.animation===undefined||isGalleryAnimation(item.animation))&&(item.motion===undefined||item.motion.startsWith(`/api/community?video=${item.id}&`))&&(item.motionPoster===undefined||item.motionPoster.startsWith(`/api/community?poster=${item.id}&`))&&SHARE_ID.test(item.id)&&typeof item.name==='string'&&item.name.length<=32&&typeof item.creator==='string'&&normalizeCreator(item.creator)===item.creator&&item.thumbnail.startsWith('/api/community?image=')&&Boolean(decodeAppearance(item.appearance));}catch{return false;}
 }
 
 /** A late preview upload cannot roll a newer public edit back in the gallery. */

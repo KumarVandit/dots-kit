@@ -48,7 +48,8 @@
     "build:studio": "tsc --noEmit && vite build --outDir dist/studio",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts tests/*.test.mjs",
-    "prepare": "npm run build:sdk"
+    "prepare": "npm run build:sdk",
+    "render:gallery": "node scripts/serve-gallery.mjs"
   },
   "peerDependencies": {
     "react": ">=18.3.0",

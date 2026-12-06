@@ -77,7 +77,7 @@ Open [localhost:3428](http://127.0.0.1:3428/). The studio opens with Saved, Comm
 
 Local saves belong to the current browser and origin. The SDK's appearance bytes can also be stored by your app using `encodeAppearance` / `decodeAppearance`.
 
-Gallery portraits render at 512×512. The first twelve ship as static WebP images, so the landing page does not need a renderer. Hovering or focusing a character prepares the retained engine; opening Community warms its first character. Selected portraits remain visible while the interactive model prepares, and appearance handoffs wait for native readiness. Older saved previews upgrade once the renderer starts; sharing an older save first opens it for a fresh save.
+All 108 catalog characters ship with pre-rendered 512×512, 24 fps animation loops and lossless PNG posters, including the characters under **More characters**. Gallery browsing does not start the 3D renderer. Visible cards play; a small viewport buffer prepares nearby cards, and distant cards release their video players. Hidden collections, active scrolling, background tabs, and reduced-motion preferences pause playback. Versioned media uses immutable CDN caching. Hovering or focusing a character prepares the retained engine; opening Community warms its first character. Selected portraits remain visible while the interactive model prepares, and appearance handoffs wait for native readiness. Older saved previews upgrade once the renderer starts; sharing an older save first opens it for a fresh save.
 
 Opening Eyes, Glasses, or Accessories prepares supported choices in the background, with hover and keyboard focus prioritizing a choice. The current avatar remains an interactive 3D preview during preparation. Prepared choices reuse the editor’s native cache at the same quality; a choice made before preparation finishes can still require its initial fitting. Preparation stops or yields for real edits, navigation, and resizing.
 
@@ -105,3 +105,7 @@ npm run build
 ## License
 
 Dots Kit supplies the application SDK and editor. The integration code is MIT licensed; the bundled renderer and artwork remain third-party components with their applicable terms and notices. See [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
+
+### Catalog animation assets
+
+Run `npm run render:gallery`, then open the printed localhost URL in a browser with WebCodecs H.264 encoding support. Render and download batches of 24 characters (the last batch has 12). Import each downloaded TAR with `node scripts/import-gallery.mjs /absolute/path/to/batch.tar`. The import requires FFmpeg and remuxes without re-encoding, copies the original PNG posters, and validates dimensions, timing, frame movement, and SHA-256 hashes. `npm test` checks that every catalog character has its matching assets. Capture and encoding happen during asset preparation, never on gallery visitors’ devices.

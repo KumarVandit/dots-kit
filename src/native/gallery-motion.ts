@@ -5,6 +5,10 @@ import type {NativeCharacterHandle} from './NativeCharacter.js';
 export type MotionAppearance={id?:string;appearance:string;animation?:GalleryAnimation};
 export type GalleryClip={key:string;video:Blob;poster:string;createdAt:number};
 export const MAX_CLIP_BYTES=1_200_000;
+/** Bound total cached media, including lossless poster strings. */
+export function galleryCacheVictims(clips:GalleryClip[]){
+ let bytes=0;return [...clips].sort((a,b)=>b.createdAt-a.createdAt).filter((item,index)=>{bytes+=item.video.size+item.poster.length*2;return index>=48||bytes>24_000_000;});
+}
 const VERSION=`gallery-motion-v${GALLERY_MOTION_VERSION}`;
 export const clipKey=(item:MotionAppearance)=>`${VERSION}:${galleryAnimation(item.animation)}:${item.appearance}`;
 let database:Promise<IDBDatabase|null>|undefined;
@@ -21,7 +25,7 @@ async function writeClip(clip:GalleryClip){
   try{const db=await openDatabase();if(!db)return;
     await new Promise<void>((resolve,reject)=>{const tx=db.transaction('clips','readwrite');tx.objectStore('clips').put(clip);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
     const all=await new Promise<GalleryClip[]>((resolve,reject)=>{const request=db.transaction('clips').objectStore('clips').getAll();request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
-    let bytes=0;const remove=all.sort((a,b)=>b.createdAt-a.createdAt).filter((item,index)=>{bytes+=item.video.size;return index>=48||bytes>24_000_000;});
+    const remove=galleryCacheVictims(all);
     if(remove.length){const tx=db.transaction('clips','readwrite');for(const item of remove)tx.objectStore('clips').delete(item.key);}
   }catch{/* A full or unavailable cache must never prevent saving a dot. */}
 }

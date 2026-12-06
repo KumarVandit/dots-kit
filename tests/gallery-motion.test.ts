@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {GalleryMotionQueue,clipKey,type GalleryClip,type MotionAppearance} from '../src/native/gallery-motion.js';
+import {GalleryMotionQueue,clipKey,galleryCacheVictims,type GalleryClip,type MotionAppearance} from '../src/native/gallery-motion.js';
 import {galleryAnimation,galleryRecordingMime} from '../src/native/gallery-animation.js';
 import {readCharacterLibrary,writeCharacterLibrary} from '../src/native/library.js';
 import {validateMotionVideo,motionByteRange} from '../server/motion-video.js';
@@ -9,6 +9,10 @@ const flush=()=>new Promise<void>(resolve=>setImmediate(resolve));
 const appearance='ORBAST1\0';
 const item={appearance:Buffer.from(appearance).toString('base64')};
 const clip=(value:MotionAppearance=item):GalleryClip=>({key:clipKey(value),video:new Blob(['video'],{type:'video/webm'}),poster:'poster',createdAt:1});
+test('lossless posters count toward the media cache budget without changing their image data',()=>{
+ const clips=Array.from({length:6},(_,i)=>({...clip(),key:String(i),video:new Blob([new Uint8Array(200000)]),poster:'A'.repeat(2_000_000),createdAt:i}));
+ const evicted=galleryCacheVictims(clips);assert.deepEqual(evicted.map(c=>c.key),['0']);assert.equal(clips[0].poster.length,2_000_000);assert.equal(clips[0].key,'0');
+});
 
 test('gallery motion defaults preserve old saves and persist an explicit selection',()=>{
  const data=new Map<string,string>(),storage={getItem:(key:string)=>data.get(key)??null,setItem:(key:string,value:string)=>{data.set(key,value);}};

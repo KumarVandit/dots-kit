@@ -30,7 +30,7 @@ async function validateState(value:string){
   if((await native).validateAppearance(bytes))throw new Error('Choose a valid dot appearance.');
 }
 export function validateThumbnail(value:unknown):{bytes:Buffer;type:string}{
-  if(typeof value!=='string'||value.length>180000)throw new Error('Choose a valid dot preview.');
+  if(typeof value!=='string'||value.length>1_500_000)throw new Error('Choose a valid dot preview.');
   const match=/^data:image\/(png|webp);base64,([A-Za-z0-9+/]+=*)$/.exec(value);
   if(!match)throw new Error('Choose a PNG or WebP dot preview.');
   const bytes=Buffer.from(match[2],'base64');
@@ -67,12 +67,58 @@ async function quota(req:Request,store:CommunityStore){
   throw Object.assign(new Error('You’ve shared a lot of dots. Please try again in an hour.'),{status:429});
 }
 async function body(req:Request){
-  if(req.body!==undefined){const text=typeof req.body==='string'?req.body:JSON.stringify(req.body);if(text.length>1_900_000)throw new Error('This dot is too large to share.');return typeof req.body==='string'?JSON.parse(text):req.body;}
+  if(req.body!==undefined){const text=typeof req.body==='string'?req.body:JSON.stringify(req.body);if(text.length>3_300_000)throw new Error('This dot is too large to share.');return typeof req.body==='string'?JSON.parse(text):req.body;}
   const parts:Buffer[]=[];let length=0;
-  for await(const part of req){const buffer=Buffer.from(part);length+=buffer.length;if(length>1_900_000)throw new Error('This dot is too large to share.');parts.push(buffer);}
+  for await(const part of req){const buffer=Buffer.from(part);length+=buffer.length;if(length>3_300_000)throw new Error('This dot is too large to share.');parts.push(buffer);}
   return JSON.parse(Buffer.concat(parts).toString());
 }
 function json(res:ServerResponse,status:number,data:unknown){res.statusCode=status;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data));}
+
+const handlePath=(creator:string)=>`community/handles/${hash(creator.toLowerCase())}.json`;
+async function handleSlot(creator:string,store:CommunityStore){
+ const result=await store.get(handlePath(creator),{access:'private',useCache:false});
+ if(result?.statusCode!==200)return;
+ const value=await new Response(result.stream).json() as {id:string};
+ return {...value,etag:result.blob.etag.replace(/^W\//,'')};
+}
+function handleConflict(post:Post){return Object.assign(new Error(`@${post.creator} already has a Community dot.`),{status:409,code:'HANDLE_TAKEN',existing:{id:post.id,name:post.name,creator:post.creator,updatedAt:post.updatedAt}});}
+async function recentPosts(store:CommunityStore){
+ const blobs=[];let cursor:string|undefined;
+ do{const page=await store.list({prefix:PREFIX,limit:1000,cursor});blobs.push(...page.blobs);cursor=page.hasMore?page.cursor:undefined;}while(cursor&&blobs.length<5000);
+ return blobs.sort((a,b)=>b.uploadedAt.getTime()-a.uploadedAt.getTime()||a.pathname.localeCompare(b.pathname));
+}
+/** Atomic slot creation prevents concurrent requests publishing two handle entries. */
+async function claimHandle(creator:string,id:string,store:CommunityStore){
+ if(!creator)return;
+ for(let attempt=0;attempt<3;attempt++){
+  const slot=await handleSlot(creator,store);
+  if(slot?.id===id)return;
+  let existing:Post|undefined;
+  if(slot){
+   const record=await readPost(slot.id,store);
+   if(record?.active&&record.post.published&&record.post.creator.toLowerCase()===creator.toLowerCase())throw handleConflict(record.post);
+   // A missing record may be another request committing its reserved slot.
+   if(!record)throw Object.assign(new Error('This handle is being shared. Please try again.'),{status:409});
+  }else{
+   // Adopt existing records before enforcing the new index; keep old duplicates
+   // recoverable and show only the newest in the public feed.
+   const recent=await recentPosts(store);
+   for(let start=0;start<recent.length&&!existing;start+=24){
+    const records=await Promise.all(recent.slice(start,start+24).map(b=>readPost(b.pathname.slice(PREFIX.length,-5),store)));
+    existing=records.find(r=>r?.active&&r.post.published&&r.post.creator.toLowerCase()===creator.toLowerCase())?.post;
+   }
+  }
+  const target=existing?.id??id;
+  try{await store.put(handlePath(creator),JSON.stringify({id:target}),{access:'private',contentType:'application/json',addRandomSuffix:false,...(slot?{ifMatch:slot.etag}:{})});}
+  catch(error){if(error instanceof BlobPreconditionFailedError||(error instanceof Error&&/already exists|etag conflict/i.test(error.message)))continue;throw error;}
+  if(existing&&target!==id)throw handleConflict(existing);
+  return;
+ }
+ throw Object.assign(new Error('This handle changed in another tab. Please try again.'),{status:409});
+}
+async function releaseHandle(creator:string,id:string,store:CommunityStore){
+ if(!creator)return;const slot=await handleSlot(creator,store);if(slot?.id===id)await store.del(handlePath(creator),{ifMatch:slot.etag});
+}
 
 export function createCommunityHandler(store:CommunityStore={get,list,put,del}){return async function handler(req:Request,res:ServerResponse){
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cross-Origin-Resource-Policy','same-origin');
@@ -104,14 +150,16 @@ export function createCommunityHandler(store:CommunityStore={get,list,put,del}){
         if(imageFile?.statusCode!==200)return json(res,404,{error:'Dot preview not found.'});
         res.setHeader('Content-Type',record.post.imageType);res.setHeader('Cache-Control','public, max-age=30, s-maxage=30');res.end(Buffer.from(await new Response(imageFile.stream).arrayBuffer()));return;
       }
-      const blobs=[];let cursor:string|undefined;
-      do{const page=await store.list({prefix:PREFIX,limit:1000,cursor});blobs.push(...page.blobs);cursor=page.hasMore?page.cursor:undefined;}while(cursor&&blobs.length<5000);
-      const recent=blobs.sort((a,b)=>b.uploadedAt.getTime()-a.uploadedAt.getTime()||a.pathname.localeCompare(b.pathname));
+      const recent=await recentPosts(store);
       const items:CommunityDot[]=[];
+      const handles=new Set<string>();
+      const slots=new Map<string,Awaited<ReturnType<typeof handleSlot>>>();
       // Over-read a little so withdrawn posts don't leave holes in the gallery.
       for(let start=0;start<recent.length&&items.length<24;start+=24){
         const records=await Promise.all(recent.slice(start,start+24).map(b=>readPost(b.pathname.slice(PREFIX.length,-5),store)));
-        items.push(...records.filter((r):r is NonNullable<typeof r>=>Boolean(r?.post.published)).map(r=>publicPost(r.post)));
+        const unchecked=[...new Set(records.filter(r=>r?.post.published&&r.post.creator).map(r=>r!.post.creator.toLowerCase()))].filter(creator=>!slots.has(creator));
+        await Promise.all(unchecked.map(async creator=>slots.set(creator,await handleSlot(creator,store))));
+        for(const record of records){if(!record?.post.published)continue;const creator=record.post.creator.toLowerCase();if(creator&&handles.has(creator))continue;if(creator){const slot=slots.get(creator);if(slot&&slot.id!==record.post.id)continue;handles.add(creator);}items.push(publicPost(record.post));}
       }
       res.setHeader('Cache-Control','no-store');return json(res,200,{items:items.slice(0,24)});
     }
@@ -130,15 +178,19 @@ export function createCommunityHandler(store:CommunityStore={get,list,put,del}){
     if(req.method==='DELETE'){
       if(!current)return json(res,404,{error:'Dot not found.'});
       if(current.active){
+        try{await claimHandle(current.post.creator,value.id,store);}catch(error){if((error as {code?:string})?.code!=='HANDLE_TAKEN')throw error;}
         // Keep the recoverable private record and portrait, while removing the
         // public index entry. A stale tab cannot delete a newer published edit.
         await store.put(`community/archive/${value.id}.json`,JSON.stringify({...current.post,published:false}),{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:true});
         await store.del(`${PREFIX}${value.id}.json`,{ifMatch:current.etag});
+        // Keep the slot as a tombstone so older legacy duplicates cannot
+        // reappear after withdrawal. A new publication can reclaim it safely.
       }
       return json(res,200,{});
     }
     if(req.method==='PATCH'){
       if(!current?.active||!current.post.published)return json(res,404,{error:'Dot not found.'});
+      await claimHandle(current.post.creator,current.post.id,store);
       if(value.appearance!==current.post.appearance||value.animation!==galleryAnimation(current.post.animation))return json(res,409,{error:'This dot changed while its animated preview was preparing.'});
       if(value.motionVersion!==GALLERY_MOTION_VERSION)return json(res,400,{error:'Choose a current animated preview.'});
       const motion=validateMotionVideo(value.motion,galleryPreviewSide(value.animation)),poster=validateThumbnail(value.motionPoster);
@@ -162,14 +214,17 @@ export function createCommunityHandler(store:CommunityStore={get,list,put,del}){
     const imageHash=createHash('sha256').update(thumbnail.bytes).digest('hex'),imagePath=`community/images/${value.id}/${imageHash}.${thumbnail.type==='image/png'?'png':'webp'}`;
     if(current?.post.imageHash!==imageHash)await store.put(imagePath,thumbnail.bytes,{access:'private',contentType:thumbnail.type,addRandomSuffix:false,allowOverwrite:true});
     const post:Post={id:value.id,name:value.name.trim(),appearance:value.appearance,imagePath,imageHash,imageType:thumbnail.type,creator,owner:hash(token),updatedAt:new Date().toISOString(),published:true,animation,...(current?.post.appearance===value.appearance&&galleryAnimation(current.post.animation)===animation?{motionPath:current.post.motionPath,motionType:current.post.motionType,motionHash:current.post.motionHash,motionPosterPath:current.post.motionPosterPath,motionPosterType:current.post.motionPosterType,motionVersion:current.post.motionVersion}:{})};
-    await store.put(`${PREFIX}${post.id}.json`,JSON.stringify(post),{access:'private',contentType:'application/json',addRandomSuffix:false,...(current?.active?{ifMatch:current.etag}:{})});
+    await claimHandle(creator,post.id,store);
+    try{await store.put(`${PREFIX}${post.id}.json`,JSON.stringify(post),{access:'private',contentType:'application/json',addRandomSuffix:false,...(current?.active?{ifMatch:current.etag}:{})});}
+    catch(error){const committed=await readPost(post.id,store);if(!committed?.active)await releaseHandle(creator,post.id,store);throw error;}
     return json(res,200,{item:publicPost(post)});
   }catch(error){
+    if((error as {code?:string})?.code==='HANDLE_TAKEN'){const conflict=error as Error&{code:string;existing:unknown};return json(res,409,{error:conflict.message,code:conflict.code,existing:conflict.existing});}
     if(error instanceof BlobPreconditionFailedError)return json(res,409,{error:'This dot changed in another tab. Please try again.'});
     const message=error instanceof Error?error.message:'';
     const validation=/^(Choose|Enter|Give|The dot preview|This dot is too large|Invalid character)/.test(message);
     const status=(error as {status?:number})?.status??(validation?400:503);
-    return json(res,status,{error:validation||status===429?message:'Community sharing is temporarily unavailable. Your dot is still saved privately.'});
+    return json(res,status,{error:validation||status===429||status===409?message:'Community sharing is temporarily unavailable. Your dot is still saved privately.'});
   }
 };}
 export default createCommunityHandler();

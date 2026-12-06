@@ -4,7 +4,7 @@ import {GALLERY_MOTION_VERSION} from '../src/native/gallery-animation.js';
 import {Readable} from 'node:stream';
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import {createCommunityHandler,validateThumbnail,type CommunityStore} from '../server/community.js';
-import {normalizeCreator,newShareKey,isCommunityDot,mergeCommunityMotion} from '../src/community.js';
+import {normalizeCreator,newShareKey,isCommunityDot,mergeCommunityMotion,readShareKeys,writeShareKey,publishShareKey} from '../src/community.js';
 import {readFileSync} from 'node:fs';
 
 const appearance=JSON.parse(readFileSync(new URL('../public/dots-kit/default-appearance.json',import.meta.url),'utf8')).state;
@@ -129,4 +129,48 @@ test('a delayed motion reply cannot replace a newer name, appearance or animatio
  assert.equal(mergeCommunityMotion([{...base,appearance:'new-state'}],{...older,updatedAt:'2026-12-02T00:00:03Z'})[0].appearance,'new-state');
  assert.equal(mergeCommunityMotion([{...base,animation:'wave'}],{...older,updatedAt:'2026-12-02T00:00:03Z'})[0].animation,'wave');
  const newer={...base,updatedAt:'2026-12-02T00:00:03Z',motion:'/api/community?video=one&v=new'};assert.equal(mergeCommunityMotion([base],newer)[0],newer);
+});
+
+test('a handle has one public dot ignoring case; replacement requires its existing ownership key',async()=>{
+ const f=fixture(),first=newShareKey().id,second=newShareKey().id,post={consent:true,name:'First',appearance,thumbnail,creator:'@Creator'};
+ assert.equal((await f.request('POST',{...post,id:first})).status,200);
+ const conflict=await f.request('POST',{...post,id:second,name:'Second',creator:'creator'},'b'.repeat(64));
+ assert.equal(conflict.status,409);assert.equal(conflict.data.code,'HANDLE_TAKEN');assert.equal(conflict.data.existing.id,first);assert.ok(!conflict.text.includes('owner'));
+ assert.equal((await f.request('POST',{...post,id:first,name:'Hijacked'},'b'.repeat(64))).status,403);
+ assert.equal((await f.request('POST',{...post,id:first,name:'Replacement'})).status,200);
+ const feed=(await f.request('GET')).data.items;assert.equal(feed.length,1);assert.equal(feed[0].name,'Replacement');
+ assert.equal((await f.request('DELETE',{id:first})).status,200);
+ assert.equal((await f.request('POST',{...post,id:second},'b'.repeat(64))).status,200);
+ assert.equal((await f.request('GET')).data.items.length,1);
+});
+test('concurrent first publications cannot claim the same handle twice',async()=>{
+ const f=fixture(),post={consent:true,name:'Dot',appearance,thumbnail,creator:'race'};
+ const replies=await Promise.all([f.request('POST',{...post,id:newShareKey().id}),f.request('POST',{...post,id:newShareKey().id},'b'.repeat(64))]);
+ assert.deepEqual(replies.map(r=>r.status).sort(),[200,409]);assert.equal((await f.request('GET')).data.items.length,1);
+});
+test('legacy duplicates show only the newest and never reappear after its withdrawal',async()=>{
+ const f=fixture(),first=newShareKey().id,second=newShareKey().id;
+ const post={consent:true,name:'Older',appearance,thumbnail,creator:'legacy'};
+ assert.equal((await f.request('POST',{...post,id:first})).status,200);
+ for(const path of f.records.keys())if(path.startsWith('community/handles/'))f.records.delete(path);
+ const original=f.records.get(`community/posts/${first}.json`)!;
+ f.records.set(`community/posts/${second}.json`,{...original,body:JSON.stringify({...JSON.parse(String(original.body)),id:second,name:'Latest',creator:'LEGACY'}),etag:'"legacy-copy"',uploadedAt:new Date(Date.now()+10000)});
+ const feed=await f.request('GET');assert.deepEqual(feed.data.items.map((i:{name:string})=>i.name),['Latest']);
+ assert.equal((await f.request('DELETE',{id:second})).status,200);
+ assert.deepEqual((await f.request('GET')).data.items,[]);
+ assert.ok(f.records.has(`community/posts/${first}.json`),'older records remain recoverable');
+});
+test('large 512px portraits can be shared without the old local preview cap',async()=>{
+ const f=fixture(),image=Buffer.concat([png,Buffer.alloc(160000)]);
+ const result=await f.request('POST',{id:newShareKey().id,consent:true,name:'Detailed',appearance,thumbnail:`data:image/png;base64,${image.toString('base64')}`,creator:''});
+ assert.equal(result.status,200);
+});
+
+
+test('confirmed replacement retires the previous local share mapping without losing ownership',()=>{
+ const old=globalThis.localStorage;const values=new Map<string,string>();
+ Object.assign(globalThis,{localStorage:{getItem:(key:string)=>values.get(key)??null,setItem:(key:string,value:string)=>values.set(key,value)}});
+ try{const key={...newShareKey(),creator:'owner',published:true,motionKey:'old-clip'};writeShareKey('previous',key);publishShareKey('replacement',{...key,motionKey:undefined});
+ const keys=readShareKeys();assert.equal(keys.previous.published,false);assert.equal(keys.previous.motionKey,undefined);assert.equal(keys.replacement.published,true);assert.equal(keys.replacement.token,key.token);
+ }finally{if(old===undefined)delete(globalThis as {localStorage?:unknown}).localStorage;else globalThis.localStorage=old;}
 });

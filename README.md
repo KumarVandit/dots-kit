@@ -85,6 +85,10 @@ Opening Eyes, Glasses, or Accessories prepares supported choices in the backgrou
 
 Saving always keeps a private browser copy first. A separate prompt offers **Share publicly** or **Keep private**, with an optional X handle or profile URL for attribution. Shared dots appear in the Community tab and can be opened as editable copies. **Shared** on a saved dot lets its creator update it or remove it from the community while keeping the private copy.
 
+Each X handle has one visible Community dot, matched without regard to capitalization. Sharing a different dot with the same handle asks the original browser to replace the previous one; the private saved characters remain available. Older duplicate entries are hidden from the gallery without deleting their stored records.
+
+Detailed 512×512 saved portraits use IndexedDB when they exceed the small localStorage preview budget. If localStorage fills up, previews move into image storage while character metadata stays compact.
+
 Sharing controls are stored in the creator’s browser. The studio only uploads an appearance and portrait after explicit consent; the SDK itself does not publish characters. X handles are attribution, not verified identities.
 
 The hosted studio uses a private Vercel Blob store behind `/api/community`. Connect a private store to your Vercel project, then run `vercel env pull .env.local` for local development. See `.env.example`. Store credentials stay on the server. The endpoint validates native appearances and preview dimensions, limits publication requests, and keeps withdrawn posts in a private archive. The gallery reads only active public entries.

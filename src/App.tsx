@@ -2,12 +2,13 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {NativeCharacter,type NativeCharacterHandle,type InspectionView,type PreviewAnimationEvent} from './native/NativeCharacter.js';
 import {NativeCustomizer,type NativeCommand,type NativePreview} from './native/NativeCustomizer.js';
 import {decodeAppearance,encodeAppearance,readNativeSave,writeNativeSave,clearNativeSave} from './native/state.js';
-import {MAX_CHARACTERS,PORTRAIT_VERSION,encodeLibraryThumbnail,readCharacterLibrary,writeCharacterLibrary,type SavedCharacter} from './native/library.js';
+import {MAX_CHARACTERS,PORTRAIT_VERSION,encodeLibraryThumbnail,readCharacterLibrary,persistCharacterLibrary,hydrateCharacterLibrary,type SavedCharacter} from './native/library.js';
 import {applyCustomColor,readCustomColor,clearCustomColor,isNamedAppearance,readHistoricalBodyColor} from './native/custom-colors.js';
 import './native/studio.css';
 import defaultAppearance from '../public/dots-kit/default-appearance.json';
 import {ShareDot} from './native/ShareDot.js';
-import {communityRequest,isCommunityDot,mergeCommunityMotion,newShareKey,readShareKeys,writeShareKey,type CommunityDot,type ShareKey} from './community.js';
+import {removeLibraryPortrait} from './native/portrait-storage.js';
+import {communityRequest,isCommunityDot,mergeCommunityMotion,newShareKey,readShareKeys,writeShareKey,publishShareKey,type CommunityDot,type ShareKey} from './community.js';
 import landingPresets from '../public/dots-kit/landing-presets.json';
 import {preloadRuntime} from './native/preload-runtime.js';
 import type {LibraryTab} from './native/LibraryTabs.js';
@@ -44,6 +45,7 @@ export default function App(){
  const latestLibrary=useRef(library);latestLibrary.current=library;
  const failedPortraits=useRef(new Set<string>());
  const uploadingMotions=useRef(new Set<string>());
+ const saving=useRef(false);
  const motionQueue=useGalleryMotions({enabled:(view==='characters'||Boolean(shareItem))&&!galleryMoving,ready:Boolean(preview)&&!busy,native,needRenderer:prepareCharacter,complete:(item,clip)=>{for(const saved of latestLibrary.current)if(clipKey(saved)===clipKey(item))void uploadSharedMotion(saved,clip);}});
  const [portraitAttempt,setPortraitAttempt]=useState(0);
  useEffect(()=>{const controller=new AbortController();
@@ -51,7 +53,7 @@ export default function App(){
    // delay mounting the engine or restoring a locally saved character.
    defaults.current=decodeAppearance(defaultAppearance.state);
    const candidate=readNativeSave(),items=readCharacterLibrary(),match=items.find(item=>item.appearance===candidate?.appearance&&item.name===candidate?.name),saved=match?candidate:null;
-   if(candidate&&!match)clearNativeSave();setLibrary(items);setShareKeys(readShareKeys());setName(saved?.name??'dot');setInitialState(saved?decodeAppearance(saved.appearance):defaults.current.slice());currentId.current=match?.id??null;
+   if(candidate&&!match)clearNativeSave();setLibrary(items);void hydrateCharacterLibrary(items).then(hydrated=>{if(!controller.signal.aborted)setLibrary(current=>current.map(item=>{const restored=hydrated.find(value=>value.id===item.id&&value.appearance===item.appearance);return !item.thumbnail&&restored?restored:item;}));});setShareKeys(readShareKeys());setName(saved?.name??'dot');setInitialState(saved?decodeAppearance(saved.appearance):defaults.current.slice());currentId.current=match?.id??null;
    void fetch('/dots-kit/catalog.json',{signal:controller.signal}).then(r=>{if(!r.ok)throw new Error('The character library could not load.');return r.json();}).then(catalog=>setPresets(catalog.presets.map((preset:Preset)=>({...preset,thumbnail:landingPresets.find(item=>item.id===preset.id)?.thumbnail})))).catch(error=>{if(!controller.signal.aborted)setError(error.message);});
    return()=>{controller.abort();clearTimeout(colorTimer.current);clearTimeout(savedTimer.current);};},[]);
  useEffect(()=>{if(view!=='characters')return;let active=true;void communityRequest('GET').then(reply=>{if(active){setCommunity((reply.items??[]).filter(isCommunityDot));setCommunityError('');}}).catch(()=>{if(active)setCommunityError('Community dots couldn’t load.');});return()=>{active=false;};},[view]);
@@ -75,7 +77,8 @@ export default function App(){
        if(cancelled||latestLibrary.current!==library)return;
        const next=library.map<SavedCharacter>(value=>value.id===item.id?{...value,thumbnail,thumbnailVersion:PORTRAIT_VERSION}:value);
        // A quota failure keeps the upgraded portrait in memory and the saved character intact.
-       try{writeCharacterLibrary(next);}catch{}
+       try{await persistCharacterLibrary(next,undefined,undefined,()=>!cancelled&&latestLibrary.current===library);}catch{}
+       if(cancelled||latestLibrary.current!==library)return;
        setLibrary(next);
      }catch{
        if(!cancelled){failedPortraits.current.add(item.id+item.appearance);setPortraitAttempt(value=>value+1);}
@@ -134,25 +137,29 @@ export default function App(){
  function load(preset:Preset){clearTimeout(colorTimer.current);currentId.current=null;setName(preset.title);openAppearance(decodeAppearance(preset.appearance),preset.thumbnail??preview?.presets.find(item=>item.id===preset.id)?.thumbnail??undefined,galleryAnimation(preset.animation));}
  function newDot(){if(!defaults.current)return;currentId.current=null;setName('dot');openAppearance(defaults.current.slice());}
  function openSaved(item:SavedCharacter){load({id:item.id,title:item.name,appearance:item.appearance,thumbnail:item.thumbnail,animation:item.animation});currentId.current=item.id;}
- function openShare(item:SavedCharacter){setCommunityTarget(null);if(item.thumbnailVersion!==PORTRAIT_VERSION){openSaved(item);setSavedMessage('Save to share');}else setShareItem(item);}
+ function openShare(item:SavedCharacter){setCommunityTarget(null);if(!item.thumbnail||item.thumbnailVersion!==PORTRAIT_VERSION){openSaved(item);setSavedMessage('Save to share');}else setShareItem(item);}
  async function removePublic(localId:string){const key=readShareKeys()[localId];if(!key?.published)return;await communityRequest('DELETE',{id:key.id},key.token);const next={...key,published:false};writeShareKey(localId,next);setShareKeys(keys=>({...keys,[localId]:next}));setCommunity(items=>items.filter(item=>item.id!==key.id));}
- async function deleteSaved(id:string){try{await removePublic(id);const next=library.filter(item=>item.id!==id);writeCharacterLibrary(next);motionQueue.release(id);setLibrary(next);if(currentId.current===id){currentId.current=null;clearNativeSave();}}catch{setError('Could not remove this dot. Please try again.');}}
+ async function deleteSaved(id:string){try{await removePublic(id);const next=library.filter(item=>item.id!==id);await persistCharacterLibrary(next);void removeLibraryPortrait(id);motionQueue.release(id);setLibrary(next);if(currentId.current===id){currentId.current=null;clearNativeSave();}}catch{setError('Could not remove this dot. Please try again.');}}
  async function uploadSharedMotion(item:SavedCharacter,clip:GalleryClip){
    const key=readShareKeys()[item.id];if(!key?.published||key.motionKey===clip.key||community.some(dot=>dot.id===key.id&&dot.motion&&dot.motionVersion===GALLERY_MOTION_VERSION&&clipKey(dot)===clipKey(item)))return;
    const identity=key.id+clip.key;if(uploadingMotions.current.has(identity))return;uploadingMotions.current.add(identity);
    try{const reply=await communityRequest('PATCH',{id:key.id,appearance:item.appearance,animation:galleryAnimation(item.animation),motion:await clipDataUrl(clip.video),motionPoster:clip.poster,motionVersion:GALLERY_MOTION_VERSION},key.token);if(reply.item&&isCommunityDot(reply.item)){setCommunity(items=>mergeCommunityMotion(items,reply.item!));const latest=readShareKeys()[item.id],current=latestLibrary.current.find(value=>value.id===item.id);if(current&&clipKey(current)===clip.key&&latest?.id===key.id&&latest.published){const uploaded={...latest,motionKey:clip.key};writeShareKey(item.id,uploaded);setShareKeys(keys=>({...keys,[item.id]:uploaded}));}}}
    catch{uploadingMotions.current.delete(identity);/* Retry from the persisted cache on the next gallery visit. */}
  }
- async function share(creator:string){
+ async function share(creator:string,replaceId?:string){
    if(!shareItem?.thumbnail)throw new Error('Save your dot before sharing it.');
-   const key=readShareKeys()[shareItem.id]??newShareKey();key.creator=creator;writeShareKey(shareItem.id,key);setShareKeys(keys=>({...keys,[shareItem.id]:key}));
+   const keys=readShareKeys(),previous=keys[shareItem.id];
+   if(replaceId&&previous?.published&&previous.id!==replaceId)throw new Error('Remove this dot’s current public share before replacing another.');
+   const owned=replaceId?Object.values(keys).find(key=>key.id===replaceId&&key.creator.toLowerCase()===creator.toLowerCase()):undefined;
+   if(replaceId&&!owned)throw new Error('Use the browser that shared the previous dot to replace it.');
+   const key={...(owned??previous??newShareKey()),creator};writeShareKey(shareItem.id,key);setShareKeys(keys=>({...keys,[shareItem.id]:key}));
    const reply=await communityRequest('POST',{id:key.id,name:shareItem.name,appearance:shareItem.appearance,thumbnail:shareItem.thumbnail,creator,consent:true,animation:galleryAnimation(shareItem.animation)},key.token);
    if(!reply.item||!isCommunityDot(reply.item))throw new Error('Could not confirm this public dot. Please try again.');
-   const published={...key,published:true,motionKey:reply.item.motion&&reply.item.motionVersion===GALLERY_MOTION_VERSION?clipKey(shareItem):undefined};writeShareKey(shareItem.id,published);setShareKeys(keys=>({...keys,[shareItem.id]:published}));setCommunity(items=>[reply.item!,...items.filter(item=>item.id!==key.id)]);setSavedMessage('Shared');
+   const published={...key,published:true,motionKey:reply.item.motion&&reply.item.motionVersion===GALLERY_MOTION_VERSION?clipKey(shareItem):undefined};setShareKeys(publishShareKey(shareItem.id,published));setCommunity(items=>[reply.item!,...items.filter(item=>item.id!==key.id&&(!creator||item.creator.toLowerCase()!==creator.toLowerCase()))]);setSavedMessage('Shared');
    const clip=motionQueue.clips.get(clipKey(shareItem));if(clip)void uploadSharedMotion(shareItem,clip);else motionQueue.retain(shareItem);
  }
  function viewSharedDot(){if(!shareItem)return;const key=readShareKeys()[shareItem.id];if(!key?.published)return;setShareItem(null);setAll(false);setGalleryTab('community');browseCharacters();setCommunityTarget(key.id);}
- async function save(){clearTimeout(colorTimer.current);if(!preview)return;try{
+ async function save(){clearTimeout(colorTimer.current);if(!preview||saving.current)return;saving.current=true;try{
    const tint=pendingTint.current;pendingTint.current=null;if(tint)await applyTint(tint,colorRevision.current);
    const result=await execute({action:'snapshot'});if(!result?.state||!result.png)throw new Error('The character is still preparing. Try saving again.');
    const appearance=encodeAppearance(result.state),safeName=name.trim()||'dot';
@@ -162,9 +169,9 @@ export default function App(){
    if(!portrait?.png)throw new Error('Could not prepare a high-resolution preview. Try saving again.');
    const thumbnail=await encodeLibraryThumbnail(portrait.png);
    const item:SavedCharacter={id:existing??crypto.randomUUID(),name:safeName,appearance,thumbnail,thumbnailVersion:PORTRAIT_VERSION,animation:galleryMotion};
-   const next=existing?library.map(value=>value.id===existing?item:value):[...library,item];writeCharacterLibrary(next);writeNativeSave({version:1,name:safeName,appearance});setLibrary(next);currentId.current=item.id;setName(safeName);setSavedMessage('Saved');clearTimeout(savedTimer.current);savedTimer.current=setTimeout(()=>setSavedMessage(''),1600);
+   const next=existing?library.map(value=>value.id===existing?item:value):[...library,item];await persistCharacterLibrary(next);try{writeNativeSave({version:1,name:safeName,appearance});}catch{/* The library is durable even when the last-open preference is full. */}setLibrary(next);currentId.current=item.id;setName(safeName);setSavedMessage('Saved');clearTimeout(savedTimer.current);savedTimer.current=setTimeout(()=>setSavedMessage(''),1600);
    motionQueue.retain(item);setShareItem(item);
- }catch(error){setError(error instanceof Error?error.message:'Could not save locally.');}}
+ }catch(error){setError(error instanceof Error?error.message:'Could not save locally.');}finally{saving.current=false;}}
  const renderer=<div ref={slot} className="native-slot-anchor"/>;
  const shown=all?presets:presets.slice(0,12);
  return <main className={`native-studio native-view-${view}`}>

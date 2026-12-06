@@ -3,6 +3,7 @@ import type {IncomingMessage,ServerResponse} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {get,list,put,del,BlobPreconditionFailedError} from '@vercel/blob';
 import {SHARE_ID,normalizeCreator,type CommunityDot} from '../src/community.js';
+import {normalizeCharacterName} from '../src/native/character-names.js';
 import {decodeAppearance} from '../src/native/state.js';
 import {GALLERY_MOTION_VERSION,galleryPreviewSide,galleryAnimation,isGalleryAnimation,type GalleryAnimation} from '../src/native/gallery-animation.js';
 import {validateMotionVideo,motionByteRange} from './motion-video.js';
@@ -204,7 +205,8 @@ export function createCommunityHandler(store:CommunityStore={get,list,put,del}){
       return json(res,200,{item:publicPost(post)});
     }
     if(value.consent!==true)return json(res,400,{error:'Choose Share publicly to publish your dot.'});
-    if(typeof value.name!=='string'||!value.name.trim()||value.name.length>32||/[\x00-\x1f]/.test(value.name))return json(res,400,{error:'Give your dot a name of up to 32 characters.'});
+    if(typeof value.name!=='string')return json(res,400,{error:'Give your dot a name of up to 32 characters.'});
+    const name=normalizeCharacterName(value.name,'');
     if(typeof value.appearance!=='string'||value.appearance.length>16384||typeof value.thumbnail!=='string'||typeof value.creator!=='string')return json(res,400,{error:'Choose a valid dot and preview.'});
     if(value.animation!==undefined&&!isGalleryAnimation(value.animation))return json(res,400,{error:'Choose a valid gallery animation.'});
     const animation=galleryAnimation(value.animation);
@@ -213,7 +215,7 @@ export function createCommunityHandler(store:CommunityStore={get,list,put,del}){
     await quota(req,store);
     const imageHash=createHash('sha256').update(thumbnail.bytes).digest('hex'),imagePath=`community/images/${value.id}/${imageHash}.${thumbnail.type==='image/png'?'png':'webp'}`;
     if(current?.post.imageHash!==imageHash)await store.put(imagePath,thumbnail.bytes,{access:'private',contentType:thumbnail.type,addRandomSuffix:false,allowOverwrite:true});
-    const post:Post={id:value.id,name:value.name.trim(),appearance:value.appearance,imagePath,imageHash,imageType:thumbnail.type,creator,owner:hash(token),updatedAt:new Date().toISOString(),published:true,animation,...(current?.post.appearance===value.appearance&&galleryAnimation(current.post.animation)===animation?{motionPath:current.post.motionPath,motionType:current.post.motionType,motionHash:current.post.motionHash,motionPosterPath:current.post.motionPosterPath,motionPosterType:current.post.motionPosterType,motionVersion:current.post.motionVersion}:{})};
+    const post:Post={id:value.id,name,appearance:value.appearance,imagePath,imageHash,imageType:thumbnail.type,creator,owner:hash(token),updatedAt:new Date().toISOString(),published:true,animation,...(current?.post.appearance===value.appearance&&galleryAnimation(current.post.animation)===animation?{motionPath:current.post.motionPath,motionType:current.post.motionType,motionHash:current.post.motionHash,motionPosterPath:current.post.motionPosterPath,motionPosterType:current.post.motionPosterType,motionVersion:current.post.motionVersion}:{})};
     await claimHandle(creator,post.id,store);
     try{await store.put(`${PREFIX}${post.id}.json`,JSON.stringify(post),{access:'private',contentType:'application/json',addRandomSuffix:false,...(current?.active?{ifMatch:current.etag}:{})});}
     catch(error){const committed=await readPost(post.id,store);if(!committed?.active)await releaseHandle(creator,post.id,store);throw error;}

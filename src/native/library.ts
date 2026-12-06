@@ -1,3 +1,4 @@
+import {normalizeCharacterName} from './character-names.js';
 import { decodeAppearance } from './state.js';
 import {isGalleryAnimation,type GalleryAnimation} from './gallery-animation.js';
 import {portraitStorage,type PortraitStorage} from './portrait-storage.js';
@@ -82,4 +83,12 @@ export async function hydrateCharacterLibrary(items:SavedCharacter[],images:Port
   try{const saved=await images.get(item.id);if(saved?.appearance===item.appearance&&valid({...item,thumbnail:saved.thumbnail}))return {...item,thumbnail:saved.thumbnail};}catch{}
   const {thumbnailStored,thumbnailVersion,...metadata}=item;return metadata;
  }));
+}
+
+/** Rename compact metadata without re-encoding or re-writing hydrated portraits. */
+export async function renameSavedCharacter(id:string,name:string,storage?:LibraryStorage,images:PortraitStorage=portraitStorage){
+ const items=readCharacterLibrary(storage),item=items.find(item=>item.id===id);
+ if(!item)throw new Error('Save your dot before sharing it.');
+ const normalized=normalizeCharacterName(name,item.name);if(item.name===normalized)return;
+ await persistCharacterLibrary(items.map(item=>item.id===id?{...item,name:normalized}:item),storage,images);
 }

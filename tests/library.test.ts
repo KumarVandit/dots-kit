@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readCharacterLibrary,writeCharacterLibrary,persistCharacterLibrary,hydrateCharacterLibrary,MAX_CHARACTERS,PORTRAIT_SIZE,PORTRAIT_VERSION,encodeLibraryThumbnail} from '../src/native/library.js';
+import {readCharacterLibrary,writeCharacterLibrary,persistCharacterLibrary,hydrateCharacterLibrary,renameSavedCharacter,MAX_CHARACTERS,PORTRAIT_SIZE,PORTRAIT_VERSION,encodeLibraryThumbnail} from '../src/native/library.js';
 import type {StoredPortrait,PortraitStorage} from '../src/native/portrait-storage.js';
 const appearance=Buffer.from('ORBAST1\0valid').toString('base64');
 const item={id:'one',name:'dot',appearance};
@@ -69,4 +69,14 @@ test('an interrupted background preview cannot commit over a newer save',async()
 test('previous version 3 previews remain readable until the renderer upgrades them losslessly',()=>{
  const store=storage(),legacy={...item,thumbnail:'data:image/webp;base64,aGVsbG8=',thumbnailVersion:3 as const};
  writeCharacterLibrary([legacy],store);assert.deepEqual(readCharacterLibrary(store),[legacy]);assert.equal(PORTRAIT_VERSION,4);
+});
+
+test('renaming changes only compact saved metadata and preserves original portrait bytes and animation',async()=>{
+ const store=storage(),images=portraits(),thumbnail='data:image/png;base64,'+'A'.repeat(240000);
+ const saved={...item,thumbnail,thumbnailVersion:PORTRAIT_VERSION,animation:'wave'} as const;
+ await persistCharacterLibrary([saved],store,images);const original=images.values.get(item.id);
+ await renameSavedCharacter(item.id,'  Mint  ',store,{get:images.get,async put(){assert.fail('a name change must not rewrite portraits');}});
+ const metadata=readCharacterLibrary(store)[0];assert.equal(metadata.name,'Mint');assert.equal(metadata.thumbnailStored,true);assert.equal(metadata.animation,'wave');assert.equal(metadata.appearance,appearance);
+ assert.equal(images.values.get(item.id),original);assert.equal((await hydrateCharacterLibrary([metadata],images))[0].thumbnail,thumbnail);
+ await assert.rejects(renameSavedCharacter('missing','Mint',store,images),/Save your dot/);
 });

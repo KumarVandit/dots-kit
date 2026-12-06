@@ -174,3 +174,17 @@ test('confirmed replacement retires the previous local share mapping without los
  const keys=readShareKeys();assert.equal(keys.previous.published,false);assert.equal(keys.previous.motionKey,undefined);assert.equal(keys.replacement.published,true);assert.equal(keys.replacement.token,key.token);
  }finally{if(old===undefined)delete(globalThis as {localStorage?:unknown}).localStorage;else globalThis.localStorage=old;}
 });
+
+test('public renames preserve existing animation and image assets without additional name or profile lookups',async()=>{
+ const f=fixture(),id=newShareKey().id,post={id,consent:true,name:'Original',appearance,thumbnail,creator:'renamer',animation:'idle'};
+ assert.equal((await f.request('POST',post)).status,200);
+ const path=`community/posts/${id}.json`,before=f.records.get(path)!;const previous=JSON.parse(String(before.body));
+ f.records.set(path,{...before,body:JSON.stringify({...previous,motionPath:'existing.webm',motionHash:'same-motion',motionPosterPath:'existing.png',motionVersion:GALLERY_MOTION_VERSION})});
+ assert.equal((await f.request('POST',{...post,name:'  Mint   cloud  '})).status,200);
+ const renamed=JSON.parse(String(f.records.get(path)!.body));assert.equal(renamed.name,'Mint cloud');assert.equal(renamed.motionPath,'existing.webm');assert.equal(renamed.motionHash,'same-motion');assert.equal(renamed.imagePath,previous.imagePath);
+ assert.equal([...f.records.keys()].filter(path=>path.startsWith('community/images/')).length,1);
+ assert.ok([...f.records.keys()].every(path=>!path.startsWith('community/names/')));
+ const feed=await f.request('GET');assert.equal(feed.data.items[0].name,'Mint cloud');assert.equal(feed.data.items[0].creator,'renamer');
+ assert.equal((await f.request('POST',{...post,name:'x'.repeat(33)})).status,400);
+ assert.equal((await f.request('POST',{...post,name:''})).status,400);
+});

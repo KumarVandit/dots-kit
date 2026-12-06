@@ -83,7 +83,7 @@ Opening Eyes, Glasses, or Accessories prepares supported choices in the backgrou
 
 ## Community gallery
 
-Saving always keeps a private browser copy first. A separate prompt offers **Share publicly** or **Keep private**, with an optional X handle or profile URL for attribution. Shared dots appear in the Community tab and can be opened as editable copies. **Shared** on a saved dot lets its creator update it or remove it from the community while keeping the private copy.
+Saving always keeps a private browser copy first. A separate prompt offers **Share publicly** or **Keep private**, with an optional character name and X handle or profile URL for attribution. The current name is prefilled; leaving it blank keeps that name. Renaming updates local metadata without regenerating portraits or animations. Duplicate names in the visible Community gallery receive numbered display variants, derived from its existing data without availability requests; chosen names remain saved as entered. Shared dots appear in the Community tab and can be opened as editable copies. **Shared** on a saved dot lets its creator update it or remove it from the community while keeping the private copy.
 
 Each X handle has one visible Community dot, matched without regard to capitalization. Sharing a different dot with the same handle asks the original browser to replace the previous one; the private saved characters remain available. Older duplicate entries are hidden from the gallery without deleting their stored records.
 

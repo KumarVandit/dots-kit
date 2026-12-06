@@ -1,8 +1,8 @@
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {NativeCharacter,type NativeCharacterHandle,type InspectionView,type PreviewAnimationEvent} from './native/NativeCharacter.js';
 import {NativeCustomizer,type NativeCommand,type NativePreview} from './native/NativeCustomizer.js';
 import {decodeAppearance,encodeAppearance,readNativeSave,writeNativeSave,clearNativeSave} from './native/state.js';
-import {MAX_CHARACTERS,PORTRAIT_VERSION,encodeLibraryThumbnail,readCharacterLibrary,persistCharacterLibrary,hydrateCharacterLibrary,type SavedCharacter} from './native/library.js';
+import {MAX_CHARACTERS,PORTRAIT_VERSION,encodeLibraryThumbnail,readCharacterLibrary,renameSavedCharacter,persistCharacterLibrary,hydrateCharacterLibrary,type SavedCharacter} from './native/library.js';
 import {applyCustomColor,readCustomColor,clearCustomColor,isNamedAppearance,readHistoricalBodyColor} from './native/custom-colors.js';
 import './native/studio.css';
 import defaultAppearance from '../public/dots-kit/default-appearance.json';
@@ -10,6 +10,7 @@ import {ShareDot} from './native/ShareDot.js';
 import {removeLibraryPortrait} from './native/portrait-storage.js';
 import {communityRequest,isCommunityDot,mergeCommunityMotion,newShareKey,readShareKeys,writeShareKey,publishShareKey,type CommunityDot,type ShareKey} from './community.js';
 import landingPresets from '../public/dots-kit/landing-presets.json';
+import {communityDisplayNames,normalizeCharacterName} from './native/character-names.js';
 import {catalogMedia} from './native/catalog-media.js';
 import {preloadRuntime} from './native/preload-runtime.js';
 import type {LibraryTab} from './native/LibraryTabs.js';
@@ -32,6 +33,7 @@ function PresetTile({preset,thumbnail,onVisible,onSelect,onPrepare}:{preset:Pres
 export default function App(){
  const [view,setView]=useState<View>('characters'),[name,setName]=useState('dot'),[initialState,setInitialState]=useState<Uint8Array|null>(null);
  const [shareItem,setShareItem]=useState<SavedCharacter|null>(null),[shareKeys,setShareKeys]=useState<Record<string,ShareKey>>(readShareKeys),[community,setCommunity]=useState<CommunityDot[]>([]),[communityError,setCommunityError]=useState(''),[communityTarget,setCommunityTarget]=useState<string|null>(null);
+ const communityNames=useMemo(()=>communityDisplayNames(community),[community]);
  const [preview,setPreview]=useState<NativePreview|null>(null),[presets,setPresets]=useState<Preset[]>(landingPresets),[busy,setBusy]=useState(true),[error,setError]=useState('');
  const [engineStarted,setEngineStarted]=useState(false);
  const [galleryTab,setGalleryTab]=useState<LibraryTab>('characters'),[openingPortrait,setOpeningPortrait]=useState<string|null>(null),[galleryMoving,setGalleryMoving]=useState(false);
@@ -147,17 +149,25 @@ export default function App(){
    try{const reply=await communityRequest('PATCH',{id:key.id,appearance:item.appearance,animation:galleryAnimation(item.animation),motion:await clipDataUrl(clip.video),motionPoster:clip.poster,motionVersion:GALLERY_MOTION_VERSION},key.token);if(reply.item&&isCommunityDot(reply.item)){setCommunity(items=>mergeCommunityMotion(items,reply.item!));const latest=readShareKeys()[item.id],current=latestLibrary.current.find(value=>value.id===item.id);if(current&&clipKey(current)===clip.key&&latest?.id===key.id&&latest.published){const uploaded={...latest,motionKey:clip.key};writeShareKey(item.id,uploaded);setShareKeys(keys=>({...keys,[item.id]:uploaded}));}}}
    catch{uploadingMotions.current.delete(identity);/* Retry from the persisted cache on the next gallery visit. */}
  }
- async function share(creator:string,replaceId?:string){
+ async function share(creator:string,requestedName:string,replaceId?:string){
    if(!shareItem?.thumbnail)throw new Error('Save your dot before sharing it.');
+   const chosenName=normalizeCharacterName(requestedName,shareItem.name);
    const keys=readShareKeys(),previous=keys[shareItem.id];
    if(replaceId&&previous?.published&&previous.id!==replaceId)throw new Error('Remove this dot’s current public share before replacing another.');
    const owned=replaceId?Object.values(keys).find(key=>key.id===replaceId&&key.creator.toLowerCase()===creator.toLowerCase()):undefined;
    if(replaceId&&!owned)throw new Error('Use the browser that shared the previous dot to replace it.');
+   if(chosenName!==shareItem.name){
+     await renameSavedCharacter(shareItem.id,chosenName);
+     setLibrary(items=>items.map(item=>item.id===shareItem.id?{...item,name:chosenName}:item));setShareItem(item=>item?{...item,name:chosenName}:item);
+     if(currentId.current===shareItem.id){setName(chosenName);const saved=readNativeSave();if(saved?.appearance===shareItem.appearance){try{writeNativeSave({...saved,name:chosenName});}catch{/* The library already holds the new name. */}}}
+   }
    const key={...(owned??previous??newShareKey()),creator};writeShareKey(shareItem.id,key);setShareKeys(keys=>({...keys,[shareItem.id]:key}));
-   const reply=await communityRequest('POST',{id:key.id,name:shareItem.name,appearance:shareItem.appearance,thumbnail:shareItem.thumbnail,creator,consent:true,animation:galleryAnimation(shareItem.animation)},key.token);
+   const reply=await communityRequest('POST',{id:key.id,name:chosenName,appearance:shareItem.appearance,thumbnail:shareItem.thumbnail,creator,consent:true,animation:galleryAnimation(shareItem.animation)},key.token);
    if(!reply.item||!isCommunityDot(reply.item))throw new Error('Could not confirm this public dot. Please try again.');
    const published={...key,published:true,motionKey:reply.item.motion&&reply.item.motionVersion===GALLERY_MOTION_VERSION?clipKey(shareItem):undefined};setShareKeys(publishShareKey(shareItem.id,published));setCommunity(items=>[reply.item!,...items.filter(item=>item.id!==key.id&&(!creator||item.creator.toLowerCase()!==creator.toLowerCase()))]);setSavedMessage('Shared');
    const clip=motionQueue.clips.get(clipKey(shareItem));if(clip)void uploadSharedMotion(shareItem,clip);else motionQueue.retain(shareItem);
+   const visible=[reply.item,...community.filter(item=>item.id!==key.id&&(!creator||item.creator.toLowerCase()!==creator.toLowerCase()))];
+   return communityDisplayNames(visible).get(key.id)??chosenName;
  }
  function viewSharedDot(){if(!shareItem)return;const key=readShareKeys()[shareItem.id];if(!key?.published)return;setShareItem(null);setAll(false);setGalleryTab('community');browseCharacters();setCommunityTarget(key.id);}
  async function save(){clearTimeout(colorTimer.current);if(!preview||saving.current)return;saving.current=true;try{
@@ -183,7 +193,7 @@ export default function App(){
     {library.length===0?<p className="native-library-empty">Your saved dots will appear here.</p>:<div className="native-library-grid native-saved-grid">{library.map((item,index)=><div className="native-saved-card" data-motion-wide={isWideGalleryMotion(item.animation)||undefined} key={item.id}><button className="native-preset-card" onPointerEnter={event=>{if(event.pointerType==='mouse')prepareCharacter(item);}} onFocus={()=>prepareCharacter(item)} onClick={()=>openSaved(item)} aria-label={`Edit ${item.name}`}><GalleryPortrait thumbnail={item.thumbnail??''} item={item} priority={index<6}/><span>{item.name}</span></button><button className="native-delete-character" aria-label={`Delete ${item.name}`} title={`Delete ${item.name}`} onClick={()=>void deleteSaved(item.id)}>×</button><button className="native-text-button native-saved-share" aria-label={`${shareKeys[item.id]?.published?'Manage public':'Share'} ${item.name}`} onClick={()=>openShare(item)}>{shareKeys[item.id]?.published?'Shared':'Share'}</button></div>)}</div>}
    </MotionGallery>
    <MotionGallery collection="community" active={galleryTab==='community'} moving={galleryMoving} queue={motionQueue}>
-    {community.length>0?<section className="native-community" aria-label="Community dots"><div className="native-library-grid">{community.map((item,index)=><article className="native-community-card" data-motion-wide={isWideGalleryMotion(item.animation)||undefined} key={item.id} id={`community-${item.id}`} data-revealed={communityTarget===item.id||undefined}><button className="native-preset-card" onPointerEnter={event=>{if(event.pointerType==='mouse')prepareCharacter(item);}} onFocus={()=>prepareCharacter(item)} onClick={()=>load({id:item.id,title:item.name,appearance:item.appearance,thumbnail:item.thumbnail,animation:item.animation})} aria-label={`Customize ${item.name}`}><GalleryPortrait thumbnail={item.thumbnail} priority={index<6} item={item} motion={item.motionVersion===GALLERY_MOTION_VERSION?item.motion:undefined} motionPoster={item.motionVersion===GALLERY_MOTION_VERSION?item.motionPoster:undefined}/><span>{item.name}</span></button>{item.creator&&<a className="native-creator" href={`https://x.com/${item.creator}`} target="_blank" rel="noopener noreferrer">@{item.creator}</a>}</article>)}</div></section>:<p className="native-library-empty">{communityError||'Shared dots will appear here.'}</p>}
+    {community.length>0?<section className="native-community" aria-label="Community dots"><div className="native-library-grid">{community.map((item,index)=><article className="native-community-card" data-motion-wide={isWideGalleryMotion(item.animation)||undefined} key={item.id} id={`community-${item.id}`} data-revealed={communityTarget===item.id||undefined}><button className="native-preset-card" onPointerEnter={event=>{if(event.pointerType==='mouse')prepareCharacter(item);}} onFocus={()=>prepareCharacter(item)} onClick={()=>load({id:item.id,title:communityNames.get(item.id)??item.name,appearance:item.appearance,thumbnail:item.thumbnail,animation:item.animation})} aria-label={`Customize ${communityNames.get(item.id)??item.name}`}><GalleryPortrait thumbnail={item.thumbnail} priority={index<6} item={item} motion={item.motionVersion===GALLERY_MOTION_VERSION?item.motion:undefined} motionPoster={item.motionVersion===GALLERY_MOTION_VERSION?item.motionPoster:undefined}/><span>{communityNames.get(item.id)??item.name}</span></button>{item.creator&&<a className="native-creator" href={`https://x.com/${item.creator}`} target="_blank" rel="noopener noreferrer">@{item.creator}</a>}</article>)}</div></section>:<p className="native-library-empty">{communityError||'Shared dots will appear here.'}</p>}
    </MotionGallery>
    <MotionGallery collection="characters" queue={motionQueue} active={galleryTab==='characters'} moving={galleryMoving}>
     <div id="native-preset-grid" className="native-library-grid">{shown.map(preset=><PresetTile key={preset.id} preset={preset} thumbnail={preset.thumbnail??preview?.presets.find(item=>item.id===preset.id)?.thumbnail} onPrepare={()=>prepareCharacter(preset)} onVisible={visible} onSelect={()=>load(preset)}/>)}</div>{presets.length>12&&<button className="native-text-button native-more-characters" aria-expanded={all} aria-controls="native-preset-grid" onClick={()=>setAll(value=>!value)}>{all?'Fewer characters':'More characters'}</button>}

@@ -54,7 +54,7 @@ export async function recordGalleryClip(native:NativeCharacterHandle,item:Motion
       if(closed){image.close();return;}
       context.fillStyle='#181818';context.fillRect(0,0,side,side);context.drawImage(image,0,0);image.close();
       if(!began){
-        const cover=document.createElement('canvas');cover.width=cover.height=512;cover.getContext('2d')?.drawImage(canvas,0,0,512,512);poster=cover.toDataURL('image/webp',.92);
+        const cover=document.createElement('canvas');cover.width=cover.height=512;cover.getContext('2d')?.drawImage(canvas,0,0,512,512);poster=cover.toDataURL('image/png');
         began=performance.now();recorder.start(500);
       }
       channel.port2.postMessage('next');

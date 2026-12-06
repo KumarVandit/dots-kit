@@ -15,39 +15,26 @@ test('portrait upgrades preserve legacy saves and their original appearance',()=
  assert.deepEqual(saved,[item,{...item,id:'two',thumbnail,thumbnailVersion:PORTRAIT_VERSION}]);
  assert.equal(saved[0].appearance,saved[1].appearance);
  assert.throws(()=>writeCharacterLibrary([{...item,thumbnailVersion:2}],store));
- assert.throws(()=>writeCharacterLibrary([{...item,thumbnail,thumbnailVersion:4} as never],store));
+ assert.throws(()=>writeCharacterLibrary([{...item,thumbnail,thumbnailVersion:5} as never],store));
 });
 
-test('library encoding retains 512px transparency, prefers lossless, and closes decoded images',async()=>{
- const oldDocument=globalThis.document,oldBitmap=globalThis.createImageBitmap;
- let closed=0,mode='png';
- const draws:unknown[][]=[],formats:unknown[][]=[];
- const bitmap={width:512,height:512,close(){closed++;}};
- const context={imageSmoothingQuality:'',drawImage(...args:unknown[]){draws.push(args);}};
- const canvas={width:0,height:0,getContext(){return context;},toDataURL(type:string,quality?:number){
-   formats.push([type,quality]);
-   if(mode==='error')throw new Error('readback failed');
-   if(mode==='large')return `data:${type};base64,`+'A'.repeat(type==='image/png'?300000:220000);
-   return type==='image/png'&&mode==='webp'?'data:image/png;base64,'+'A'.repeat(180000):`data:${type};base64,aGVsbG8=`;
- }};
+test('native 512px PNGs remain byte-identical, including detailed portraits above the old size cap',async()=>{
+ const oldDocument=globalThis.document,oldBitmap=globalThis.createImageBitmap;let closed=0;
+ Object.assign(globalThis,{document:{createElement(){assert.fail('native portraits must not be resampled or re-encoded');}},createImageBitmap:async()=>({width:512,height:512,close(){closed++;}})});
+ try{
+  for(const size of [24,250000,1048576]){const original=new Uint8Array(size).fill(137);const encoded=await encodeLibraryThumbnail(original);assert.ok(encoded.startsWith('data:image/png;base64,'));assert.deepEqual(Buffer.from(encoded.split(',')[1],'base64'),Buffer.from(original));}
+  assert.equal(closed,3);
+ }finally{if(oldDocument===undefined)delete(globalThis as {document?:unknown}).document;else globalThis.document=oldDocument;if(oldBitmap===undefined)delete(globalThis as {createImageBitmap?:unknown}).createImageBitmap;else globalThis.createImageBitmap=oldBitmap;}
+});
+test('larger captures use lossless 512px PNG only, reject undersized images, and always release resources',async()=>{
+ const oldDocument=globalThis.document,oldBitmap=globalThis.createImageBitmap;let closed=0,fail=false;const formats:unknown[][]=[],draws:unknown[][]=[];
+ const bitmap={width:1024,height:1024,close(){closed++;}},context={imageSmoothingQuality:'',drawImage(...args:unknown[]){draws.push(args);}};
+ const canvas={width:0,height:0,getContext(){return context;},toDataURL(type:string,quality?:number){formats.push([type,quality]);if(fail)throw Error('readback failed');return 'data:image/png;base64,'+'A'.repeat(240000);}};
  Object.assign(globalThis,{document:{createElement(){return canvas;}},createImageBitmap:async()=>bitmap});
  try{
-   assert.equal(await encodeLibraryThumbnail(new Uint8Array([1])),'data:image/png;base64,aGVsbG8=');
-   assert.equal(PORTRAIT_SIZE,512);assert.equal(canvas.width,512);assert.equal(canvas.height,512);
-   assert.deepEqual(draws[0],[bitmap,0,0,512,512]);assert.equal(context.imageSmoothingQuality,'high');
-   assert.deepEqual(formats,[['image/png',undefined]]);
-   mode='webp';formats.length=0;
-   assert.equal(await encodeLibraryThumbnail(new Uint8Array([1])),'data:image/webp;base64,aGVsbG8=');
-   assert.deepEqual(formats,[['image/png',undefined],['image/webp',.98]]);
-   mode='large';const detailed=await encodeLibraryThumbnail(new Uint8Array([1]));assert.ok(detailed.length>180000);assert.ok(detailed.startsWith('data:image/webp;'));
-   mode='error';await assert.rejects(encodeLibraryThumbnail(new Uint8Array([1])),/readback failed/);
-   mode='png';bitmap.width=128;bitmap.height=128;
-   await assert.rejects(encodeLibraryThumbnail(new Uint8Array([1])),/higher-resolution/);
-   assert.equal(closed,5);
- }finally{
-   if(oldDocument===undefined)delete (globalThis as {document?:unknown}).document;else globalThis.document=oldDocument;
-   if(oldBitmap===undefined)delete (globalThis as {createImageBitmap?:unknown}).createImageBitmap;else globalThis.createImageBitmap=oldBitmap;
- }
+  const result=await encodeLibraryThumbnail(new Uint8Array([1]));assert.ok(result.length>180000);assert.equal(PORTRAIT_SIZE,512);assert.equal(canvas.width,512);assert.equal(canvas.height,512);assert.deepEqual(draws[0],[bitmap,0,0,512,512]);assert.equal(context.imageSmoothingQuality,'high');assert.deepEqual(formats,[['image/png',undefined]]);
+  fail=true;await assert.rejects(encodeLibraryThumbnail(new Uint8Array([1])),/readback failed/);bitmap.width=bitmap.height=128;await assert.rejects(encodeLibraryThumbnail(new Uint8Array([1])),/higher-resolution/);assert.equal(closed,3);
+ }finally{if(oldDocument===undefined)delete(globalThis as {document?:unknown}).document;else globalThis.document=oldDocument;if(oldBitmap===undefined)delete(globalThis as {createImageBitmap?:unknown}).createImageBitmap;else globalThis.createImageBitmap=oldBitmap;}
 });
 
 function portraits(){const values=new Map<string,StoredPortrait>();return {values,async get(id:string){return values.get(id);},async put(value:StoredPortrait){values.set(value.id,value);}};}
@@ -78,4 +65,8 @@ test('an interrupted background preview cannot commit over a newer save',async()
  const store=storage(),images=portraits();writeCharacterLibrary([item],store);
  await persistCharacterLibrary([{...item,name:'Stale',thumbnail:'data:image/png;base64,'+'A'.repeat(240000)}],store,images,()=>false);
  assert.deepEqual(readCharacterLibrary(store),[item]);
+});
+test('previous version 3 previews remain readable until the renderer upgrades them losslessly',()=>{
+ const store=storage(),legacy={...item,thumbnail:'data:image/webp;base64,aGVsbG8=',thumbnailVersion:3 as const};
+ writeCharacterLibrary([legacy],store);assert.deepEqual(readCharacterLibrary(store),[legacy]);assert.equal(PORTRAIT_VERSION,4);
 });

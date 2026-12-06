@@ -31,6 +31,7 @@ export function GalleryPortrait({thumbnail,starterId,item,motion,motionPoster,pr
   const {allowed,queue,viewport}=useContext(MotionContext);
   const [{visible,nearby},setVisibility]=useState({visible:false,nearby:false}),[requested,setRequested]=useState(false),[playing,setPlaying]=useState(false),[failed,setFailed]=useState(false),[clip,setClip]=useState<GalleryClip>();
   const [localUrl,setLocalUrl]=useState<string>();
+  const [loadedCover,setLoadedCover]=useState('');
   const media=catalogMedia(starterId);
   const key=item?clipKey(item):media?.video??thumbnail;
   const [cover,setCover]=useState(()=>({src:media?.poster??motionPoster??thumbnail,inset:Boolean(item&&!motionPoster)}));
@@ -44,7 +45,7 @@ export function GalleryPortrait({thumbnail,starterId,item,motion,motionPoster,pr
   useEffect(()=>{if(!nearby){setRequested(false);setPlaying(false);}else if(source&&allowed&&!failed)setRequested(true);},[source,allowed,nearby,failed]);
   useEffect(()=>{const player=video.current;if(!player)return;if(allowed&&visible&&!failed)resumeVideo(player);else player.pause();return()=>player.pause();},[allowed,visible,requested,failed,source]);
   return <span ref={element} data-motion-wide={item&&isWideGalleryMotion(item.animation)||undefined} className={`native-preset-portrait${source||item?' native-motion-portrait':''}`}>
-    {cover.src?<img src={cover.src} style={cover.inset?{transform:`scale(${galleryPreviewScale(item?.animation)})`}:undefined} alt="" loading={priority?'eager':'lazy'} decoding="async" draggable={false} width={512} height={512}/>:<span className="native-preset-loading"/>}
+    {cover.src?<img src={cover.src} style={{visibility:loadedCover===cover.src?'visible':'hidden',...(cover.inset?{transform:`scale(${galleryPreviewScale(item?.animation)})`}:{})}} onLoad={()=>setLoadedCover(cover.src)} alt="" loading={priority?'eager':'lazy'} decoding="async" draggable={false} width={512} height={512}/>:<span className="native-preset-loading"/>}
     {source&&requested&&!failed&&<video ref={video} src={source} className={playing?'is-playing':undefined} muted loop playsInline autoPlay={allowed&&visible} data-visible={visible} preload={visible?'auto':'metadata'} aria-hidden="true" tabIndex={-1} disablePictureInPicture draggable={false} onCanPlay={event=>{if(allowed&&visible)resumeVideo(event.currentTarget);}} onLoadedData={event=>{if(allowed&&visible)resumeVideo(event.currentTarget);}} onPlaying={()=>setPlaying(true)} onError={()=>{setPlaying(false);setFailed(true);}}/>}
   </span>;
 }

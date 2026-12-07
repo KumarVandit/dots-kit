@@ -91,6 +91,10 @@ Saving always keeps a private browser copy first. A separate prompt offers **Sha
 
 Each X handle has one visible Community dot, matched without regard to capitalization. Sharing a different dot with the same handle asks the original browser to replace the previous one; the private saved characters remain available. Older duplicate entries are hidden from the gallery without deleting their stored records.
 
+Saved animation clips live in a dedicated IndexedDB store (`dots-kit:saved-motion`), separate from the disposable gallery cache. Existing clips migrate without re-encoding. A new appearance or gallery motion prepares its clip once during Save; changing only its name reuses the clip. Removing a saved dot releases its clip only when no other saved dot uses it. The first twelve Saved and Community cards prepare paused after the active gallery is ready. Nearby cards decode ahead of scrolling, and visible playback continues during scrolling. Community movies use a shared, bounded download cache with stable sources so scrolling does not restart a download or repeat media range probes.
+
+Publication sends the original portrait, movie, and animation poster together as a binary upload. The public entry becomes visible only after its media is stored. Older posts remain supported.
+
 Saved 512×512 portraits preserve the renderer’s original PNG bytes, including transparency, without lossy encoding. Detailed portraits use IndexedDB when they exceed the small localStorage preview budget. Older local previews regenerate from their saved appearance when the renderer starts. Newly captured animation posters also use lossless PNG; cached videos keep their existing recording and playback settings. If localStorage fills up, previews move into image storage while character metadata stays compact.
 
 Sharing controls are stored in the creator’s browser. The studio only uploads an appearance and portrait after explicit consent; the SDK itself does not publish characters. X handles are attribution, not verified identities.

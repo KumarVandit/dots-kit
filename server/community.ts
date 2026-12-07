@@ -69,6 +69,18 @@ async function quota(req:Request,store:CommunityStore){
   throw Object.assign(new Error('You’ve shared a lot of dots. Please try again in an hour.'),{status:429});
 }
 async function body(req:Request){
+  const multipart=String(req.headers['content-type']??'').startsWith('multipart/form-data');
+  if(multipart){
+    const parts:Buffer[]=[];let length=0;
+    if(req.body!==undefined){const bytes=Buffer.isBuffer(req.body)?req.body:typeof req.body==='string'?Buffer.from(req.body,'binary'):null;if(!bytes)throw new Error('Choose a valid dot upload.');parts.push(bytes);length=bytes.length;}
+    else for await(const part of req){const bytes=Buffer.from(part);length+=bytes.length;if(length>4_000_000)throw new Error('This dot is too large to share.');parts.push(bytes);}
+    if(length>4_000_000)throw new Error('This dot is too large to share.');
+    const form=await new Response(new Uint8Array(Buffer.concat(parts)),{headers:{'Content-Type':String(req.headers['content-type'])}}).formData();
+    const payload=form.get('payload');if(typeof payload!=='string'||payload.length>65536)throw new Error('Choose a valid dot upload.');
+    const value=JSON.parse(payload);if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Choose a valid dot upload.');
+    for(const field of ['thumbnail','motion','motionPoster']){const file=form.get(field);if(file instanceof Blob)value[field]=`data:${file.type};base64,${Buffer.from(await file.arrayBuffer()).toString('base64')}`;}
+    return value;
+  }
   if(req.body!==undefined){const text=typeof req.body==='string'?req.body:JSON.stringify(req.body);if(text.length>3_300_000)throw new Error('This dot is too large to share.');return typeof req.body==='string'?JSON.parse(text):req.body;}
   const parts:Buffer[]=[];let length=0;
   for await(const part of req){const buffer=Buffer.from(part);length+=buffer.length;if(length>3_300_000)throw new Error('This dot is too large to share.');parts.push(buffer);}
@@ -196,7 +208,7 @@ export function createCommunityHandler(store:CommunityStore={get,list,put,del}){
     res.setHeader('Cache-Control','no-store');
     const allowed=new Set(['https://dots.vaandeetttt.com',...(process.env.NODE_ENV!=='production'?['http://127.0.0.1:3428','http://localhost:3428','http://127.0.0.1:3429','http://localhost:3429']:[])]);
     if(!req.headers.origin||!allowed.has(req.headers.origin))return json(res,403,{error:'Share dots from Dots Kit.'});
-    if(!String(req.headers['content-type']??'').startsWith('application/json'))return json(res,415,{error:'Send a dot as JSON.'});
+    if(!['application/json','multipart/form-data'].some(type=>String(req.headers['content-type']??'').startsWith(type)))return json(res,415,{error:'Send a valid dot upload.'});
     const token=/^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization??'')?.[1];
     if(!token)return json(res,401,{error:'This browser cannot manage that public dot.'});
     const value=await body(req) as Record<string,unknown>;
@@ -240,15 +252,24 @@ export function createCommunityHandler(store:CommunityStore={get,list,put,del}){
     if(value.animation!==undefined&&!isGalleryAnimation(value.animation))return json(res,400,{error:'Choose a valid gallery animation.'});
     const animation=galleryAnimation(value.animation);
     const thumbnail=validateThumbnail(value.thumbnail);await validateState(value.appearance);
+    let motionFields:Partial<Post>={};let motionUpload:(()=>Promise<unknown>)|undefined;
+    if(value.motion!==undefined||value.motionPoster!==undefined||value.motionVersion!==undefined){
+      if(value.motionVersion!==GALLERY_MOTION_VERSION)throw new Error('Choose a current animated preview.');
+      const movie=validateMotionVideo(value.motion,galleryPreviewSide(animation)),poster=validateThumbnail(value.motionPoster),motionHash=createHash('sha256').update(movie.bytes).digest('hex');
+      // The post only becomes visible after both the movie and its poster exist.
+      const motionPath=`community/motions/${value.id}/${motionHash}.${movie.type==='video/webm'?'webm':'mp4'}`,motionPosterPath=`community/motions/${value.id}/${motionHash}.${poster.type==='image/png'?'png':'webp'}`;
+      motionFields={motionPath,motionType:movie.type,motionHash,motionPosterPath,motionPosterType:poster.type,motionVersion:GALLERY_MOTION_VERSION};
+      motionUpload=()=>Promise.all([store.put(motionPath,movie.bytes,{access:'private',contentType:movie.type,addRandomSuffix:false,allowOverwrite:true}),store.put(motionPosterPath,poster.bytes,{access:'private',contentType:poster.type,addRandomSuffix:false,allowOverwrite:true})]);
+    }
     const creator=normalizeCreator(value.creator);
     await quota(req,store);
     const imageHash=createHash('sha256').update(thumbnail.bytes).digest('hex'),imagePath=`community/images/${value.id}/${imageHash}.${thumbnail.type==='image/png'?'png':'webp'}`;
-    if(current?.post.imageHash!==imageHash)await store.put(imagePath,thumbnail.bytes,{access:'private',contentType:thumbnail.type,addRandomSuffix:false,allowOverwrite:true});
+    await Promise.all([current?.post.imageHash===imageHash?undefined:store.put(imagePath,thumbnail.bytes,{access:'private',contentType:thumbnail.type,addRandomSuffix:false,allowOverwrite:true}),motionUpload?.()]);
     await claimHandle(creator,value.id,store,true);
     let assigned:{displayName:string;nameNumber?:number};
     try{assigned=current?.post.name===name&&current.post.displayName?{displayName:current.post.displayName,nameNumber:current.post.nameNumber}:await assignCommunityName(value.id,name,store);}
     catch(error){const committed=await readPost(value.id,store);if(!committed?.active)await releaseHandle(creator,value.id,store);throw error;}
-    const post:Post={id:value.id,name,...assigned,appearance:value.appearance,imagePath,imageHash,imageType:thumbnail.type,creator,owner:hash(token),updatedAt:new Date().toISOString(),published:true,animation,...(current?.post.appearance===value.appearance&&galleryAnimation(current.post.animation)===animation?{motionPath:current.post.motionPath,motionType:current.post.motionType,motionHash:current.post.motionHash,motionPosterPath:current.post.motionPosterPath,motionPosterType:current.post.motionPosterType,motionVersion:current.post.motionVersion}:{})};
+    const post:Post={id:value.id,name,...assigned,appearance:value.appearance,imagePath,imageHash,imageType:thumbnail.type,creator,owner:hash(token),updatedAt:new Date().toISOString(),published:true,animation,...(current?.post.appearance===value.appearance&&galleryAnimation(current.post.animation)===animation?{motionPath:current.post.motionPath,motionType:current.post.motionType,motionHash:current.post.motionHash,motionPosterPath:current.post.motionPosterPath,motionPosterType:current.post.motionPosterType,motionVersion:current.post.motionVersion}:{}),...motionFields};
     try{await store.put(`${PREFIX}${post.id}.json`,JSON.stringify(post),{access:'private',contentType:'application/json',addRandomSuffix:false,...(current?.active?{ifMatch:current.etag}:{})});}
     catch(error){const committed=await readPost(post.id,store);if(!committed?.active)await releaseHandle(creator,post.id,store);throw error;}
     return json(res,200,{item:publicPost(post)});

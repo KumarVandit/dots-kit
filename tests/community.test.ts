@@ -22,12 +22,12 @@ test('the landing gallery ships twelve matching, full-resolution native portrait
   }
   assert.ok(bytes<1024*1024,'the first twelve portraits stay under one megabyte combined');
 });
-function fixture(){
+function fixture(failWrite?:(path:string)=>boolean){
   const records=new Map<string,{body:string|Buffer;etag:string;uploadedAt:Date}>();let revision=0;const listPrefixes:string[]=[];
   const store={
     async get(path:string){const item=records.get(path);return item?{statusCode:200,stream:new ReadableStream({start(controller){controller.enqueue(typeof item.body==='string'?new TextEncoder().encode(item.body):item.body);controller.close();}}),blob:{etag:`W/${item.etag}`}}:null;},
     async list(options:{prefix:string;limit:number}){listPrefixes.push(options.prefix);return {blobs:[...records.keys()].filter(pathname=>pathname.startsWith(options.prefix)).sort().slice(0,options.limit).map(pathname=>({pathname,uploadedAt:records.get(pathname)!.uploadedAt})),hasMore:false};},
-    async put(path:string,body:string|Buffer,options:{ifMatch?:string;allowOverwrite?:boolean}){const old=records.get(path);if(old&&!options.ifMatch&&!options.allowOverwrite)throw new Error('The blob already exists.');if(old&&options.ifMatch&&old.etag!==options.ifMatch)throw new Error('etag conflict');records.set(path,{body,etag:`"${++revision}"`,uploadedAt:new Date(revision)});return{};},
+    async put(path:string,body:string|Buffer,options:{ifMatch?:string;allowOverwrite?:boolean}){if(failWrite?.(path))throw new Error('Storage unavailable');const old=records.get(path);if(old&&!options.ifMatch&&!options.allowOverwrite)throw new Error('The blob already exists.');if(old&&options.ifMatch&&old.etag!==options.ifMatch)throw new Error('etag conflict');records.set(path,{body,etag:`"${++revision}"`,uploadedAt:new Date(revision)});return{};},
     async del(path:string,options:{ifMatch?:string}){if(records.get(path)?.etag!==options.ifMatch)throw new Error('etag conflict');records.delete(path);},
   } as unknown as CommunityStore;
   let handler=createCommunityHandler(store);
@@ -228,4 +228,25 @@ test('after one-time migration, new names and handles use indexes rather than ga
  const namesBefore=[...f.records].filter(([path])=>path.startsWith('community/names/')).map(([path,value])=>[path,value.etag]);
  f.restart();await f.request('GET');await f.request('GET');
  assert.deepEqual([...f.records].filter(([path])=>path.startsWith('community/names/')).map(([path,value])=>[path,value.etag]),namesBefore,'reads never reassign numbers');
+});
+
+test('binary publication atomically includes the actual movie and lossless poster in the first feed response',async()=>{
+ const f=fixture(),id=newShareKey().id,video=readFileSync(new URL('../public/dots-kit/motions/v1/alfred.mp4',import.meta.url));
+ const form=new FormData();form.append('payload',JSON.stringify({id,consent:true,name:'Custom dot',appearance,creator:'owner',animation:'idle',motionVersion:GALLERY_MOTION_VERSION}));
+ form.append('thumbnail',new Blob([png],{type:'image/png'}));form.append('motionPoster',new Blob([png],{type:'image/png'}));form.append('motion',new Blob([video],{type:'video/mp4'}));
+ const web=new Request('https://dots.vaandeetttt.com/api/community',{method:'POST',body:form});
+ const result=await f.request('POST',Buffer.from(await web.arrayBuffer()),undefined,undefined,'',{'content-type':web.headers.get('content-type')!});
+ assert.equal(result.status,200);assert.ok(isCommunityDot(result.data.item));assert.equal(result.data.item.motionVersion,GALLERY_MOTION_VERSION);
+ const feed=await f.request('GET');assert.ok(feed.data.items[0].motion);assert.ok(feed.data.items[0].motionPoster);
+ const playback=await f.request('GET',undefined,undefined,undefined,`?video=${id}`);assert.deepEqual(playback.data,video);
+ const poster=await f.request('GET',undefined,undefined,undefined,`?poster=${id}`);assert.deepEqual(poster.data,png);
+});
+
+test('an incomplete animation upload never publishes a new dot or replaces an existing public character',async()=>{
+ let fail=true;const f=fixture(path=>fail&&path.startsWith('community/motions/')),id=newShareKey().id,video=readFileSync(new URL('../public/dots-kit/motions/v1/alfred.mp4',import.meta.url));
+ const data={id,consent:true,name:'Ready dot',appearance,thumbnail,creator:'owner',animation:'idle',motionVersion:GALLERY_MOTION_VERSION,motion:`data:video/mp4;base64,${video.toString('base64')}`,motionPoster:thumbnail};
+ assert.equal((await f.request('POST',data)).status,503);assert.equal((await f.request('GET')).data.items.length,0);
+ fail=false;const published=await f.request('POST',data);assert.equal(published.status,200);assert.ok(published.data.item.motion);
+ fail=true;assert.equal((await f.request('POST',{...data,name:'Unfinished replacement'})).status,503);
+ const feed=await f.request('GET');assert.equal(feed.data.items.length,1);assert.equal(feed.data.items[0].name,'Ready dot');assert.equal(feed.data.items[0].motion,published.data.item.motion);
 });

@@ -44,7 +44,9 @@ export function newShareKey():ShareKey{
   return {id:`${String(9999999999999-Date.now()).padStart(13,'0')}-${crypto.randomUUID()}`,token:Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join(''),creator:''};
 }
 export async function communityRequest(method:string,body?:Record<string,unknown>,token?:string):Promise<{items?:CommunityDot[];item?:CommunityDot}> {
-  const response=await fetch('/api/community',{method,headers:{...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:`Bearer ${token}`}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store'});
+  let form:FormData|undefined;
+  if(body&&Object.values(body).some(value=>value instanceof Blob)){form=new FormData();const metadata:Record<string,unknown>={};for(const[key,value]of Object.entries(body)){if(value instanceof Blob)form.append(key,value);else metadata[key]=value;}form.append('payload',JSON.stringify(metadata));}
+  const response=await fetch('/api/community',{method,headers:{...(body&&!form?{'Content-Type':'application/json'}:{}),...(token?{Authorization:`Bearer ${token}`}:{})},...(body?{body:form??JSON.stringify(body)}:{}),cache:'no-store'});
   const data=await response.json().catch(()=>({error:'Community sharing is temporarily unavailable.'}));
   if(!response.ok){if(response.status===409&&data.code==='HANDLE_TAKEN'&&data.existing&&SHARE_ID.test(data.existing.id)&&typeof data.existing.creator==='string'&&typeof data.existing.name==='string')throw new CommunityHandleConflict(data.existing);throw new Error(data.error??'Could not update the community gallery.');}
   return data;

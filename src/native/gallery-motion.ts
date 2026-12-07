@@ -1,6 +1,8 @@
 import {decodeAppearance} from './state.js';
 import {GALLERY_MOTION_VERSION,galleryAnimation,galleryPreviewSide,galleryRecordingMime,type GalleryAnimation} from './gallery-animation.js';
 import type {NativeCharacterHandle} from './NativeCharacter.js';
+import {savedMotionStorage,type SavedMotionStorage} from './saved-motion-storage.js';
+import {RemoteMotionCache} from './remote-motion-cache.js';
 
 export type MotionAppearance={id?:string;appearance:string;animation?:GalleryAnimation};
 export type GalleryClip={key:string;video:Blob;poster:string;createdAt:number};
@@ -19,6 +21,7 @@ function openDatabase(){
   });
 }
 export async function readClip(key:string):Promise<GalleryClip|undefined>{
+  try{const saved=await savedMotionStorage.get(key);if(saved?.video instanceof Blob&&saved.video.size<=MAX_CLIP_BYTES&&typeof saved.poster==='string')return saved;}catch{/* The expendable cache remains readable if durable storage is unavailable. */}
   try{const db=await openDatabase();if(!db)return;return await new Promise(resolve=>{const request=db.transaction('clips').objectStore('clips').get(key);request.onsuccess=()=>{const value=request.result as GalleryClip|undefined;resolve(value?.video instanceof Blob&&value.video.size<=MAX_CLIP_BYTES&&typeof value.poster==='string'?value:undefined);};request.onerror=()=>resolve(undefined);});}catch{return;}
 }
 async function writeClip(clip:GalleryClip){
@@ -29,6 +32,7 @@ async function writeClip(clip:GalleryClip){
     if(remove.length){const tx=db.transaction('clips','readwrite');for(const item of remove)tx.objectStore('clips').delete(item.key);}
   }catch{/* A full or unavailable cache must never prevent saving a dot. */}
 }
+async function removeCachedClip(key:string){try{const db=await openDatabase();if(db)db.transaction('clips','readwrite').objectStore('clips').delete(key);}catch{/* Durable copies remain authoritative. */}}
 export function clipDataUrl(blob:Blob):Promise<string>{return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});}
 const abortError=()=>new DOMException('Preview interrupted','AbortError');
 
@@ -77,6 +81,7 @@ type Job={item:MotionAppearance;listeners:Set<(clip:GalleryClip)=>void>;keep:boo
 /** Cache first. Missing previews share a single, interruptible background queue. */
 export class GalleryMotionQueue{
   clips=new Map<string,GalleryClip>();
+  remote=new RemoteMotionCache();
   private jobs=new Map<string,Job>();
   private failed=new Set<string>();
   private retained=new Map<string,string>();
@@ -86,11 +91,41 @@ export class GalleryMotionQueue{
   private allowed=false;
   private ready=false;
   private disposed=false;
-  constructor(private options:{needRenderer(item:MotionAppearance):void;render(item:MotionAppearance,signal:AbortSignal):Promise<GalleryClip>;complete?(item:MotionAppearance,clip:GalleryClip):void}){}
+  private capturing?:Promise<GalleryClip>;
+  private reading=new Map<string,Promise<GalleryClip|undefined>>();
+  private saving=Promise.resolve();
+  constructor(private options:{needRenderer(item:MotionAppearance):void;render(item:MotionAppearance,signal:AbortSignal):Promise<GalleryClip>;complete?(item:MotionAppearance,clip:GalleryClip):void;savedStorage?:SavedMotionStorage;read?:(key:string)=>Promise<GalleryClip|undefined>}){}
+  private get storage(){return this.options.savedStorage??savedMotionStorage;}
+  async cached(item:MotionAppearance){
+    const key=clipKey(item),memory=this.clips.get(key);if(memory)return memory;
+    let pending=this.reading.get(key);if(!pending){pending=(async()=>{const clip=await this.storage.get(key).catch(()=>undefined)??await(this.options.read??readClip)(key);if(clip)this.cache(clip);return clip;})().finally(()=>this.reading.delete(key));this.reading.set(key,pending);}return pending;
+  }
+  syncSaved(items:MotionAppearance[]){
+    const next=new Map(items.filter(item=>item.id).map(item=>[item.id!,clipKey(item)]));
+    for(const id of this.retained.keys())if(!next.has(id)||next.get(id)!==this.retained.get(id))this.release(id);
+    this.retained=next;const keys=new Set(next.values());
+    this.saving=this.saving.catch(()=>{}).then(async()=>{
+      const current=new Set(this.retained.values());await this.storage.retain(current);
+      for(const key of keys){if(!current.has(key))continue;if(await(this.storage.has?this.storage.has(key):this.storage.get(key))){void removeCachedClip(key);continue;}const cached=this.clips.get(key)??await(this.options.read??readClip)(key);if(cached&&[...this.retained.values()].includes(key)){await this.storage.put(cached);void removeCachedClip(key);}}
+    }).catch(()=>{/* Private character data remains intact if media storage is full. */});
+    return this.saving;
+  }
+  async rememberSaved(item:MotionAppearance,clip:GalleryClip){
+    if(clip.key!==clipKey(item))throw new Error('The animation belongs to a different character.');
+    if(item.id)this.retained.set(item.id,clip.key);this.publish(clip.key,clip);
+    await this.saving;await this.storage.put(clip);void removeCachedClip(clip.key);
+  }
+  async waitForSaved(item:MotionAppearance):Promise<GalleryClip>{
+    const cached=await this.cached(item);if(cached){await this.rememberSaved(item,cached);return cached;}
+    this.failed.delete(clipKey(item));
+    this.retain(item);
+    return new Promise((resolve,reject)=>{let off=()=>{};const timer=setTimeout(()=>{off();reject(new Error('The animation could not finish preparing. Please try again.'));},45_000);off=this.watch(item,clip=>{clearTimeout(timer);off();void this.rememberSaved(item,clip).then(()=>resolve(clip),reject);});});
+  }
+  async pauseCaptures(){this.interrupt();await this.capturing?.catch(()=>{});}
   watch(item:MotionAppearance,listener:(clip:GalleryClip)=>void,keep=false){
     const key=clipKey(item);let subscribed=true;
     const cached=this.clips.get(key);if(cached){listener(cached);this.options.complete?.(item,cached);return()=>{};}
-    let job=this.jobs.get(key);if(!job){job={item:{...item},listeners:new Set(),keep};this.jobs.set(key,job);void readClip(key).then(clip=>{if(this.disposed||!clip)return;this.publish(key,clip);});}
+    let job=this.jobs.get(key);if(!job){job={item:{...item},listeners:new Set(),keep};this.jobs.set(key,job);void this.cached(item).then(clip=>{if(this.disposed||!clip)return;this.publish(key,clip);});}
     job.listeners.add(listener);job.keep||=keep;this.schedule();
     return()=>{if(!subscribed)return;subscribed=false;job!.listeners.delete(listener);if(!job!.keep&&!job!.listeners.size&&this.jobs.get(key)===job){this.jobs.delete(key);if(this.running===key)this.controller?.abort();}};
   }
@@ -104,8 +139,9 @@ export class GalleryMotionQueue{
   }
   configure(allowed:boolean,ready:boolean){this.allowed=allowed;this.ready=ready;if(!allowed)this.controller?.abort();this.schedule();}
   interrupt(){this.allowed=false;clearTimeout(this.timer);this.controller?.abort();}
+  private cache(clip:GalleryClip){this.clips.set(clip.key,clip);if(this.clips.size>48){const removable=[...this.clips.keys()].find(candidate=>![...this.retained.values()].includes(candidate));if(removable)this.clips.delete(removable);}}
   private publish(key:string,clip:GalleryClip){
-    this.clips.set(key,clip);if(this.clips.size>48)this.clips.delete(this.clips.keys().next().value!);
+    this.cache(clip);
     const job=this.jobs.get(key);this.jobs.delete(key);job?.listeners.forEach(listener=>listener(clip));if(job)this.options.complete?.(job.item,clip);
   }
   private schedule(){clearTimeout(this.timer);if(!this.disposed&&this.allowed&&!this.running)this.timer=setTimeout(()=>void this.pump(),700);}
@@ -113,13 +149,13 @@ export class GalleryMotionQueue{
     if(this.disposed||!this.allowed||this.running)return;
     const entry=[...this.jobs].find(([key])=>!this.failed.has(key));if(!entry)return;
     const [key,job]=entry;
-    const cached=await readClip(key);if(this.disposed||!this.allowed||!this.jobs.has(key))return;
+    const cached=await this.cached(job.item);if(this.disposed||!this.allowed||!this.jobs.has(key))return;
     if(cached){this.publish(key,cached);this.schedule();return;}
     if(!this.ready){this.options.needRenderer(job.item);return;}
     this.running=key;const controller=this.controller=new AbortController();
-    try{const clip=await this.options.render(job.item,controller.signal);if(!controller.signal.aborted&&!this.disposed){this.publish(key,clip);void writeClip(clip);}}
+    try{this.capturing=this.options.render(job.item,controller.signal);const clip=await this.capturing;if(!controller.signal.aborted&&!this.disposed){let durable=false;if([...this.retained.values()].includes(key))try{await this.storage.put(clip);durable=true;}catch{}this.publish(key,clip);if(durable)void removeCachedClip(key);else void writeClip(clip);}}
     catch(error){if(!controller.signal.aborted)this.failed.add(key);}
-    finally{this.running=undefined;this.controller=undefined;this.schedule();}
+    finally{this.running=undefined;this.controller=undefined;this.capturing=undefined;this.schedule();}
   }
-  dispose(){this.disposed=true;clearTimeout(this.timer);this.controller?.abort();this.jobs.clear();this.retained.clear();this.clips.clear();}
+  dispose(){this.disposed=true;clearTimeout(this.timer);this.controller?.abort();this.remote.clear();this.jobs.clear();this.retained.clear();this.clips.clear();}
 }

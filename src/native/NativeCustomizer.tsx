@@ -43,6 +43,7 @@ export interface NativeCustomizerProps {
   onNameChange: (name: string) => void;
   onCommand: (command: NativeCommand) => void;
   onSave: () => void;
+  saving?: boolean;
   onClose: () => void;
   onBrowsePresets: () => void;
   renderer: ReactNode;
@@ -108,7 +109,7 @@ function NativeThumbnail({ provider, shape, category, option }: {
 }
 
 /** Catalog-driven controls with a split character preview. */
-export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSave, onClose, onBrowsePresets, renderer, busy, error, onCustomColor, savedMessage, animation='signature', animationStatus, onAnimationChange, onPrepare }: NativeCustomizerProps) {
+export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSave, onClose, onBrowsePresets, renderer, busy, saving=false, error, onCustomColor, savedMessage, animation='signature', animationStatus, onAnimationChange, onPrepare }: NativeCustomizerProps) {
   const categories = onAnimationChange ? CATEGORIES : CATEGORIES.slice(0,-1);
   const [category, setCategory] = useState<NativeCategory>(0);
   const prepareRef = useRef(onPrepare); prepareRef.current = onPrepare;
@@ -169,10 +170,10 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
     tabs.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus({ preventScroll: true });
   }
 
-  return <section className="native-customizer" aria-label="Customize character" aria-busy={busy&&Boolean(preview)} onKeyDown={event => { if (event.key === 'Escape') onClose(); }}>
+  return <section className="native-customizer" aria-label="Customize character" aria-busy={busy&&Boolean(preview)} onKeyDown={event => { if (event.key === 'Escape'&&!saving) onClose(); }}>
     <div className="native-controls">
       <div className="native-controls-header">
-        {<button className="native-icon-button" type="button" aria-label="Back to characters" onClick={onBrowsePresets}>
+        {<button className="native-icon-button" type="button" aria-label="Back to characters" disabled={saving} onClick={onBrowsePresets}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>}
         <div ref={tabs} className="native-tabs" role="tablist" aria-label="Character features" onKeyDown={changeCategory}>
@@ -222,12 +223,12 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
       {error && <p className="native-error" role="alert">{error}</p>}
     </div>
     <div className="native-preview-panel">
-      {<button className="native-icon-button native-close" type="button" aria-label="Close customizer" onClick={onClose}>
+      {<button className="native-icon-button native-close" type="button" aria-label="Close customizer" disabled={saving} onClick={onClose}>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
       </button>}
-      <input className="native-name" aria-label="Character name" maxLength={32} value={name} onChange={event => onNameChange(event.target.value)} spellCheck={false} />
+      <input className="native-name" aria-label="Character name" disabled={saving} maxLength={32} value={name} onChange={event => onNameChange(event.target.value)} spellCheck={false} />
       {<div className="native-renderer" aria-busy={busy}>{renderer}</div>}
-      <button className="native-save" type="button" disabled={disabled} onClick={onSave}>{savedMessage||'Save'}</button>
+      <button className="native-save" type="button" disabled={disabled} onClick={onSave}>{saving?'Saving…':savedMessage||'Save'}</button>
     </div>
   </section>;
 }

@@ -77,3 +77,19 @@ test('MP4-only browsers select a codec level that admits the larger prop stage',
  assert.equal(galleryRecordingMime(type=>type==='video/mp4'),'video/mp4');
  assert.equal(galleryRecordingMime(()=>false),undefined);
 });
+
+test('saved animations survive expendable cache eviction and reload without recording again',async()=>{
+ const durable=new Map<string,GalleryClip>(),storage={async get(key:string){return durable.get(key);},async put(value:GalleryClip){durable.set(value.key,value);},async retain(keys:ReadonlySet<string>){for(const key of durable.keys())if(!keys.has(key))durable.delete(key);}};
+ const original=clip(),cache=new Map([[original.key,original]]),saved={...item,id:'saved'};
+ const first=new GalleryMotionQueue({needRenderer(){},render:async()=>assert.fail('cached'),savedStorage:storage,read:async key=>cache.get(key)});
+ await first.syncSaved([saved]);assert.equal(durable.get(original.key),original);first.dispose();cache.clear();
+ const reloaded=new GalleryMotionQueue({needRenderer(){assert.fail('no renderer needed');},render:async()=>assert.fail('no re-recording'),savedStorage:storage,read:async key=>cache.get(key)});
+ let received:GalleryClip|undefined;reloaded.watch(saved,value=>{received=value;});await flush();assert.equal(received,original);
+ await reloaded.syncSaved([]);assert.equal(durable.size,0);reloaded.dispose();
+});
+test('a name change reuses the selected clip; deleting one duplicate does not remove another save’s animation',async()=>{
+ const durable=new Map<string,GalleryClip>(),storage={async get(key:string){return durable.get(key);},async put(value:GalleryClip){durable.set(value.key,value);},async retain(keys:ReadonlySet<string>){for(const key of durable.keys())if(!keys.has(key))durable.delete(key);}};
+ const queue=new GalleryMotionQueue({needRenderer(){},render:async()=>assert.fail('already prepared'),savedStorage:storage,read:async()=>undefined});
+ await queue.rememberSaved({...item,id:'one'},clip());await queue.syncSaved([{...item,id:'one'},{...item,id:'two'}]);await queue.syncSaved([{...item,id:'two'}]);assert.ok(await queue.cached(item));
+ assert.equal((await queue.waitForSaved({...item,id:'two'})).key,clipKey(item));assert.equal(durable.size,1);await queue.syncSaved([]);assert.equal(durable.size,0);queue.dispose();
+});

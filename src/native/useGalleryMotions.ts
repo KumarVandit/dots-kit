@@ -20,6 +20,6 @@ export function useGalleryMotions({enabled,ready,native,needRenderer,complete}:{
   },[queue]);
   useEffect(()=>{const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;queue.configure(enabled&&Date.now()>=quietUntil.current&&!document.hidden&&!reduced&&typeof MediaRecorder!=='undefined',ready);},[queue,enabled,ready]);
   // App teardown owns the native renderer too; never retain a recorder across it.
-  useEffect(()=>()=>queue.interrupt(),[queue]);
+  useEffect(()=>()=>{queue.interrupt();queue.remote.clear();},[queue]);
   return queue;
 }

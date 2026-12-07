@@ -11,7 +11,29 @@
     "posterBytes": 171491,
     "videoSHA256": "194c0211039b0c3dbbee6a631ffb1494a4a1c6bf70438315b29d7375741f42e7",
     "posterSHA256": "c0d8d46445b1251952898c604322fa912238faefe35dafab3ef6dccec0a03172",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/blue_beret-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 619616,
+      "videoSHA256": "2a62feddf8ff23c9a4256144329b4d8fbff19b12787c9480e2e470e02ada5959",
+      "ssim": 0.99798,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/blue_beret-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 414955,
+      "videoSHA256": "719e168f3f22e69ef3f7ffe19bbb40c8c14cae94ea791139ca1cd724f7ec5fa1",
+      "ssim": 0.997988,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "alfred": {
     "video": "/dots-kit/motions/v3/alfred.mp4",
@@ -25,7 +47,29 @@
     "posterBytes": 199805,
     "videoSHA256": "0f174f91fb66b96a0f88c375ccfa1c525b1cf01c149c95bd8793d366656d02d1",
     "posterSHA256": "53eb43a6be6138b71d7fb850cf6163574b0326f22ae9de214684339c581ac077",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/alfred-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 821946,
+      "videoSHA256": "819aa4f6f3f88dfdc0b5261de28035b298003268ae6442fb39bfe880edab5bd6",
+      "ssim": 0.997368,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/alfred-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 579334,
+      "videoSHA256": "60c822ab9cf5322091c2903c54079f501b0c92c2d07861b5f02c35520e7e4e3c",
+      "ssim": 0.997477,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "purple_heart": {
     "video": "/dots-kit/motions/v3/purple_heart.mp4",
@@ -39,7 +83,29 @@
     "posterBytes": 190160,
     "videoSHA256": "83cc84e3ee5459bbd3c364e33955af729a9d360fde7c1af684160e2db3687cfe",
     "posterSHA256": "3c3a1bdb155e1613b973dc185565cd95e9c311e0e92ed1c14033c34f9038e4bd",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/purple_heart-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 717791,
+      "videoSHA256": "ac3aa9bae568bb7f427fb7cd6cec03e7cd368f2dc8be4857084a72873282b9dc",
+      "ssim": 0.997488,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/purple_heart-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 491428,
+      "videoSHA256": "1b5c439e76f383742d3205d0f54044703a8617338216573465a99ef34d460480",
+      "ssim": 0.997535,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "lime_frog": {
     "video": "/dots-kit/motions/v3/lime_frog.mp4",
@@ -53,7 +119,29 @@
     "posterBytes": 191851,
     "videoSHA256": "3995a457006f2ff83ad4701d7033e902e8061f95ebc987be59c07d1a5c29f1a4",
     "posterSHA256": "f983cb246a7a3edc5e1ee0c6d0bfbbb65880d903eef045830b343d6d786b9ad3",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/lime_frog-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 842426,
+      "videoSHA256": "559c0ed366d4981f44b62c3e33fc4a28d6ed62bc5d796fc797625cf0927baeb7",
+      "ssim": 0.997017,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/lime_frog-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 815004,
+      "videoSHA256": "362ca539c054e23aabe61ef1474a7ef780f9a8d02cf324c871cd1ed7c980d211",
+      "ssim": 0.997644,
+      "deliveryEncoding": "h264-high-crf8"
+    }
   },
   "coral_monocle": {
     "video": "/dots-kit/motions/v3/coral_monocle.mp4",
@@ -67,7 +155,29 @@
     "posterBytes": 218613,
     "videoSHA256": "ee7fa884411e957116c1ca04137fd1be2909f1e50ad4861e2a9232af365fa8b5",
     "posterSHA256": "30ee8ebffe92a337a88bfc847244222acc818340782b97c331f78f44da52ecb5",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/coral_monocle-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 1309434,
+      "videoSHA256": "cf0bf4461a40e244cdff10d4d1743fecace1f8f6c7a713a335c5d586542d3d12",
+      "ssim": 0.997569,
+      "deliveryEncoding": "h264-high-crf8"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/coral_monocle-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 890910,
+      "videoSHA256": "5721419b8fdefb7f4714a1712008fe02afd5012465afae73b283bbdb52371619",
+      "ssim": 0.997644,
+      "deliveryEncoding": "h264-high-crf8"
+    }
   },
   "gus": {
     "video": "/dots-kit/motions/v3/gus.mp4",
@@ -81,7 +191,29 @@
     "posterBytes": 136573,
     "videoSHA256": "a378f2fa342ce04413dce6ac3fbbcb01bedf0a7ad433cee89bc1bbedebc0d5e4",
     "posterSHA256": "d114e7f216f7b28237d57e39cbf05a68fda20e6e0ced6b4f729c06aa87f8c61b",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/gus-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 495039,
+      "videoSHA256": "cebff4b2f5eb8a992cfb3ddd63f9da41bc35ef600d5301231d284e0e44453e21",
+      "ssim": 0.998334,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/gus-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 347913,
+      "videoSHA256": "2698d02628217e1c131759e2d948149e5253b01f4a4f31f53f620ceee3b61f27",
+      "ssim": 0.998311,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "blue_spectacles": {
     "video": "/dots-kit/motions/v3/blue_spectacles.mp4",
@@ -95,7 +227,29 @@
     "posterBytes": 183874,
     "videoSHA256": "914dcfa080977a86a15173566f8c7c02d7296402a89cb4bd39f53781b7869227",
     "posterSHA256": "1d118b03456eec08ee622dc5d02692e47339289a97ece3a7f08f9425fcea39f8",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/blue_spectacles-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 746380,
+      "videoSHA256": "c655ca3e68ab47def062d70d2fa223140ac9617e3cd92cb582278e7a9db6e20c",
+      "ssim": 0.997653,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/blue_spectacles-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 550442,
+      "videoSHA256": "ca2cc6f5e12aaa19e988693a123725de0d80f1ddb881124efb31823b36957e0e",
+      "ssim": 0.997743,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "lime_headphones": {
     "video": "/dots-kit/motions/v3/lime_headphones.mp4",
@@ -109,7 +263,29 @@
     "posterBytes": 192146,
     "videoSHA256": "2656b939431d7233b3063d7239e37a066dc182c27fe464ada7968851d77d3073",
     "posterSHA256": "d32a913dbd7df372b5e966ccbfa9f9e86a56a9616b38778a26b8ea60e214cdbe",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/lime_headphones-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 675441,
+      "videoSHA256": "d680f512a8d0422545df5e2518d3ef9939ced913090b42a092b967d9b074adef",
+      "ssim": 0.997635,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/lime_headphones-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 458719,
+      "videoSHA256": "252bba6aea75a6d09ea79f074c84a8d10d2a393df6f998b7b1f75cfd0441e98d",
+      "ssim": 0.997692,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "matisse": {
     "video": "/dots-kit/motions/v3/matisse.mp4",
@@ -123,7 +299,29 @@
     "posterBytes": 179947,
     "videoSHA256": "bec899bf79dadfd7ed5d516496857e406c37e5f51590170c68cc48e3869dd798",
     "posterSHA256": "1d9c9e294ac2d7a73169b7b8b4cfd2ec7aa5a804982e05f98c3c6ef2c86827a3",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/matisse-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 696879,
+      "videoSHA256": "2ab4e2135e5172b0b0f95fb2f127b0d2f90b4e3f92a3579d792b05c53cbdab8a",
+      "ssim": 0.997674,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/matisse-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 493690,
+      "videoSHA256": "6ce0edd89ab931e3ce50df95012a243b6a31028298098f06bf304bce791dcb57",
+      "ssim": 0.997751,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "zadie": {
     "video": "/dots-kit/motions/v3/zadie.mp4",
@@ -137,7 +335,29 @@
     "posterBytes": 208451,
     "videoSHA256": "fa487c70f67c64b8dc3bfdc0b4a89737ee043c1829cae94e02620e42f9dd04cf",
     "posterSHA256": "af2da0ff92339ca15bf8cb67b689c39d00dd6b59ff6a694b1fb2043fe41197f0",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/zadie-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 929252,
+      "videoSHA256": "5b2dffe2a801fa00e82151675a08b5fe367d7a1485911d879143dbe45e550c85",
+      "ssim": 0.997272,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/zadie-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 657068,
+      "videoSHA256": "f85c6f580309611e52d46a2927f5c9a8226d8628e3c125a310af2f1e84d946ed",
+      "ssim": 0.997379,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "otto": {
     "video": "/dots-kit/motions/v3/otto.mp4",
@@ -151,7 +371,29 @@
     "posterBytes": 184284,
     "videoSHA256": "77612b480b43bc9156bdc3c10c3e0c67a1334f7a44de549e3f5d61333c9943c4",
     "posterSHA256": "16b06741eba0429905afb3d95299e456fd86829d0645cf7649ac6a346b1f8da4",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/otto-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 678742,
+      "videoSHA256": "44316d252fc9e2d0ccf02b66a399012a3cc37f79cf3a0825b4d1847d5d00c29b",
+      "ssim": 0.997717,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/otto-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 481726,
+      "videoSHA256": "e22633488967b91bb61e1fb418aac15f671bc3f97859e6f7a9a520e751f9136e",
+      "ssim": 0.997757,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "frida": {
     "video": "/dots-kit/motions/v3/frida.mp4",
@@ -165,7 +407,29 @@
     "posterBytes": 202194,
     "videoSHA256": "1571471918e689ed68b4872c61dd116c6fe297bf650c0dd43318e1effca76d23",
     "posterSHA256": "1da1d0654ffbae7d184fd6d5ba6e9bb65c1cf4b59588a9d14cbe522f98869dc4",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/frida-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 853468,
+      "videoSHA256": "f8fc8ae7a7e0c8c82775205f12ebff852d2394368d905c91fda68d55e24bc58e",
+      "ssim": 0.997357,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/frida-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 576400,
+      "videoSHA256": "1b6c0277d51adc5613d80af6954141e10ea11938eb9c7029096462e6bd325705",
+      "ssim": 0.997414,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "remy": {
     "video": "/dots-kit/motions/v3/remy.mp4",
@@ -179,7 +443,29 @@
     "posterBytes": 140997,
     "videoSHA256": "d1dea2a17da9c20f0daaaba311c8fb28d35360a9ff133240f0d929e59918187c",
     "posterSHA256": "912dd53fa38cb466a31d99bbe1a0d387e01dba6f4dba5257cbdd8f20fd444436",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/remy-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 481463,
+      "videoSHA256": "18fa494dab4b264d7822cdbb2f04eb064a0258e44a05a5881dc644adcbcf3381",
+      "ssim": 0.998167,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/remy-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 340599,
+      "videoSHA256": "186ca992ea65185760d9521f43d1735d40ae18139e8cc037107acf7041238012",
+      "ssim": 0.99814,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "nico": {
     "video": "/dots-kit/motions/v3/nico.mp4",
@@ -193,7 +479,29 @@
     "posterBytes": 195370,
     "videoSHA256": "4cfa44274e1892781f3beadff19cdb593b06c4c58385ae167b8443a796223aaa",
     "posterSHA256": "05d26ecb1bc139e527c209b3b34179354b37a9275c9d04fa38c11f90ca19b114",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/nico-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 900096,
+      "videoSHA256": "09e9dd5562c2316e364257139c1b836368a14c656e5672e2f27f2b8e9e0e42f6",
+      "ssim": 0.997522,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/nico-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 633555,
+      "videoSHA256": "a5d8e92bd46bb96bd290bbcb71d10987dfd518617af7239b870604ed93bf2489",
+      "ssim": 0.997676,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "alma": {
     "video": "/dots-kit/motions/v3/alma.mp4",
@@ -207,7 +515,29 @@
     "posterBytes": 176453,
     "videoSHA256": "b5e8593a941366e6cb880ff98544fd6bab90217b24189562f267d97243a0d86e",
     "posterSHA256": "a5edbb304a8dcd9e53644f91bb4f75c542527b68a1631dbe0e7680f9018ef76f",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/alma-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 755002,
+      "videoSHA256": "9fc1a2c93c52264d3f8eaf8cb974681067580ed2da490ee02509c8aaf35dfb7d",
+      "ssim": 0.99759,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/alma-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 514443,
+      "videoSHA256": "ff763a067b207cbb305fa7f56d7ef65971059e635799de0d6cdd8f49396e0b3f",
+      "ssim": 0.997593,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "claude": {
     "video": "/dots-kit/motions/v3/claude.mp4",
@@ -221,7 +551,29 @@
     "posterBytes": 184075,
     "videoSHA256": "528d8c6bd9e5be2d78623171c85169cded922dde2ce9130fde68e05f59ba3da3",
     "posterSHA256": "512fd45db813b37eda446d18f16b18abad0ddb0f7a3f739caa148edb49536c4d",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/claude-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 699085,
+      "videoSHA256": "adb22f1baf963d6c98788eb1101f3973d7cf391122c7e1191e1bf707681f23e0",
+      "ssim": 0.997317,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/claude-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 484324,
+      "videoSHA256": "927afa9e2ca717ba6275e56c5acca5e2723590acebeae93f270adc5dd2075b8d",
+      "ssim": 0.997364,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "suki": {
     "video": "/dots-kit/motions/v3/suki.mp4",
@@ -235,7 +587,29 @@
     "posterBytes": 168864,
     "videoSHA256": "8723a2d8aed97d6845b754d9878c40cf3a502af5270399a4fcf77e04a9185ed8",
     "posterSHA256": "8775db3b90091ca35ef986786ab5663ff8725178465845af2cf681a2e2dca2c0",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/suki-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 680658,
+      "videoSHA256": "7e43faef29238edd73c837a266a6714c65b37c569c43c26a2610b25ecdaed487",
+      "ssim": 0.997758,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/suki-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 468268,
+      "videoSHA256": "ca2211d764f11990391805588ec26d1171a71745ac80381dee296ed85a0fc868",
+      "ssim": 0.997826,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "pippa": {
     "video": "/dots-kit/motions/v3/pippa.mp4",
@@ -249,7 +623,29 @@
     "posterBytes": 186782,
     "videoSHA256": "c78409943414c25505b6c1d2e44e10ff8110a7ebbea6726d79402177eb38c302",
     "posterSHA256": "052ebc0b1fc6c252621af1e2b12844f7b6251fe6f4cc81007dac5bcad3a69349",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/pippa-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 731663,
+      "videoSHA256": "6274d17547c76bfce6cee20db748d033ca7b922b90ad9198274d6cf964a805f9",
+      "ssim": 0.997509,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/pippa-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 498861,
+      "videoSHA256": "ab390cdc91cd3d4457202c5c1bd94eae0ccacad1d83fbe20557ebb7110d2ef0d",
+      "ssim": 0.997519,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "jett": {
     "video": "/dots-kit/motions/v3/jett.mp4",
@@ -263,7 +659,29 @@
     "posterBytes": 163326,
     "videoSHA256": "ba8c946556d27775c3cb75ca1eaefce8af70bc5d07d3d1ca018d11abe63f1a36",
     "posterSHA256": "8aec4df2837d9897430586db5f7b4929ec710c52efca9763df563f7b88b2fc5d",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/jett-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 637163,
+      "videoSHA256": "5061c50afff35e66f10f098204d609ce56982c0102e4f15ffbdea8ef90e360ad",
+      "ssim": 0.997933,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/jett-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 446870,
+      "videoSHA256": "5a59879d2f11b9900f2bad426d1b1c7afad8e078863cc37d620206ee1cd82322",
+      "ssim": 0.997926,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "disco": {
     "video": "/dots-kit/motions/v3/disco.mp4",
@@ -277,7 +695,29 @@
     "posterBytes": 196567,
     "videoSHA256": "1d0e17771b88a79fb9ccf0440e576584cec774b1230a8dac381a52a70b2873ea",
     "posterSHA256": "5d48cb302ff2ed1646bab0a26a783eff37484fd5a68a98c2204088b9b2f67f88",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/disco-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 810241,
+      "videoSHA256": "d78a8f2c9beffe93e94fddaa1644638b1c55c5018becc416dfd98384882fadd1",
+      "ssim": 0.997479,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/disco-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 557920,
+      "videoSHA256": "6bdcf8649a2ea4d0bb6fbb7b72b9e22da1ffcbdf6c7e78ed58636a99636b0a93",
+      "ssim": 0.997554,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "vega": {
     "video": "/dots-kit/motions/v3/vega.mp4",
@@ -291,7 +731,29 @@
     "posterBytes": 142781,
     "videoSHA256": "a76bf437e0fdb87249e38a2cd388c4ab1e036667a140c2f4043c5c229cb23a25",
     "posterSHA256": "302429a543d1f9d8d33a38ce01666ecacbfb4fb171dbfb2863edf25b306c0c0e",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/vega-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 510528,
+      "videoSHA256": "0c9667a73d950b21fc8247ed0f1a0adcacce6e5480a1f360be4d6c65b17775d4",
+      "ssim": 0.998285,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/vega-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 360027,
+      "videoSHA256": "0e3c7263efa9bdf205ac1cbcb1ce09d7c30078677bc10b643ab1b57f5ddff72d",
+      "ssim": 0.998317,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "rumi": {
     "video": "/dots-kit/motions/v3/rumi.mp4",
@@ -305,7 +767,29 @@
     "posterBytes": 148420,
     "videoSHA256": "5d7fd6a6475dc9677d128da9e7b47c304a1325ff470cd5f3391e899fa5283ef2",
     "posterSHA256": "f1c8970f6376985c52573526e0bd3da64ad1b09c0be99ddba0edcb6af065ecb1",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/rumi-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 578931,
+      "videoSHA256": "c5ec1a7861e804c3a567f81feb49b6aee67d8e89b8b807a3c55bd15480a44886",
+      "ssim": 0.998256,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/rumi-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 427439,
+      "videoSHA256": "29bc68c69ae8ca49365ea9600cacd4807331fefe2aeb22bf57ab82bfa5e2c1bf",
+      "ssim": 0.998257,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "ziggy": {
     "video": "/dots-kit/motions/v3/ziggy.mp4",
@@ -319,7 +803,29 @@
     "posterBytes": 146401,
     "videoSHA256": "3c92b0cfe13adf800a603ae79d6f8443a07108e4c66dfc041860d4f9b0cf5e2c",
     "posterSHA256": "c7e49d581347217971ac977a6e31cd5bd663ba1ba79fe7626fc9fd83c3181e57",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/ziggy-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 657172,
+      "videoSHA256": "9a1854d38fdf04838935367dd2ad89ba7ef778dc69e10aebbd5da3648c27ad1e",
+      "ssim": 0.997792,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/ziggy-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 461232,
+      "videoSHA256": "83656a4fa91d91f124d580ace991418ff98e773fb09f884185a7f9ad4f0cb07e",
+      "ssim": 0.997825,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "echo": {
     "video": "/dots-kit/motions/v3/echo.mp4",
@@ -333,7 +839,29 @@
     "posterBytes": 184817,
     "videoSHA256": "e7b17cd4a6a0cb67ccb1715bb025b37352cad840057f50656a40137ee9473654",
     "posterSHA256": "631e4f2615c4fef8b709f912298d16860a21787fdcb3af6ab9bc9035a711c75b",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/echo-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 662171,
+      "videoSHA256": "bcd82f25880b904ce22389e2a6c037f84306e613fecbd6dd14223fff8a7a712a",
+      "ssim": 0.997622,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/echo-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 454923,
+      "videoSHA256": "88b740487ca5581a39e9de74f783e314d22d874e8148646543c7341ee6c3e043",
+      "ssim": 0.997687,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "onyx": {
     "video": "/dots-kit/motions/v3/onyx.mp4",
@@ -347,7 +875,29 @@
     "posterBytes": 161712,
     "videoSHA256": "83851970aa8d712265a889b3e3332016913abfb48cab115d0f6567432ba4347d",
     "posterSHA256": "58a06773bedaed3b3fff4c64af2b017671f0b0b35467f7f7540818c65d16d6f4",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/onyx-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 613949,
+      "videoSHA256": "a6ad0ca2ddfdbd4f4b9adac3b9604735ecf4895166a10a8791b0bf778a0b2dcd",
+      "ssim": 0.997896,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/onyx-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 413747,
+      "videoSHA256": "efb9377d63ea01580c81cf6e440e0b1337952f0c87ceca1733ca10d3ac4ea1c3",
+      "ssim": 0.997912,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "lola": {
     "video": "/dots-kit/motions/v3/lola.mp4",
@@ -361,7 +911,29 @@
     "posterBytes": 171207,
     "videoSHA256": "8165d60127aec87e71b41c65b248ed5666d77beddac47b6aa3a78bc42fec6407",
     "posterSHA256": "2bc9dd0c13fd6efbd06b073e81748de30f41d3481397474bf80f50aa342a0d50",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/lola-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 656392,
+      "videoSHA256": "d0cccf72e1c2ddcf30e8784f7cf306db4dd42aed0158eae707de182d2c57d66c",
+      "ssim": 0.997717,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/lola-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 447888,
+      "videoSHA256": "d99e5d07945ff470b9f92557e8054a2d5a675040b519d3cfcfb1829b4d92d196",
+      "ssim": 0.997701,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "tempo": {
     "video": "/dots-kit/motions/v3/tempo.mp4",
@@ -375,7 +947,29 @@
     "posterBytes": 151285,
     "videoSHA256": "487627f8cdb4573ac7d808d7281ca7340e40e6635f94ad1c022e58d2f31f0091",
     "posterSHA256": "62990fc4c373a9996692056eef9a95c2716b10bc40a20087ad3fc50ac52c8052",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/tempo-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 636784,
+      "videoSHA256": "0f9d677798fec3df3ba3052be9442fd48b97419e04582604d9f1e64c9da3054c",
+      "ssim": 0.99797,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/tempo-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 436359,
+      "videoSHA256": "8bba467f8b4072d7e5c2a2d66bff6f190c51839e728b3f97f18659b3cf94305f",
+      "ssim": 0.997964,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "muse": {
     "video": "/dots-kit/motions/v3/muse.mp4",
@@ -389,7 +983,29 @@
     "posterBytes": 169962,
     "videoSHA256": "39566c29a2ac68a57937fb664e03ef849536e008966588039b12b6464bd8f871",
     "posterSHA256": "a176df293bf2d9af02d2a43bcc65689474ab5f0d1130cb59044339e0f2b7beb2",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/muse-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 646134,
+      "videoSHA256": "a87f8f8fcb1c306059b5f9e28e5956ca0ce8cbdb67ee91e60a015a6154b67c7f",
+      "ssim": 0.997515,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/muse-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 440161,
+      "videoSHA256": "bce5cf9cdf5b09b423c93fe196a005e1caab556dd5d4da1b6abbbc34d028d852",
+      "ssim": 0.997579,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "winston": {
     "video": "/dots-kit/motions/v3/winston.mp4",
@@ -403,7 +1019,29 @@
     "posterBytes": 172689,
     "videoSHA256": "204c863444b18d3631df3de30f1fc605dd4346976ecf7388ba80695267c0911f",
     "posterSHA256": "f190f5d7e06e47a7feb9f2b09d77ff9967c1e486fff77ef168c1afe675f38365",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/winston-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 717578,
+      "videoSHA256": "cbddc13d8aacac4b58cf0391fa13feb97dbd0a9cb724a66272c570685b2d82d8",
+      "ssim": 0.997998,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/winston-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 517400,
+      "videoSHA256": "8bf7cc655d32755a1408f81aa8ea1ae2d3bd11ec11e0c90af54c1af99dc14ca6",
+      "ssim": 0.998055,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "bea": {
     "video": "/dots-kit/motions/v3/bea.mp4",
@@ -417,7 +1055,29 @@
     "posterBytes": 164352,
     "videoSHA256": "ddf2ff3fd9516bd74fb2ce429ffeb9525fa3a1f62da57d1a932a587d74918c67",
     "posterSHA256": "ef5c5b0449536a4010b3ba2dba70c57a4bf6d0f49428dea3095fcb4f7ed16148",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/bea-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 604472,
+      "videoSHA256": "700c70ac93e2ca41ae2e9c7b8269ac29b608ba16922bd1b82e1547d7dbeab507",
+      "ssim": 0.997796,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/bea-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 413025,
+      "videoSHA256": "7d8d89036d82e776f08239d04381a3ac78a74809036e363fb2725b757516d0ec",
+      "ssim": 0.997798,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "quill": {
     "video": "/dots-kit/motions/v3/quill.mp4",
@@ -431,7 +1091,29 @@
     "posterBytes": 175256,
     "videoSHA256": "d7a989ee6d17a9bf0ce3b6887c9be6f2a32b5526da907fec54a42520f970b861",
     "posterSHA256": "0130b5e68826984bf6e8025282db8b29e4e4e4b1a5310575f8f57410c99ea3a2",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/quill-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 669153,
+      "videoSHA256": "f093a9c7b1795e76dae46a76720330543aabde24b86c574ce03665c1d9343308",
+      "ssim": 0.997644,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/quill-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 471307,
+      "videoSHA256": "6eaba802a803491efd40744791b110dfdb389df3225cb3c87fa72faa393d60a0",
+      "ssim": 0.997686,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "hugo": {
     "video": "/dots-kit/motions/v3/hugo.mp4",
@@ -445,7 +1127,29 @@
     "posterBytes": 198435,
     "videoSHA256": "d451c198e52acd6ab794c2e99291d4dc9d5807031f0d9b24a23b270307a2d54f",
     "posterSHA256": "0d99385152ab3bddbd9a094615b69fdf0c692d1cc9952161240d3318b7fac0d1",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/hugo-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 847435,
+      "videoSHA256": "51b48186e14b7d3dcfe10ed9bac89e6f57c32c269b4a936524740ef9487efcf2",
+      "ssim": 0.997285,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/hugo-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 604124,
+      "videoSHA256": "6aedb3a350b7813a592a1bc3b7db1cd6df9d0c42d503e502f2f3d23dcec5778f",
+      "ssim": 0.997438,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "ada": {
     "video": "/dots-kit/motions/v3/ada.mp4",
@@ -459,7 +1163,29 @@
     "posterBytes": 169524,
     "videoSHA256": "b35d1b11cc117da53ced9b3968ae77cef0237fcc2579e2e4e913b5de3e94a6ed",
     "posterSHA256": "045f8ce56462d15b3361aa0ff522ab39e895d41d9ccf28f2862ba9a86c339132",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/ada-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 654269,
+      "videoSHA256": "f765aa8a729a58112a2a9709c8af249d73af49e8142c9313a13ed20bb8f2c566",
+      "ssim": 0.997772,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/ada-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 476262,
+      "videoSHA256": "32b076efb201e00db3a2e0dd5d06e959c7e7cdd34e793c171886781d11fd2feb",
+      "ssim": 0.997785,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "milo": {
     "video": "/dots-kit/motions/v3/milo.mp4",
@@ -473,7 +1199,29 @@
     "posterBytes": 173966,
     "videoSHA256": "7a08642783b133ce5183e5b9564bf842a4328c7823ba701a5486b9a4259963d0",
     "posterSHA256": "4b0efab3c8503aaf5427d93b0e974aca5b29b0047a761e6a81b95626411e3bff",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/milo-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 695567,
+      "videoSHA256": "b1a677cbb9bdeeb5418db3c8121a2441adafbd8a237e2e20bd3a97350c9c0b4b",
+      "ssim": 0.997854,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/milo-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 492860,
+      "videoSHA256": "2a42f9a2f3be30709148bbb62f09cc558f419d22a482e96e12ee940bfe5ad788",
+      "ssim": 0.997903,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "margot": {
     "video": "/dots-kit/motions/v3/margot.mp4",
@@ -487,7 +1235,29 @@
     "posterBytes": 199668,
     "videoSHA256": "8c1ac2c1ccaed0d0476d64cb07d7c25121deea1d3cef4db4b02c8e5056fbc200",
     "posterSHA256": "3d698bb2a130fac8755566a07e06c5a4399963c95639c210c781218d34f09192",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/margot-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 1263221,
+      "videoSHA256": "5be9496845e1de0ce81e994a428b6dabd668346d4d51abbc84d6a3b8b8bd3f29",
+      "ssim": 0.9975,
+      "deliveryEncoding": "h264-high-crf8"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/margot-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 878603,
+      "videoSHA256": "0e7138c65c014cb4f941ff5410f80c43150f5428bb058a605c3c6d6a55ad2484",
+      "ssim": 0.997601,
+      "deliveryEncoding": "h264-high-crf8"
+    }
   },
   "linus": {
     "video": "/dots-kit/motions/v3/linus.mp4",
@@ -501,7 +1271,29 @@
     "posterBytes": 178328,
     "videoSHA256": "a5906a8414b12d77be8f79a34f01119fb1fe28ddd5faba4dc9e85a44bbe499af",
     "posterSHA256": "d52afd193618ca217db125f754c5020bf948f518da147f0cf002acc33223ee9a",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/linus-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 982544,
+      "videoSHA256": "035eff8c63a451ef215d96152f2a811f74e45e73434d204d0a4599cfa00bae45",
+      "ssim": 0.997497,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/linus-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 703779,
+      "videoSHA256": "3834abb249a510bb95c102c68876da42b2b5db44c19e0f500d772d3fb92a7e19",
+      "ssim": 0.997612,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "wren": {
     "video": "/dots-kit/motions/v3/wren.mp4",
@@ -515,7 +1307,29 @@
     "posterBytes": 211399,
     "videoSHA256": "b11509ce139c43a42fb1341d5e0847488a156b408d0ea4153e35ea8f82119616",
     "posterSHA256": "3c4bc996fa54aaaa90dbb857626f9bc31b3cd64e985dbb4f1d33c337f7bc3ef7",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/wren-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 858306,
+      "videoSHA256": "89ce4ca1fae6bae64820d43e7a963c9d06560c18bbb93f655deb6c60fa274df5",
+      "ssim": 0.997127,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/wren-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 591868,
+      "videoSHA256": "14268f32007884e274217d8e00b99f507793b3e2ab34798e96ed4935592afde4",
+      "ssim": 0.99722,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "edie": {
     "video": "/dots-kit/motions/v3/edie.mp4",
@@ -529,7 +1343,29 @@
     "posterBytes": 163951,
     "videoSHA256": "be6eddd60951e449ba1fdeb1aae41bdee42860cbb95b7539af1217e7ccdae811",
     "posterSHA256": "caf19d49d64027360c2596f236d65f6e71e8fbe218129326d566bf668f13e230",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/edie-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 636640,
+      "videoSHA256": "f2ec083a5e761c7ebc52c4e1c519ae0a6cb7e4073c8c0e79a0f0d4e0f5f76740",
+      "ssim": 0.997746,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/edie-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 434230,
+      "videoSHA256": "42fa32c46c8a910defba3f2962964c0efa71988241491c7a1727e2229100d77e",
+      "ssim": 0.997831,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "lumi": {
     "video": "/dots-kit/motions/v3/lumi.mp4",
@@ -543,7 +1379,29 @@
     "posterBytes": 194782,
     "videoSHA256": "39c67b65c9bcd4ba7ce8cd91a473f84bb7cdf49c3ff642788170922eb15ff46f",
     "posterSHA256": "43213cf951031c02654140e1b999cb831c5d82166dad650a675909acd172b0ca",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/lumi-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 816419,
+      "videoSHA256": "2f142d579d73853239de33ddc6015e15cd938299b79dd5c27d3de542bb400256",
+      "ssim": 0.997383,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/lumi-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 556796,
+      "videoSHA256": "5ec23dbafdc316b298d03c20d3c4b9b37721a9ccc0e83400c55a943778732a1a",
+      "ssim": 0.997479,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "mochi": {
     "video": "/dots-kit/motions/v3/mochi.mp4",
@@ -557,7 +1415,29 @@
     "posterBytes": 175947,
     "videoSHA256": "c46174bf089cd255b5d3a16b5227139846f72964b39044749f94446c2ba1827c",
     "posterSHA256": "d5145c3a24b012cc7eac7a8a25324de806e6400d9b222d200d6fb6f6a7036e44",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/mochi-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 602875,
+      "videoSHA256": "a93016a3064e8397cc6eef7ca5a51e32f6bfb6531936c0e05808562f132e7c1c",
+      "ssim": 0.997591,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/mochi-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 415426,
+      "videoSHA256": "51099558d8f39437377ec86ea902c8a0fe83261944761b6ac379e66de0161a10",
+      "ssim": 0.997627,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "fable": {
     "video": "/dots-kit/motions/v3/fable.mp4",
@@ -571,7 +1451,29 @@
     "posterBytes": 180997,
     "videoSHA256": "9067b30149c51aecf50d4582754a82649287f00670ba55577d26707d8f7345ee",
     "posterSHA256": "253a849999b681d9c5cee85ba2a0e695e37cc0058c5ee866b42f6dd0d6d41488",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/fable-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 712171,
+      "videoSHA256": "5182f308bb35c39ce05ca7f91d8629ba5b8c19a900d0a828472e292329cd0762",
+      "ssim": 0.997447,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/fable-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 496324,
+      "videoSHA256": "55ee0577d4555f3bfb88dcd57ca7f7be19f347472e1556f2cb47487e6f3778bc",
+      "ssim": 0.997466,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "clover": {
     "video": "/dots-kit/motions/v3/clover.mp4",
@@ -585,7 +1487,29 @@
     "posterBytes": 199057,
     "videoSHA256": "0f5c0abbb440304f129340bd0e80bda88b1467c21aa55e4f8e9148b205331297",
     "posterSHA256": "33840a493021ccaa34700fe08b3c6f67098e94a897a80aa7bd27224032b62a1b",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/clover-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 888157,
+      "videoSHA256": "7c3a3a50be40f1112f9a1edf6d4927faf58dba33b90e4db1672cd437ed6905ca",
+      "ssim": 0.997307,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/clover-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 608557,
+      "videoSHA256": "c631f953c9420c4c3f11e725fa5e7928c45c6300af3334fd7e80078d98ce18aa",
+      "ssim": 0.997352,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "sol": {
     "video": "/dots-kit/motions/v3/sol.mp4",
@@ -599,7 +1523,29 @@
     "posterBytes": 188919,
     "videoSHA256": "41ad87d70dccca8665e4cb188ffbb736318fb1219f3d7bd36d9c780857d658c6",
     "posterSHA256": "fdc9c3107eb2655f00068043d6da2811ac2732fd8f6df407941fc11fde1f2d35",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/sol-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 812252,
+      "videoSHA256": "68316bde381618c26473a020df12ea4ea5a27688580edb4862641b2cb4015551",
+      "ssim": 0.99732,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/sol-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 550884,
+      "videoSHA256": "cd500431af9b5ac6af2e1620accbc6f41d275f22a6949f2445b60a7fbe7113b9",
+      "ssim": 0.99732,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "una": {
     "video": "/dots-kit/motions/v3/una.mp4",
@@ -613,7 +1559,29 @@
     "posterBytes": 209837,
     "videoSHA256": "bbcae95d784bbc288c43d5a71867bc6e96f85a02b8e0e631a48552be81d104b8",
     "posterSHA256": "f0c51a0415cc01aa6210164de22a33ece68280c1cb36e8e2e29352885b1dc251",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/una-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 832542,
+      "videoSHA256": "0ccf86153f4ba195af46218312501fab00fb15e61e856e6f49b7d61b8fa88d63",
+      "ssim": 0.997127,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/una-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 573047,
+      "videoSHA256": "8ba25a02880357d297fae70ef0f70802b7c1477af7e5cd3f8e3ca0da3f8fa114",
+      "ssim": 0.997193,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "dove": {
     "video": "/dots-kit/motions/v3/dove.mp4",
@@ -627,7 +1595,29 @@
     "posterBytes": 181520,
     "videoSHA256": "6cf1ba94cf8796977c070ef95408a4dd76002cd06f3587d7ef3912ce6e03bbe7",
     "posterSHA256": "886a20613f5000a1fb187bcd14e4daede9802d703c2c014509de30b637cac553",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/dove-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 723899,
+      "videoSHA256": "6dac9eb98efe926072f16b55ca21d0aa2cc571eba9c31510858d2023afc7799d",
+      "ssim": 0.997368,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/dove-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 484629,
+      "videoSHA256": "ed2f3666d0f93bf22e3cafec1668ad26f72db7c98f4395431a52b796cb380e9b",
+      "ssim": 0.997455,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "pebble": {
     "video": "/dots-kit/motions/v3/pebble.mp4",
@@ -641,7 +1631,29 @@
     "posterBytes": 185559,
     "videoSHA256": "11ff6b058333515e74fbe305b519551aff5f24ec1b8d50a7594c9bdcf4d35949",
     "posterSHA256": "6cc36c30e0c9fdbb14167848cd08d62be4d2d7cacf696b0f067fb2c848088ac4",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/pebble-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 707407,
+      "videoSHA256": "47108e73d0008212cd3c410871eea7a56335ffc549253695bd288ddc833e6fc6",
+      "ssim": 0.997636,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/pebble-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 492469,
+      "videoSHA256": "efef7bf6d71254e38a4ee7b04aa00c7fff994cb32cad031dc1b1f00a26665e8e",
+      "ssim": 0.9977,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "kiki": {
     "video": "/dots-kit/motions/v3/kiki.mp4",
@@ -655,7 +1667,29 @@
     "posterBytes": 176927,
     "videoSHA256": "66aac42d560e80978eb545b1d6de984a6132dd1de16ac2bfa5f963092059a57c",
     "posterSHA256": "7d665681cc49aa540625eab8ae2b309fb7dd15ab641836fa52ff16773734c965",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/kiki-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 774663,
+      "videoSHA256": "a543477ebc8437898d9c9613d27d99e04f57ac3df4c44548cae2569cc3966529",
+      "ssim": 0.997652,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/kiki-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 521115,
+      "videoSHA256": "617ec14eed5191d572582ddb6fac5688d31f1f0f36fe343f99a1fcb94517e48b",
+      "ssim": 0.997744,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "mallow": {
     "video": "/dots-kit/motions/v3/mallow.mp4",
@@ -669,7 +1703,29 @@
     "posterBytes": 177016,
     "videoSHA256": "8a14868fc59f1aa19409bbb7c23d1a5a93f94abb6c9d27df34bcb46d45b485de",
     "posterSHA256": "74687a7a940ddb6003a8c08669ba4398db484f22831ad71bce877951bcd8f34d",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/mallow-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 686204,
+      "videoSHA256": "af2e318c379766666bf6cf8f36620ca4bd041641406811276cd6b086e76a1f29",
+      "ssim": 0.997722,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/mallow-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 463068,
+      "videoSHA256": "9e4a9f96a9752bc4b9b9ac01c0336de5f63e39c3ba26531ad65b2515784a6fc3",
+      "ssim": 0.997672,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "duke": {
     "video": "/dots-kit/motions/v3/duke.mp4",
@@ -683,7 +1739,29 @@
     "posterBytes": 164760,
     "videoSHA256": "34945358558964f6e97ea5382f01b658566ddfe03b9306d50d986f4001ef1d1f",
     "posterSHA256": "77b2af378419d4df2d55c073956f119af9f8b02dc78f5a932c0d69fd872d9066",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/duke-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 714503,
+      "videoSHA256": "abf5e7ff13d86adb9e231ecf99b76d383e081f0e991f1e4f30f633c5dcaa34dc",
+      "ssim": 0.99782,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/duke-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 494703,
+      "videoSHA256": "109069c62b00e42f3ac25abba49096b422a41d65973d52247baedd498bf2ae78",
+      "ssim": 0.997854,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "cleo": {
     "video": "/dots-kit/motions/v3/cleo.mp4",
@@ -697,7 +1775,29 @@
     "posterBytes": 180104,
     "videoSHA256": "7e919aa7a5994ce8f8b257611c02fbcac7c24a292bb896f64b0f36bd427b638c",
     "posterSHA256": "ac98a9b173be7fdd572afd3d5fbe0a94fbddda2a07e4de3275a4e14930408a66",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/cleo-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 730100,
+      "videoSHA256": "fbdaebace1e44433742935299e2a36c592d35263778183de3afb854e6bf96fa9",
+      "ssim": 0.99755,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/cleo-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 501336,
+      "videoSHA256": "53f94cd365e1ab5a18eac02f14788cd6c634ebb63e0a0e5c240efd5ef463f360",
+      "ssim": 0.997579,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "archie": {
     "video": "/dots-kit/motions/v3/archie.mp4",
@@ -711,7 +1811,29 @@
     "posterBytes": 164767,
     "videoSHA256": "a620e3e9c7b38c4e90da5cc4ea9cee06614cc4d905e677c2fcc05eacbc686f52",
     "posterSHA256": "ba8a8a01f6a317d67f35f070c60120c3b8d430ddd7dfc6c736243cdbf7c2e47c",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/archie-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 611467,
+      "videoSHA256": "4f32030e49b6a7d62b0c7af2fc03c127babbfa36b57a6a59b0e37e430e4ce9df",
+      "ssim": 0.997894,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/archie-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 425708,
+      "videoSHA256": "ffcaf6d13f81f12c8126e27f4afab843a1bc6df79bdead1b6133581cbbc26e60",
+      "ssim": 0.997934,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "dottie": {
     "video": "/dots-kit/motions/v3/dottie.mp4",
@@ -725,7 +1847,29 @@
     "posterBytes": 196842,
     "videoSHA256": "367949d32629aafb86fc077105748b2b8ad5efc7cecf75253a1a291c2653af23",
     "posterSHA256": "76fbbfeeb9269c6e10285f9b298a82b079bcf7bf521cf42f8e2443f277676f62",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/dottie-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 820950,
+      "videoSHA256": "bf44d7028f311695f905fb0b5c6d6b96dae49045f03816c2925e9b5675cfe602",
+      "ssim": 0.997283,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/dottie-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 557641,
+      "videoSHA256": "b06ac6a1798acfeb030c7c5d171d12c873bc091d6b00de478cb972e3dd7817c1",
+      "ssim": 0.997294,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "percy": {
     "video": "/dots-kit/motions/v3/percy.mp4",
@@ -739,7 +1883,29 @@
     "posterBytes": 198441,
     "videoSHA256": "ff70dda08e92a0604d0b73183838d1947f0260a8a44480591a643ba85ac9ba53",
     "posterSHA256": "61bf190e81ca32196f25f24630578359796f950595f8e11a4823646615da6e0e",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/percy-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 895927,
+      "videoSHA256": "a0f249f556f4779ce627a6ac5896809bc7532f8d58a842ac4140aafcb6f9a9c4",
+      "ssim": 0.99754,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/percy-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 623915,
+      "videoSHA256": "1eb725a579dfccdeb15a17881981de6a0da66f63b43737ba73fca8d043a96736",
+      "ssim": 0.997659,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "gigi": {
     "video": "/dots-kit/motions/v3/gigi.mp4",
@@ -753,7 +1919,29 @@
     "posterBytes": 164067,
     "videoSHA256": "c7a3000246825b6a11dbe50fc566d905e7a9bf5060564d63743bccd896c0f067",
     "posterSHA256": "114a406023f32de26513a7a3ad4686ba0f7b654a232fd946cb991c20e5e70b0d",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/gigi-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 745528,
+      "videoSHA256": "0f0f6c9bb7afdfb3f751b211961c9d219a0f25d3616b7265b2fa3b313f3c3a26",
+      "ssim": 0.997836,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/gigi-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 511652,
+      "videoSHA256": "4ba7922b0594f634e6e0cf40c1417d31130b780557b3ec939102c7ea9011987d",
+      "ssim": 0.997918,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "rupert": {
     "video": "/dots-kit/motions/v3/rupert.mp4",
@@ -767,7 +1955,29 @@
     "posterBytes": 183045,
     "videoSHA256": "6db057bcc246c3021959ee30f2ccd9607a66c55c1bd81180dc0d58e565e9a424",
     "posterSHA256": "2628405273459a0d1c9b3ba416f3b39bee8906b06a976cf72343435a936b1c98",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/rupert-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 742982,
+      "videoSHA256": "a0f052351d43f17cd325ced2e05022c7d2ab6d8122f4f3cad5649ad754871dd5",
+      "ssim": 0.997661,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/rupert-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 497753,
+      "videoSHA256": "30e62155e9d7a6784b70aaa8ea4f586ae1080ee1ce3f07fb542dcae89ef83e64",
+      "ssim": 0.99769,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "estelle": {
     "video": "/dots-kit/motions/v3/estelle.mp4",
@@ -781,7 +1991,29 @@
     "posterBytes": 178461,
     "videoSHA256": "6db224c3daac4073a4ec23dafc311c6c8d257864cc72294d51fe9baf092b205c",
     "posterSHA256": "ee8a5b603b80eb0d53931a3a46776b1066fda48e553dc097345116a6f25fcd35",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/estelle-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 842252,
+      "videoSHA256": "687e6473ac700d4e68f5e994bbbc7bf45fa188b977ab3a6394b9066ab5b5e522",
+      "ssim": 0.997289,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/estelle-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 581421,
+      "videoSHA256": "d2a575475641acbc00ddf4e752ada9d6059beba323945e0ddd8c58141ca6499d",
+      "ssim": 0.997345,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "teddy": {
     "video": "/dots-kit/motions/v3/teddy.mp4",
@@ -795,7 +2027,29 @@
     "posterBytes": 176609,
     "videoSHA256": "927646eca44408297d6701d987ed03d0d6945a071dea816571cbc87443b1e2c8",
     "posterSHA256": "031dd96b643f79ff3aaa6eb9a72ef8aac6a254fa9db3e8858a781fc28c74ccb0",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/teddy-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 770241,
+      "videoSHA256": "45b58ed5f75ee3b0fc5925254561d0410350560c2cee3788d499e608ad895fe7",
+      "ssim": 0.997803,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/teddy-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 538684,
+      "videoSHA256": "8f646d25dff525a415422ee3763d4887bb22f9007e16bcecffc5c89d23650913",
+      "ssim": 0.997889,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "rex": {
     "video": "/dots-kit/motions/v3/rex.mp4",
@@ -809,7 +2063,29 @@
     "posterBytes": 178607,
     "videoSHA256": "b16629ceaa15d89f8ed63b853df02e5ecfaa5883a20595b233964cbc06ec3d97",
     "posterSHA256": "5c6661d07f441bdf3442bee0fb7ca59bd2394cbab9a3b471b32cd5b9e089b1b8",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/rex-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 661443,
+      "videoSHA256": "632c671d329889715193e56c2f231aba03e781d889723815fc0fdd6619e6e6d2",
+      "ssim": 0.997555,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/rex-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 465880,
+      "videoSHA256": "16a7ff3d8b63eaf51f299273f0961fa906e71bf22c1e79eb6e5a1340bc49a903",
+      "ssim": 0.997613,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "watt": {
     "video": "/dots-kit/motions/v3/watt.mp4",
@@ -823,7 +2099,29 @@
     "posterBytes": 192925,
     "videoSHA256": "528f843fd07102145e2691d71f36c017ec0d0cb38d2f4378f653f6133c13cc1f",
     "posterSHA256": "ab7a8fdecfea4042aaa2e4c14326f48c9ceee881526ae99fa195c7acdce74c73",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/watt-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 756899,
+      "videoSHA256": "10d48fe101057bc59c55e3e161705cd43896ce2589ff2ffa21e0c1f39dd20573",
+      "ssim": 0.997488,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/watt-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 534850,
+      "videoSHA256": "c306d53b5076c3c3a9be8482ce0d9227f825eb3096aa475c661c8b61078f59f2",
+      "ssim": 0.997586,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "pixel": {
     "video": "/dots-kit/motions/v3/pixel.mp4",
@@ -837,7 +2135,29 @@
     "posterBytes": 190852,
     "videoSHA256": "fcb28112fbcb7a75d88992d73c075fec9de2a7e83aeecb695c9a81356559f9ff",
     "posterSHA256": "d7449888033e18add935957ed55160ec8c78ccdf1ad1f7f14fa52a6da51b8bd4",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/pixel-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 835081,
+      "videoSHA256": "0fe0bfdcfaeb244847745111795f584795cd42ecb26b0fc2f21c6afd63537d62",
+      "ssim": 0.997363,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/pixel-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 564020,
+      "videoSHA256": "70ede424239126e481d83a65ebe8db21a9354e561cf3b22c250550908630f901",
+      "ssim": 0.997386,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "nova": {
     "video": "/dots-kit/motions/v3/nova.mp4",
@@ -851,7 +2171,29 @@
     "posterBytes": 154633,
     "videoSHA256": "2a3f63832ef2e0ab57675fe8fee3ef86374b352d2fcf189237a78539b6b58d6a",
     "posterSHA256": "10cf0056940ec3f2ab7f90705d6c5c89bacd68f77baf0aa3cd95a79d1001129f",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/nova-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 623495,
+      "videoSHA256": "1ba81ed90f6c9f3c391af3878fc0431ff2c70d67bd9dc58182b9e1e7db7dc636",
+      "ssim": 0.997909,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/nova-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 428070,
+      "videoSHA256": "30117fc9c51b0b855aaf861effb3ad4bd92ccd642166dc70fd38a3c650f01c3e",
+      "ssim": 0.997942,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "fizz": {
     "video": "/dots-kit/motions/v3/fizz.mp4",
@@ -865,7 +2207,29 @@
     "posterBytes": 178531,
     "videoSHA256": "1d1e523d90223e26d922dedf0c3af9686458876ebd7ba637d5e92ad1b6ab6b06",
     "posterSHA256": "bd8b86e6b2a089b46f5e6ca8a1c2ba37b86ad51b2cbb38bd79696ff975605fd7",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/fizz-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 780048,
+      "videoSHA256": "5edec7bc87391ea598a62abea8335629680a7299850d9ba929f9fd1844db33a0",
+      "ssim": 0.99747,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/fizz-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 523727,
+      "videoSHA256": "3d6eb45da611977e7767420cdcfca93780ebdc3803b6f78b9063c79a3b749f01",
+      "ssim": 0.997425,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "dot": {
     "video": "/dots-kit/motions/v3/dot.mp4",
@@ -879,7 +2243,29 @@
     "posterBytes": 184481,
     "videoSHA256": "d045eda442db607c38059d1e75821b11883a8938da787d1313a94456f0c02a6f",
     "posterSHA256": "418a0f0ca6cfd6e71edefba0e6d51ec0332b88cf786ed84d0c6f7f566e2c5148",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/dot-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 769341,
+      "videoSHA256": "0db3f103a7652e585d8ab333e080c6cb21758e7a77f2777c7dab3340b4310044",
+      "ssim": 0.997651,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/dot-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 545596,
+      "videoSHA256": "606932074041e80cb46af17794e0f45a8a48568ace9d2d589a5d1d772ec6acc8",
+      "ssim": 0.997779,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "flint": {
     "video": "/dots-kit/motions/v3/flint.mp4",
@@ -893,7 +2279,29 @@
     "posterBytes": 206541,
     "videoSHA256": "38f72c2e21af0fd7c908758d41ee98b9a8a9c7b8f9b9619250ef42c397fc20d9",
     "posterSHA256": "4d455e73e78858f7a79a662ce80ac93d6e776785439611cf7c0d30b495640e5a",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/flint-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 1279195,
+      "videoSHA256": "e9d66c8d3673fc0c8391ba10c5734277d0fe5f77ab75b01da3f89a77ed9461fd",
+      "ssim": 0.997615,
+      "deliveryEncoding": "h264-high-crf8"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/flint-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 825308,
+      "videoSHA256": "0db6776f5262ea44a71ff7f700d23aa782bea8f6b0ce725bedb57f351a15d771",
+      "ssim": 0.997628,
+      "deliveryEncoding": "h264-high-crf8"
+    }
   },
   "zest": {
     "video": "/dots-kit/motions/v3/zest.mp4",
@@ -907,7 +2315,29 @@
     "posterBytes": 189194,
     "videoSHA256": "355069f5dcd1448cc1a4124e8d8500817441bc555aac37964095334a5224ce93",
     "posterSHA256": "6959ddd05ceaf6526c9d5d6a7f8db0be5e0e75c1349c45e1c02fd872438dc4e2",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/zest-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 1194682,
+      "videoSHA256": "b92237a8c41ef0bb7b6691824eb7e72d55d78e3b343a319b0d18a18a6a0651ec",
+      "ssim": 0.997602,
+      "deliveryEncoding": "h264-high-crf8"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/zest-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 784105,
+      "videoSHA256": "bab260a07065cd85f7aef18a612d52aca81b3873096449ca03fcec47747a8b5b",
+      "ssim": 0.997585,
+      "deliveryEncoding": "h264-high-crf8"
+    }
   },
   "sora": {
     "video": "/dots-kit/motions/v3/sora.mp4",
@@ -921,7 +2351,29 @@
     "posterBytes": 176386,
     "videoSHA256": "af839c384997de4094fc5e9fff342d8391b3ca1b75390e59e519e7ef53058ad5",
     "posterSHA256": "276063ab083fe641e572dc0db02f6508261bf12b4526738997a296955e62a45f",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/sora-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 768279,
+      "videoSHA256": "4342be68121542e79e822fccecedda384bdb1a9815f9a5c39d11a3c669ed3b30",
+      "ssim": 0.997546,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/sora-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 532025,
+      "videoSHA256": "5cd55b468a05856df2e385010a826873d2181c318c2af0356bdc64d7f76c6092",
+      "ssim": 0.997587,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "pico": {
     "video": "/dots-kit/motions/v3/pico.mp4",
@@ -935,7 +2387,29 @@
     "posterBytes": 175907,
     "videoSHA256": "b061023c47a71ee5357e49cff6e4cfdf76f053424b34496728acf2515358bea0",
     "posterSHA256": "a819cf4e72048fa874cfa73a1c6218212ee9df638d88ae4c7ff9fab2a2d99046",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/pico-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 679946,
+      "videoSHA256": "080a4c9b283104457ce4c5b485cea097ad24fd9633c17f05cb32463ec3220cee",
+      "ssim": 0.997694,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/pico-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 498519,
+      "videoSHA256": "6d39724a73fe6cfea8d2bb0890a758d88cf46f8f5cae8a9f6b2e1b20c66837aa",
+      "ssim": 0.997785,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "saffron": {
     "video": "/dots-kit/motions/v3/saffron.mp4",
@@ -949,7 +2423,29 @@
     "posterBytes": 173418,
     "videoSHA256": "d83ef754fde5ad11386c90c2e8fd4f456a72c2fcc619f0a5dbcccc3040a72e3b",
     "posterSHA256": "8ae9309fcb7fe75ece0ff5866a0bb8f8b782744311a918b4a37c8726c26a3455",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/saffron-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 795608,
+      "videoSHA256": "12c65ab0e5257eda29970df5661bc2419be253833f4f72776df2155fb451029e",
+      "ssim": 0.997294,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/saffron-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 540960,
+      "videoSHA256": "01125f64f6884df9212ab7795b9a3978492433babc179d6a45f85e97baa3cc1f",
+      "ssim": 0.997281,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "scout": {
     "video": "/dots-kit/motions/v3/scout.mp4",
@@ -963,7 +2459,29 @@
     "posterBytes": 188558,
     "videoSHA256": "03dbef5ecb68ba20a1f3482a3d2d22e7bdd7a786d094bbc6206e4e7219f19a94",
     "posterSHA256": "d888e1f44d66e7d384d9a395881530f368ee035fa13279d8de5284d327e3a011",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/scout-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 788174,
+      "videoSHA256": "9da94b6bb8ed8c2124f616c5eca33c3a33cf261aff07271296f38cc2de37fc9e",
+      "ssim": 0.997546,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/scout-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 558997,
+      "videoSHA256": "762d2f89411dd48324f5021b2f6da1223b096fdf7705c762e77d1a65793edba0",
+      "ssim": 0.99756,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "pogo": {
     "video": "/dots-kit/motions/v3/pogo.mp4",
@@ -977,7 +2495,29 @@
     "posterBytes": 158373,
     "videoSHA256": "da0fd369a6ba979114a0ef939bcb7b4b1a4c2dc95f16673de496056732534311",
     "posterSHA256": "64758a06d138f1d91d88e2407d2e85661c991e41c6ded97db3905b6978f9bc6c",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/pogo-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 578814,
+      "videoSHA256": "592ab5d5b1b9ced8270f96c735bbb74990e379a65589c121c6963faf298e3c1a",
+      "ssim": 0.998039,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/pogo-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 392697,
+      "videoSHA256": "7fcb49256a3375182fda6d3a52b3152bd4533a2e8c258f380cafd35d4395dd0e",
+      "ssim": 0.998014,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "sunny": {
     "video": "/dots-kit/motions/v3/sunny.mp4",
@@ -991,7 +2531,29 @@
     "posterBytes": 176615,
     "videoSHA256": "7e5c7883085eecbd74619b2fd4d9bb60408b2f23585f77365bf1e30caff09fac",
     "posterSHA256": "b7779f93908c52585fb5286240641360bd80f69124618218a08aa8e840dcc1d4",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/sunny-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 735661,
+      "videoSHA256": "a49d6ca4bcaee17fcf5f189828a604cf21b2303ce8f5af00350263492afc2451",
+      "ssim": 0.997678,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/sunny-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 504652,
+      "videoSHA256": "6f93568146f33015449e02df220864741c59dcb915a92c7223b4b23fb7720296",
+      "ssim": 0.997687,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "nell": {
     "video": "/dots-kit/motions/v3/nell.mp4",
@@ -1005,7 +2567,29 @@
     "posterBytes": 177756,
     "videoSHA256": "e180bdbc0c1258ab119b0d69e95973c4e6a227eb860fe795a5b48d348c0b10cd",
     "posterSHA256": "dbdf7032b48e5cc2a33c3300638afc771385aa0fc30f940f4444e4f0601e73f5",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/nell-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 753364,
+      "videoSHA256": "df9b3c263c5dd253982ea5e27843e3770b46bd43eec7d86f305f24c027d1a8a2",
+      "ssim": 0.997539,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/nell-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 526728,
+      "videoSHA256": "c538e4fde1df42767f691302480d2a0e0df35cfc024687e38f5ba07d6828f379",
+      "ssim": 0.997564,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "taro": {
     "video": "/dots-kit/motions/v3/taro.mp4",
@@ -1019,7 +2603,29 @@
     "posterBytes": 168613,
     "videoSHA256": "d2fa20d23d1377fcdfa003f0026c6f38c7a1d249e834355ab16e51538095db30",
     "posterSHA256": "84d4887d8a3df5a4562e68959c9677e5b958e937f2d5a8fe02db2a86213890aa",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/taro-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 566429,
+      "videoSHA256": "5a90dee7db6d7dce132a0f60197a6205cabbadc1aef5121faccd3ef26b4d7560",
+      "ssim": 0.997641,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/taro-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 394342,
+      "videoSHA256": "92be1c3c591b45e62339486f9dd2215235b2bd3083301edd204c92874b703509",
+      "ssim": 0.997655,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "rio": {
     "video": "/dots-kit/motions/v3/rio.mp4",
@@ -1033,7 +2639,29 @@
     "posterBytes": 158896,
     "videoSHA256": "dc881d64b11feb98af42c05f923e34bdef9934a65ae1e2c9840246fdeb455b53",
     "posterSHA256": "72949b144228244d8912d3001b9d297ba2c8d2168381127b651c94dd622253ef",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/rio-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 652952,
+      "videoSHA256": "38b77186957c34302f8dd3e0a6b1945572011f985cf502a91711902bb865f96b",
+      "ssim": 0.997861,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/rio-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 434506,
+      "videoSHA256": "961ca71ca5d2973ba374bac63dbde7ea32efab099ff1ecf35af06c2df0379d7e",
+      "ssim": 0.997915,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "birdie": {
     "video": "/dots-kit/motions/v3/birdie.mp4",
@@ -1047,7 +2675,29 @@
     "posterBytes": 195159,
     "videoSHA256": "29fc69cf30a41d23a302f26b1d7231b9ffb5aa940a4b5d93b701fdd495a4a10a",
     "posterSHA256": "5103a02bc42091bc574b53285330502a82ee4d16789d6821c7df89940fc9e52f",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/birdie-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 809047,
+      "videoSHA256": "0564c24f4a19fc25d0b7c4310480d5c6989b55c27bf27ff8322aeb0fb2ad817c",
+      "ssim": 0.997571,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/birdie-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 574449,
+      "videoSHA256": "c50233089202815b73324826f61a67fcdde1d3005e7f3f7d8ed7188b718d2ffc",
+      "ssim": 0.997649,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "wally": {
     "video": "/dots-kit/motions/v3/wally.mp4",
@@ -1061,7 +2711,29 @@
     "posterBytes": 155808,
     "videoSHA256": "3d51c04bd0c8ed36d64427a59214d5c4138e24a1fdf77accff27d78eb3653f92",
     "posterSHA256": "495d5f528ac01aaa002264afeb951a38ffd52fa12c1b746b13db8afa9eb67259",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/wally-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 606555,
+      "videoSHA256": "ed1a8927832f0deab53140431e911aad83495ddc655390472414c1ace6a394e7",
+      "ssim": 0.998184,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/wally-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 455152,
+      "videoSHA256": "7aeb8746eb0caa36e735d852e09ee8192cd573bc954f00b2d8fbf6e572c32b5b",
+      "ssim": 0.998164,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "mabel": {
     "video": "/dots-kit/motions/v3/mabel.mp4",
@@ -1075,7 +2747,29 @@
     "posterBytes": 171218,
     "videoSHA256": "382da5e105eeeab363bea01f70097626606a6e75ad286b4b2cc7c1f02f094d0c",
     "posterSHA256": "4d194e4d797d99b7220d0755fd8721849092fe4b2b4a5df9ca2f5a1f6912fc1d",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/mabel-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 631115,
+      "videoSHA256": "04abc4499ba3288efb0d4046304ebfa6b0f31a024b663b1a7d28b0bdf2e41bd9",
+      "ssim": 0.99785,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/mabel-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 448666,
+      "videoSHA256": "82921628e952db7f8088c33741acd90f72f063a180d3aa0ecae4d601450cb918",
+      "ssim": 0.997902,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "otis": {
     "video": "/dots-kit/motions/v3/otis.mp4",
@@ -1089,7 +2783,29 @@
     "posterBytes": 150695,
     "videoSHA256": "15f56c9efc2ef71bce494a61ffdd7b6b792a5b4e3ceb17045555ce30958d9039",
     "posterSHA256": "919cc35eb90220b9d94dacbe8763776328243878ed06df83106cbe250f8795df",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/otis-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 607541,
+      "videoSHA256": "fd90ce1488d4d7018adf9bc27c456d0ed8b5cdd793e3ce77aced6ebc8957f5e5",
+      "ssim": 0.998079,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/otis-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 413764,
+      "videoSHA256": "76e1c4a6b5fce27746dddcd383fc6e70533e41f42e6740949c454529f3d8cd50",
+      "ssim": 0.998143,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "tutti": {
     "video": "/dots-kit/motions/v3/tutti.mp4",
@@ -1103,7 +2819,29 @@
     "posterBytes": 180770,
     "videoSHA256": "964c03394340b4e7bb260d083a957257b36d20cef7dae5ce13bb96e60458b843",
     "posterSHA256": "feba24ea16e7abe8d44448186277bf308d711990f4261261d6568faff01fd7a9",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/tutti-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 831279,
+      "videoSHA256": "764c91126f9d68dc0b00b8d2e0366b0545ce09abd2f822c15d4a25ac37388f03",
+      "ssim": 0.997612,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/tutti-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 574527,
+      "videoSHA256": "21aef30046de338e15e40c3f2873f93a33b19ae480e055d23059d73c0c189121",
+      "ssim": 0.997676,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "juno": {
     "video": "/dots-kit/motions/v3/juno.mp4",
@@ -1117,7 +2855,29 @@
     "posterBytes": 187186,
     "videoSHA256": "b74a51aa3326682abe6f5044bd53c02f0851c24e0ccaffd1beccec2a0e9c26a2",
     "posterSHA256": "8f4ceda9e653115a2ab553be64fbf772d5dc7bf103ff5180d8be3ea128e3bc75",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/juno-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 776801,
+      "videoSHA256": "dbe1d70618db71a3b6150bdc1bbaacc0d1a967a5e035bfb7a72a44980f89c8cc",
+      "ssim": 0.99757,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/juno-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 532846,
+      "videoSHA256": "349cdee26234c916808cbbf5ea6feae07474039233509d3acce5b2804ee8fa48",
+      "ssim": 0.997632,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "puck": {
     "video": "/dots-kit/motions/v3/puck.mp4",
@@ -1131,7 +2891,29 @@
     "posterBytes": 177440,
     "videoSHA256": "84506c601db34cd8ba5dd7cc7cf4cc09b11ee30f079cfbddfa93d444e1134053",
     "posterSHA256": "31110f1c5d77783f013636094e6ced1897640aae8f9f4b31a699cf5d42593278",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/puck-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 711921,
+      "videoSHA256": "1c2fb910572252a4cbedff8fcf7675103aa6f1e1d9f6d33c222125ae6bbc3a73",
+      "ssim": 0.997768,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/puck-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 488798,
+      "videoSHA256": "c38aa362ecbd8ca2b929349672c6cea89eb55245ef1959d1505ecf5b77339372",
+      "ssim": 0.997819,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "gumdrop": {
     "video": "/dots-kit/motions/v3/gumdrop.mp4",
@@ -1145,7 +2927,29 @@
     "posterBytes": 156290,
     "videoSHA256": "b0d53685fac8ff5977b26563b4da734d679e6a257b68b8ce808882df4239dd3c",
     "posterSHA256": "61823245c11da3cbf2d009842d561ec5774d9da0bc1624c0b14d58c3fc63fcd1",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/gumdrop-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 644522,
+      "videoSHA256": "04979ef2c20900ca11d78719bad11b625c89320d8ad66344e7d5905f6cd64943",
+      "ssim": 0.997776,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/gumdrop-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 446678,
+      "videoSHA256": "d91bc6f0a412691d9812bbd4b827abe2c798d179433043288a2418bafee4cbb7",
+      "ssim": 0.997824,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "rocco": {
     "video": "/dots-kit/motions/v3/rocco.mp4",
@@ -1159,7 +2963,29 @@
     "posterBytes": 191520,
     "videoSHA256": "f2724e778913881d95587a84d04b7e215f93142903f753d2ec2b2a98604b728e",
     "posterSHA256": "9a539e7e495b3555992fb06c525b386362dd41c73acbce476b592c5d2f4a7c2e",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/rocco-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 687756,
+      "videoSHA256": "e65f601a4f0b79ae7bd32e809e09306cf9999f4f491946b099c4923756c39839",
+      "ssim": 0.997437,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/rocco-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 472323,
+      "videoSHA256": "c831f5a0878fb7463dfa31296864a660c6f489e5054853aba7fdfdaa82ccf7d5",
+      "ssim": 0.99746,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "nori": {
     "video": "/dots-kit/motions/v3/nori.mp4",
@@ -1173,7 +2999,29 @@
     "posterBytes": 179318,
     "videoSHA256": "be5c44dca1afd29d0a2772e6d44bb5ddc9eae1f320a9c06d9c46af927634517a",
     "posterSHA256": "71ec883729abf63a5c43923f555cfbfb2b197d92f759d7165979bc9e0b8f23a3",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/nori-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 646917,
+      "videoSHA256": "d9afba40f42a602a911a38592eac7e9a6cbdc6b6d9616455d186a615a3328d0c",
+      "ssim": 0.997454,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/nori-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 433725,
+      "videoSHA256": "fb9f5438151a647f605cc0029169f70194ca906cba0498ae931d65f1eeaf6a7a",
+      "ssim": 0.997402,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "peaches": {
     "video": "/dots-kit/motions/v3/peaches.mp4",
@@ -1187,7 +3035,29 @@
     "posterBytes": 189304,
     "videoSHA256": "ab610771f77ec093b887d6f0f638bbd1f9ab3c827d6e07c326cd74542a4253e2",
     "posterSHA256": "929287527e17102f92652041d4cf92485c004ac4d4508e0d6b1b2081c113026f",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/peaches-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 766973,
+      "videoSHA256": "0b8737f8ab71e28d03a78aae3503a6e8262f17bfddf26626a54a10e8e37a8902",
+      "ssim": 0.997318,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/peaches-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 519099,
+      "videoSHA256": "612cf116d210c1691e4ec9e883d92211d176b2ea67947862d4e4ad816f7cc065",
+      "ssim": 0.997344,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "bowie": {
     "video": "/dots-kit/motions/v3/bowie.mp4",
@@ -1201,7 +3071,29 @@
     "posterBytes": 164902,
     "videoSHA256": "fc26a7e5f3720c7287c119cf149846d04b864f3327563d8949c629704bd5c80f",
     "posterSHA256": "acbe8ee101c9355e0dcb8b36afe0a719c654dd7566c29487cc64b1849364d145",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/bowie-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 632875,
+      "videoSHA256": "bf49bd2c0a9188b0816f756c3544fa41bff0841a3d9011654bb2736c0c7d382d",
+      "ssim": 0.997779,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/bowie-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 424805,
+      "videoSHA256": "1c9b66cb5c0f477ab937215c75ca3af9a4b8758be6dd8d38dea9412bdf1857cc",
+      "ssim": 0.997793,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "taffy": {
     "video": "/dots-kit/motions/v3/taffy.mp4",
@@ -1215,7 +3107,29 @@
     "posterBytes": 185905,
     "videoSHA256": "6a4f136b2bc811bb54741b65521cc5e76f3403ff972ebbeaac3d0d6239fbeaa1",
     "posterSHA256": "55e20d2389680ab0beec73b05c5414366497a50df4ec37965ba777d3ac00a221",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/taffy-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 813079,
+      "videoSHA256": "59bffe250a14f8aba680ee495baf37c84460f3260682d9a567354e070b2abeff",
+      "ssim": 0.997021,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/taffy-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 551801,
+      "videoSHA256": "c246acbcdfec609d7ca562226428d8bb175487ac13d60236e5ddd74709319fda",
+      "ssim": 0.997092,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "moxie": {
     "video": "/dots-kit/motions/v3/moxie.mp4",
@@ -1229,7 +3143,29 @@
     "posterBytes": 193596,
     "videoSHA256": "2790a08e227996c5ece8f000a8ee849a780da04c09e02c18be0a59b22438b042",
     "posterSHA256": "759f2e1e032a0575f5ab7e15eb9b75192e9bc5d9a77d042a8ac780fa76430de5",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/moxie-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 819598,
+      "videoSHA256": "4b290d71943b642a59f2b08442823a4eb72846273dbf33fe2a4af337c19130aa",
+      "ssim": 0.997258,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/moxie-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 577715,
+      "videoSHA256": "ea59a083e611cc5a273989f9099eb827be6c9d54baee2b0123598806b7d3ab80",
+      "ssim": 0.997364,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "halo": {
     "video": "/dots-kit/motions/v3/halo.mp4",
@@ -1243,7 +3179,29 @@
     "posterBytes": 226995,
     "videoSHA256": "b6572570b2a66fa49b194bce707694023cdd3c8b2cdf4498d1475ece0e401161",
     "posterSHA256": "f881e95d48aa3584a929f8a03dcbad0e1812919ed2d8464aa9647aa014cec32c",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/halo-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 1529893,
+      "videoSHA256": "931e4af7c2cb330303ce3c6334151508af0bfc2f1dcb6806646c371e9e09c548",
+      "ssim": 0.997004,
+      "deliveryEncoding": "h264-high-crf8"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/halo-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 1018537,
+      "videoSHA256": "a640674306092a2b71d269506ad75d34408414d766f8c00903339127b328cb6d",
+      "ssim": 0.997108,
+      "deliveryEncoding": "h264-high-crf8"
+    }
   },
   "orbit": {
     "video": "/dots-kit/motions/v3/orbit.mp4",
@@ -1257,7 +3215,29 @@
     "posterBytes": 155839,
     "videoSHA256": "76bd31bd0af1148ddb67f77e0a6597be1609ed756eedb60c7d94a87e3c2fb331",
     "posterSHA256": "846c1e50a0bfc96f826483a612ddc05a7249257fd2448baa5a298b9a0b2335bb",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/orbit-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 537846,
+      "videoSHA256": "b4f7fdda2ca040708c775085d1095ced15c21181f66e80acd03ec10dffb39784",
+      "ssim": 0.997969,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/orbit-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 410365,
+      "videoSHA256": "e361965119697fbb740b0f731eecdaecfda2122bdf251178b61e51fff7eb707f",
+      "ssim": 0.99805,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "prism": {
     "video": "/dots-kit/motions/v3/prism.mp4",
@@ -1271,7 +3251,29 @@
     "posterBytes": 187967,
     "videoSHA256": "2a2ccc131c8c992ae80be4d380221e9271c46d9565fa4eb1e35df64a97d32642",
     "posterSHA256": "8c3b5ddcac7207ee524c99d8eb0fc14453232127602fd652327e1279cacac14f",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/prism-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 820312,
+      "videoSHA256": "a8da5f7bad9c658735b7c195efc711e6f3662749b983f5312ada4d32781400d5",
+      "ssim": 0.997454,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/prism-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 552125,
+      "videoSHA256": "7d7e428830e5fa4956a5d721a18fbd4ce9761bc33b7e996d2c7e279db40821ec",
+      "ssim": 0.997446,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "opal": {
     "video": "/dots-kit/motions/v3/opal.mp4",
@@ -1285,7 +3287,29 @@
     "posterBytes": 176098,
     "videoSHA256": "840c2f28ef221ff6faf9f9c65b64052eb7eb09cb27b20f750440c5e93881c5f9",
     "posterSHA256": "7d145c2ba0e4f1c41d29297c76fe78fc875353ba83a62b8bd40bf8c4565ff094",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/opal-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 791013,
+      "videoSHA256": "f1d61c2c7a76a98c9e23308d2bc5cf466c53368188165a94b0fea8f1c0fb2b3e",
+      "ssim": 0.997511,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/opal-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 528131,
+      "videoSHA256": "1c00fb229f14871838f1041aee7a10f946493483e76bc5cd3555e29d9f5c131c",
+      "ssim": 0.997496,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "aster": {
     "video": "/dots-kit/motions/v3/aster.mp4",
@@ -1299,7 +3323,29 @@
     "posterBytes": 186816,
     "videoSHA256": "84e9014dbdcf3a753728121e6776dddaf31b38230a74d359fae04a0d4d716e57",
     "posterSHA256": "a687837729d7d8384be487a1d96383ef40b303b3a17aff320bf539f9a3bf350b",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/aster-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 714594,
+      "videoSHA256": "44ab1c79185486eaaf4ebaaef9b45bc4b16c7eba463e4e7da7edf7605615f350",
+      "ssim": 0.997333,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/aster-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 475374,
+      "videoSHA256": "ff454382d5b337a40237f6f235842bd05b5858803558221978507e638a48b5ad",
+      "ssim": 0.997373,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "cosmo": {
     "video": "/dots-kit/motions/v3/cosmo.mp4",
@@ -1313,7 +3359,29 @@
     "posterBytes": 161725,
     "videoSHA256": "c4dd0d25f32a7985e2e88425512f9370b37b6d45da16d36fe4cfa055b0e52f34",
     "posterSHA256": "2fab25503727ded14393e2aa767eeee82d6b438a8b1255de9f544bc21252c562",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/cosmo-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 678908,
+      "videoSHA256": "6e02aadef1d653da4cb0df9eb4dd44344ec232336b6ff5de0c2c88f216750ee4",
+      "ssim": 0.998105,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/cosmo-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 472484,
+      "videoSHA256": "fb101f72b0f79b0406a9b66920ec0646e1b108b95ceaae200af32d352fa74b11",
+      "ssim": 0.998098,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "lyra": {
     "video": "/dots-kit/motions/v3/lyra.mp4",
@@ -1327,7 +3395,29 @@
     "posterBytes": 186804,
     "videoSHA256": "d5af6df8eef6fd690eacadb3ceac8a8b9622a299b663e103262a52ab61b00e7a",
     "posterSHA256": "cff8737190562d801f3b405214cae091fde1e70a4aa1ef44718cd683708318cd",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/lyra-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 765171,
+      "videoSHA256": "db86dc42857920332a0f3144bbf5a849e2af76ef8a8af2b9bddbf64cc35969c5",
+      "ssim": 0.997496,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/lyra-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 517927,
+      "videoSHA256": "62a42df0eda4c3faaf85afc8becc8d892d11433804f4c7ce78649d65ccfbd18f",
+      "ssim": 0.997507,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "elio": {
     "video": "/dots-kit/motions/v3/elio.mp4",
@@ -1341,7 +3431,29 @@
     "posterBytes": 175121,
     "videoSHA256": "bde4d82ecb1ac1e2c737e8e5d430602c4727cd43854d661956f2eccccda9989e",
     "posterSHA256": "d2e132888aa25c403f93e657c0fc71681679098c2603946dae3adcb55538f71d",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/elio-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 768877,
+      "videoSHA256": "6fc0800ed0f90dc935af2b3296586330ff2dac81fd2cb42eeadf4eaf4296d41f",
+      "ssim": 0.997815,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/elio-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 543810,
+      "videoSHA256": "5452b3ba1e9d967bb5846843a733af3617092c2374e2a65436acf3dd70ec5a22",
+      "ssim": 0.997879,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "neptune": {
     "video": "/dots-kit/motions/v3/neptune.mp4",
@@ -1355,7 +3467,29 @@
     "posterBytes": 184184,
     "videoSHA256": "c459f937e8c257732627e1eb918fed152039bf487dca9726c3a8613af6930695",
     "posterSHA256": "6751af31aa7cacf84531a8a160b2fc8082cdd96f92ef817d3cba9060f6d82729",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/neptune-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 754351,
+      "videoSHA256": "d26e4c8eb4e5b0b38c49369a0dacf1fd48f286673cc44a23a2e8260c51ed5cde",
+      "ssim": 0.997586,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/neptune-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 518921,
+      "videoSHA256": "24764c12e2bf99dd73a054752b83d54a327e124f27f71dc33ca36c25be24f477",
+      "ssim": 0.997639,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "comet": {
     "video": "/dots-kit/motions/v3/comet.mp4",
@@ -1369,7 +3503,29 @@
     "posterBytes": 178020,
     "videoSHA256": "e88e9709b504e56fff40909b88d1f583cbb31ba73e1b07e8ea0975250073c65a",
     "posterSHA256": "8869dc2de3d503d56fc8163b9dde4a8929ceaf136fe6cd06e95c7bd486ac69b2",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/comet-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 788904,
+      "videoSHA256": "c6bc72e6d3d701c9bd8f69a72f7741fdac80d200f034b34fdfe48675cbf3047e",
+      "ssim": 0.997459,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/comet-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 539132,
+      "videoSHA256": "33813bfe43df77fab7acb22cde37fcbc3997ab580f90a26947b55a52adc54271",
+      "ssim": 0.997512,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "mika": {
     "video": "/dots-kit/motions/v3/mika.mp4",
@@ -1383,7 +3539,29 @@
     "posterBytes": 137787,
     "videoSHA256": "499125fde728dc9fe6cb05677e5aca7530b72545152a06ba3e1b0d69c07aacdc",
     "posterSHA256": "d801d553a9c21675e0edef0492610186ab9f36a91490a13d58139ac6aef44a3e",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/mika-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 519391,
+      "videoSHA256": "bf1414f6158c6a1cf40168313552f573d9df29ec3c3c82154b4b4b2233778447",
+      "ssim": 0.998177,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/mika-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 360084,
+      "videoSHA256": "0963f9351a30b8a9745764b8e2f8a6aa2ad13b59bf714dbcc428ebd63fa19575",
+      "ssim": 0.998143,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "fergus": {
     "video": "/dots-kit/motions/v3/fergus.mp4",
@@ -1397,7 +3575,29 @@
     "posterBytes": 187786,
     "videoSHA256": "dfad6a041d72c826b0adeaacefafa3aa50b3132bfdcaac3c17359755bfd31211",
     "posterSHA256": "9a974a2200cccb10a5091fc1cfa8964108196091742d9204c798a6cce55c30d2",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/fergus-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 807679,
+      "videoSHA256": "a2f35124a2746f662680674f451a5b133c9a490567d9de84dad14b9b3060710e",
+      "ssim": 0.997216,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/fergus-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 568058,
+      "videoSHA256": "28f3091318964b2b289b2d9ae3f3dfdc0a7662a79d938a7189baa6d9f623b9a5",
+      "ssim": 0.99733,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "noel": {
     "video": "/dots-kit/motions/v3/noel.mp4",
@@ -1411,7 +3611,29 @@
     "posterBytes": 191689,
     "videoSHA256": "de3c186c00784aea339555bb7917f220212b40798f057ba8acabbaf9acbb5887",
     "posterSHA256": "def37863027d97ac339d09cf3adcc7aa37a0f942faee6d569cc4d50ad2486999",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/noel-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 750311,
+      "videoSHA256": "beb69b14ce90c74088c7aad536f3a4b463e56b2a2e2b06180e8ee9dc56db9c52",
+      "ssim": 0.997681,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/noel-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 522205,
+      "videoSHA256": "a6a5d4256bda39d698adf09e7f5c91cb071d3c19a3f48a35cd2ec31dc39b3b11",
+      "ssim": 0.997721,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "basil": {
     "video": "/dots-kit/motions/v3/basil.mp4",
@@ -1425,7 +3647,29 @@
     "posterBytes": 177304,
     "videoSHA256": "ebc895864a9a9934f3ea52d6984ef08e057e8b9bfcd31022a9aed28b44fe0e92",
     "posterSHA256": "794d186fd5796254a8508807464911cf473f836599ae740fc60905240a1d94cf",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/basil-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 796858,
+      "videoSHA256": "188612aba30308c13487877da84ea2242bafc8f5fd5b0d2a039611157892d3e1",
+      "ssim": 0.997684,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/basil-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 543546,
+      "videoSHA256": "c8077e591224fe82bebd6245af9cff8e4c084d95061e9e33d2072c247d067931",
+      "ssim": 0.997732,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "tilly": {
     "video": "/dots-kit/motions/v3/tilly.mp4",
@@ -1439,7 +3683,29 @@
     "posterBytes": 191786,
     "videoSHA256": "5d03b8947cd033e1a07957471ddc5bb0d3b610cdcecb4695a64d80236d9fee36",
     "posterSHA256": "492aa3dc39e32f7f41033f6b173d6ddb710a27a3631f7beeafc6d61c9cca385b",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/tilly-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 770009,
+      "videoSHA256": "477513d0c0f584b390f6b78359cc5dc042f1a11169a671b2950884e19e8fd114",
+      "ssim": 0.997302,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/tilly-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 544262,
+      "videoSHA256": "7dfc00167f9cf558798fc9b5d2a88e4b1b7ac5e0faae8b24a78f3d5c4a0c365e",
+      "ssim": 0.997381,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "arlo": {
     "video": "/dots-kit/motions/v3/arlo.mp4",
@@ -1453,7 +3719,29 @@
     "posterBytes": 146932,
     "videoSHA256": "44c77811ae08f4cb2f58f3e64bb3c27c9ed564920a3b21a6ccd74dbe59cb0577",
     "posterSHA256": "5c90aa08a9cb68f3ae264652d4fdebf037a79127ca4fa1041d9127b1a4edd07d",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/arlo-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 544376,
+      "videoSHA256": "addacc3c4df8ee0ffac965c90935b7354883806394de60f01bb2bcde067e119c",
+      "ssim": 0.998139,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/arlo-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 399045,
+      "videoSHA256": "882cc3645942f36bbc5ee0c8f6a8512423e281d9c3f461fe0ca182d31464d762",
+      "ssim": 0.998178,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "nina": {
     "video": "/dots-kit/motions/v3/nina.mp4",
@@ -1467,7 +3755,29 @@
     "posterBytes": 187788,
     "videoSHA256": "0fa76f287195fa78d9b28449f1d1622e59ce76b110a20a7978ad0643c682324b",
     "posterSHA256": "c31d0ad322c6f41e0a5f02ea57af0558e7ec3fafc41f3ae29658ee0637f882dc",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/nina-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 820100,
+      "videoSHA256": "aa065a080d9fe4c6cb26f28ef22b899d022b178d43ac38805f31a5d315cd5f4c",
+      "ssim": 0.997443,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/nina-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 559067,
+      "videoSHA256": "f6347496bd2b85ed351c9a45daadfdd15dbcc23792eb3bf29fc5873b09e8affd",
+      "ssim": 0.997467,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "chai": {
     "video": "/dots-kit/motions/v3/chai.mp4",
@@ -1481,7 +3791,29 @@
     "posterBytes": 193994,
     "videoSHA256": "6d0cc6841344b0ee65141663571f5584085b2b083f7a32bbfff3272e231226ec",
     "posterSHA256": "64a571452577f4a54e59d22f6a08ebe878a2c38f5b0007f09506e3b9f69b50e6",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/chai-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 787904,
+      "videoSHA256": "d4ea7150a48b0eb749de3549bad51c27e28904431ed9e646ca98febe772560d1",
+      "ssim": 0.99762,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/chai-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 546632,
+      "videoSHA256": "3c1bdb05e4abcbae35cd9e73492b6878325bc948a5f8d436f21063db44f7e273",
+      "ssim": 0.997693,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "ollie": {
     "video": "/dots-kit/motions/v3/ollie.mp4",
@@ -1495,7 +3827,29 @@
     "posterBytes": 164016,
     "videoSHA256": "c627abc722510bb1614b72f28c96bce96170b29be4f73f830d39286b377410b2",
     "posterSHA256": "96526fe174e101ff6aae494ba250feca6bccab8e514523fcff68c919012958f4",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/ollie-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 697623,
+      "videoSHA256": "56ac1c4461f89a3542c7f88c958006a02793cb9e568b63a1a21281238296a4c7",
+      "ssim": 0.997621,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/ollie-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 473728,
+      "videoSHA256": "053b1b0fc274fa8e2e4836a3c521f1b3cd8848a21c723c2b4ff559c4c49910d2",
+      "ssim": 0.997602,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   },
   "dahlia": {
     "video": "/dots-kit/motions/v3/dahlia.mp4",
@@ -1509,6 +3863,28 @@
     "posterBytes": 188957,
     "videoSHA256": "d7800a405d8248e2f0eb45b1d92d4e9315c73e30bc4878f5afb7c0c69a0a2ce5",
     "posterSHA256": "428dd17627922d7793343df25454e5a5baab06c58d08637479d1929fc651e74e",
-    "uniqueSampledFrames": 12
+    "uniqueSampledFrames": 12,
+    "preview": {
+      "video": "/dots-kit/motions/v4/dahlia-384.mp4",
+      "width": 384,
+      "height": 384,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 703736,
+      "videoSHA256": "fc1012b016d1ce9887d2c068031330b18dcd5610930f01c869292bf1b78412b3",
+      "ssim": 0.997497,
+      "deliveryEncoding": "h264-high-crf10"
+    },
+    "compact": {
+      "video": "/dots-kit/motions/v4/dahlia-320.mp4",
+      "width": 320,
+      "height": 320,
+      "fps": 30,
+      "frames": 180,
+      "videoBytes": 476570,
+      "videoSHA256": "5177a22b25253519e85cbedd876ef3005087b206ef1dedd1cc4ba77e922bea38",
+      "ssim": 0.997489,
+      "deliveryEncoding": "h264-high-crf10"
+    }
   }
 }

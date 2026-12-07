@@ -59,8 +59,8 @@
 @media(max-width:639px) {.native-library-tabs {margin-inline:16px;gap:24px;}}
 
 .native-motion-portrait {position:relative;isolation:isolate;overflow:hidden;border-radius:10px;}
-.native-motion-portrait video {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:0;transition:opacity 180ms ease-out;}
-.native-motion-portrait video.is-playing {opacity:1;}
+.native-motion-portrait video {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;visibility:hidden;}
+.native-motion-portrait video.is-playing {visibility:visible;}
 .native-preset-card:has(.native-motion-portrait):hover {background:#181818;}
 @media(prefers-reduced-motion:reduce) {.native-motion-portrait video {transition:none;}}
 
@@ -72,3 +72,5 @@
 /* One extra grid gap (8px) and card inset (10px) are excluded from the body unit. */
 .native-preset-portrait[data-motion-wide]>img {width:calc(100% - 18px);height:calc(100% - 18px);}
 .native-preset-portrait[data-motion-wide]>video {inset:9px;width:calc(100% - 18px);height:calc(100% - 18px);}
+
+.native-preset-card[hidden] {display:none;}

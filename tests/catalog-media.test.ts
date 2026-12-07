@@ -8,3 +8,19 @@ test('every catalog character, including More characters, has a verified animate
  }
  assert.equal(catalogMedia('missing'),undefined);
 });
+
+test('delivery variants keep all animation frames and exceed the displayed pixel density',async()=>{
+ const {galleryDeliverySide}=await import('../src/native/catalog-media.js');
+ assert.equal(galleryDeliverySide(150,2),320);assert.equal(galleryDeliverySide(104,3),320);
+ assert.equal(galleryDeliverySide(180,3),512);assert.equal(galleryDeliverySide(280,2),512);
+ for(const media of Object.values(manifest) as any[]){
+  assert.ok(media.preview);assert.ok(media.compact);
+  assert.equal(media.preview.width,384);assert.equal(media.preview.height,384);assert.equal(media.preview.fps,30);assert.equal(media.preview.frames,180);
+  assert.ok(media.preview.ssim>=.997);assert.ok(media.compact.ssim>=.997);
+  assert.equal(media.compact.width,320);assert.equal(media.compact.height,320);assert.equal(media.compact.fps,30);assert.equal(media.compact.frames,180);
+  const compact=readFileSync(new URL('../public'+media.compact.video,import.meta.url));assert.equal(createHash('sha256').update(compact).digest('hex'),media.compact.videoSHA256);
+  const video=readFileSync(new URL('../public'+media.preview.video,import.meta.url));assert.equal(video.toString('ascii',4,8),'ftyp');
+  assert.equal(createHash('sha256').update(video).digest('hex'),media.preview.videoSHA256);
+
+ }
+});

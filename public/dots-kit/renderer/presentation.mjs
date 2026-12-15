@@ -2245,7 +2245,7 @@ export function createPresentation({
 
   return {
     receive,
-    get warmupState(){return ready&&active&&character?{state:(optionPreparation?.readCharacter??character).state(),quality:character.stats().effectiveQuality,activities:activityAnimation}:undefined;},
+    get warmupState(){return ready&&active&&character&&!needsFraming&&!completingEdit&&!pending&&!character.preparationStats().pending?{state:(optionPreparation?.readCharacter??character).state(),quality:character.stats().effectiveQuality,activities:activityAnimation}:undefined;},
     setLease,
     hide() { canvas.hidden = true; canvas.classList.remove('ready'); },
     dispose,

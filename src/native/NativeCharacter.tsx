@@ -1,7 +1,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { NativeCommand, NativePreview } from './NativeCustomizer.js';
+import {CharacterSession} from './character-session.js';
 
-export interface NativeReply { preview?: NativePreview; state?: Uint8Array; png?: Uint8Array; error?: boolean; rejected?: boolean; reaction?: number; }
+export interface NativeReply { preview?: NativePreview; state?: Uint8Array; png?: Uint8Array; error?: boolean; rejected?: boolean; cancelled?: boolean; reaction?: number; }
 export interface PreviewAnimationEvent { animation: string; animationStatus: 'playing' | 'busy' | 'unavailable' | 'idle'; }
 export interface NativeCharacterHandle {
   command(command: NativeCommand & { state?: Uint8Array; seed?: bigint; visible?: boolean; thumbnails?: boolean; port?:MessagePort; animation?:string }, transfer?:Transferable[]): Promise<NativeReply>;
@@ -29,7 +30,7 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
   const frame = useRef<HTMLIFrameElement>(null);
   const [geometry, setGeometry] = useState({ side: 0, fit: 1 });
   const geometryRef = useRef(geometry); geometryRef.current = geometry;
-  const owner = useRef(`dot-${crypto.randomUUID()}`);
+  const [session] = useState(() => new CharacterSession());
   const latest = useRef(props); latest.current = props;
   const inspectionEcho = useRef<InspectionView | undefined>(undefined);
   const appearance = useRef(props.initialState);
@@ -37,8 +38,16 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
   const nextId = useRef(0);
   const pending = useRef(new Map<number, { resolve(reply: NativeReply): void; reject(error: Error): void; timeout: ReturnType<typeof setTimeout> }>());
   const loaded = useRef(false);
-  const post = (message: Record<string, unknown>, transfer:Transferable[]=[]) => frame.current?.contentWindow?.postMessage({ ...message, ownerId: owner.current }, location.origin,transfer);
-  const start = () => { post({
+  const post = (message: Record<string, unknown>, transfer:Transferable[]=[]) => frame.current?.contentWindow?.postMessage({ ...message, ownerId: session.id }, location.origin,transfer);
+  const start = () => {
+    if(session.enter(latest.current.initialState,Boolean(latest.current.activity))){
+      // Returning editor -> avatar -> editor must not accept an old editor's
+      // delayed fit, catalog or animation reply just because its mode matches.
+      for(const request of pending.current.values()){clearTimeout(request.timeout);request.resolve({cancelled:true});}
+      pending.current.clear();
+      loadingAppearance.current=appearance.current;
+    }
+    post({
     type: 'orbit-character', presentation: latest.current.activity ? 'avatar' : 'editor',
     active: latest.current.active !== false && !document.hidden, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     state: appearance.current, requestReady: true, framing: 'activity',
@@ -70,14 +79,7 @@ export const NativeCharacter = forwardRef<NativeCharacterHandle, Props>(function
       if (event.origin !== location.origin || event.source !== frame.current?.contentWindow || !event.data || typeof event.data !== 'object') return;
       const message = event.data;
       if (message.type === 'orbit-character' && message.status === 'loaded') { loaded.current = true; start(); return; }
-      if (message.ownerId !== owner.current) return;
-      // An outgoing presentation can already have a reply in the message queue.
-      // It must not release a motion queued for the incoming renderer.
-      if (message.presentation && message.presentation !== (latest.current.activity ? 'avatar' : 'editor')) {
-        const request = message.type === 'orbit-character-editor' ? pending.current.get(message.id) : undefined;
-        if (request) { clearTimeout(request.timeout); pending.current.delete(message.id); request.resolve(message); }
-        return;
-      }
+      if (!session.accepts(message)) return;
       if (message.type === 'orbit-character' && message.status === 'startup-stage' && frame.current) {
         // Keep startup diagnostics inspectable without adding interface chrome.
         const timings = JSON.parse(frame.current.dataset.startup ?? '{}');

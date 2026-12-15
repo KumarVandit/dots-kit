@@ -49,7 +49,8 @@ function send(message, lease) {
     return;
   }
   if (message.type === 'orbit-character' && message.status === 'ready') {
-    outgoingPresentation?.hide(); outgoingPresentation = undefined;
+    if(outgoingPresentation!==presentations.get(lease.mode))outgoingPresentation?.hide();
+    outgoingPresentation = undefined;
     warmCurrent();
   }
   if(message.type==='orbit-character'&&message.status==='edit-timing')warmCurrent();
@@ -181,10 +182,11 @@ function receive(event) {
       }
       if (currentLease) {
         const outgoing = presentations.get(currentLease.mode);
-        outgoingPresentation?.hide(); outgoingPresentation = outgoing;
+        outgoingPresentation?.hide();
+        outgoingPresentation = currentLease.mode!==mode?outgoing:undefined;
         // Keep the last composited GPU frame visible until the replacement
         // has presented. Copying a discarded WebGL drawing buffer can be blank.
-        outgoing?.setLease(undefined, true);
+        if(outgoingPresentation)outgoing?.setLease(undefined, true);
       }
       currentLease = {
         ownerId: typeof data.ownerId === "string" ? data.ownerId : undefined,
@@ -196,6 +198,12 @@ function receive(event) {
   }
   if (!currentLease || data.ownerId !== currentLease.ownerId) {
     return;
+  }
+  if(data.type==='orbit-character'&&data.requestReady===true||data.type==='orbit-character-editor'&&['select','restore','preset','color','depth','quality','constrained','reset','randomize','preview-animation'].includes(data.action)){
+    // React sends commands from outside this iframe; its pointer listeners do
+    // not see those taps. Stop stale fitting before forwarding the actual edit.
+    clearTimeout(warmTimer);preparation?.invalidate();
+    preparation?.resume(350);warmCurrent();
   }
   const lease = currentLease;
   void presentations

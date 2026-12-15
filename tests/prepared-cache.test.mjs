@@ -4,6 +4,7 @@ import {PreparedCache,appearanceKey,identitySlot,identifyAssembly,PREPARATION_ID
 import {PreparationClient} from '../public/dots-kit/renderer/preparation-client.mjs';
 import {OpeningPreparation} from '../public/dots-kit/renderer/opening-preparation.mjs';
 import {storeAssembly,readAssembly} from '../public/dots-kit/renderer/assembly-storage.mjs';
+import {PreparationQueue} from '../public/dots-kit/renderer/preparation-queue.mjs';
 
 test('lossless cache storage restores every mesh and motion byte exactly',async()=>{
   const bytes=Uint8Array.from({length:512*1024},(_,index)=>index%173);
@@ -92,4 +93,40 @@ test('opening a character preloads every option category and both motion assembl
   opening.start({state:Uint8Array.of(1,2),quality:2,activities:true});await opening.running;
   assert.deepEqual(calls.slice(count).filter(value=>value.category===2).map(value=>[value.activities,value.readyOnly]),[[true,true],[true,false]],'the active motion renderer gets the corresponding option fits');
   opening.dispose();
+});
+
+test('rapid tab input cancels queued speculation before another fit starts; foreground remains responsive',async()=>{
+  const ran=[],cancelled=[],turns=[];
+  const queue=new PreparationQueue({run:async data=>ran.push(data.id),reply:(data,result)=>{if(result.cancelled)cancelled.push(data.id);},yieldTurn:()=>new Promise(resolve=>turns.push(resolve))});
+  queue.enqueue({type:'prefetch',id:'old-eye'});
+  queue.enqueue({type:'prefetch',id:'old-hat'});
+  queue.pause();
+  queue.enqueue({type:'prepare',id:'latest-glasses'});
+  turns.shift()();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(ran,['latest-glasses']);assert.deepEqual(cancelled,['old-eye','old-hat']);
+  queue.enqueue({type:'prefetch',id:'while-paused'});
+  assert.equal(cancelled.at(-1),'while-paused');assert.equal(queue.jobs.length,0);
+  queue.resume();queue.enqueue({type:'prefetch',id:'new-motion'});turns.shift()();
+  await new Promise(resolve=>setImmediate(resolve));assert.deepEqual(ran,['latest-glasses','new-motion']);
+});
+
+test('an obsolete opening fit cannot publish progress or disable preparation for the next character',async t=>{
+  const before=globalThis.document;globalThis.document={hidden:false};t.after(()=>{globalThis.document=before;});
+  const progress=[],pending=[];let state;
+  const opening=new OpeningPreparation({engine:{catalog:category=>[{id:`option${category}`}],isAvailable:()=>true},
+    client:{prefetch:value=>new Promise((resolve,reject)=>pending.push({value,resolve,reject}))},
+    idle:async()=>({timeRemaining:()=>10}),onProgress:value=>progress.push(value)});
+  opening.helper=()=>({setQuality(){},restore(value){state=value;return '';},select(){},state:()=>state});
+  opening.start({state:Uint8Array.of(1),quality:2});
+  for(let n=0;n<10&&!pending.length;n++)await Promise.resolve();
+  assert.equal(pending.length,1);
+  opening.invalidate();opening.start({state:Uint8Array.of(2),quality:2});opening.resume();
+  const previous=opening.running;pending[0].reject(new Error('Old download failed'));await previous;
+  for(let n=0;n<10&&pending.length<2;n++)await Promise.resolve();
+  assert.equal(pending.length,2);assert.deepEqual(pending[1].value.appearance,Uint8Array.of(2));
+  assert.equal(opening.finished,false);
+  assert.equal(progress.some(value=>value.unavailable),false,'stale errors do not poison the next opening');
+  assert.equal(progress.some(value=>value.option),false,'stale progress does not describe the latest character');
+  opening.dispose();pending[1].resolve({});await opening.running;
 });

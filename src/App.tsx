@@ -109,11 +109,14 @@ export default function App(){
  async function execute(request:NativeCommand&{state?:Uint8Array;visible?:boolean}){if(!native.current)return;setError('');try{const reply=await native.current.command(request);if(reply.rejected)setError('That combination is unavailable.');return reply;}catch(error){setBusy(false);setError(error instanceof Error?error.message:'Could not update the character.');}}
  const colorRevision=useRef(0),pendingTint=useRef<{hex:string;target:'body'|{accessory:string}}|null>(null);
  async function command(request:NativeCommand){
-   clearTimeout(colorTimer.current);pendingTint.current=null;colorRevision.current++;setBusy(true);setSavedMessage('');
+   clearTimeout(colorTimer.current);pendingTint.current=null;const version=++colorRevision.current;setBusy(true);setSavedMessage('');
    try {
      const state=latestPreview.current?.state;
      const target=request.action==='select'&&request.category===1?'body':request.action==='color'&&request.accessory?{accessory:request.accessory}:null;
-     if(state&&target&&readCustomColor(state,target))await execute({action:'restore',state:clearCustomColor(state,target)});
+     if(state&&target&&readCustomColor(state,target)){
+       const reply=await execute({action:'restore',state:clearCustomColor(state,target)});
+       if(reply?.cancelled||version!==colorRevision.current)return;
+     }
      await execute(request);
    }catch(error){setBusy(false);setError(error instanceof Error?error.message:'Could not apply color.');}
  }
@@ -125,6 +128,7 @@ export default function App(){
        const originalBody=body?.color??readHistoricalBodyColor(state);
        if(tint.target!=='body'&&!originalBody)throw new Error('Choose a body color before recoloring this character.');
        const reply=await execute({action:'select',category:1,value:body?.id==='pink'?'blue':'pink'});
+       if(reply?.cancelled||version!==colorRevision.current)return;
        if(!reply?.preview||reply.rejected)throw new Error('Could not customize this character.');
        state=reply.preview.state;
        if(tint.target!=='body'&&originalBody)state=applyCustomColor(state,originalBody,'body');
@@ -151,9 +155,9 @@ export default function App(){
    if(switching){pendingAnimation.current=value;setAnimation(value);setActivity(next);setBusy(true);}
    else void execute({action:'preview-animation',value});
  }
- function browseCharacters(){pendingAnimation.current=null;activityRef.current=0;setActivity(0);setAnimation('idle');setAnimationStatus('');setIsOpening(false);setOpeningPortrait(null);setView('characters');}
+ function browseCharacters(){clearTimeout(colorTimer.current);pendingTint.current=null;colorRevision.current++;pendingAnimation.current=null;activityRef.current=0;setActivity(0);setAnimation('idle');setAnimationStatus('');setIsOpening(false);setOpeningPortrait(null);setView('characters');}
  function prepareCharacter(item:{appearance:string}){preloadRuntime();if(!engineStarted&&!galleryMoving){setInitialState(decodeAppearance(item.appearance));setEngineStarted(true);}}
- function openAppearance(state:Uint8Array,portrait?:string,motion:GalleryAnimation='idle'){const kind=GALLERY_ACTIVITY_KINDS[motion]??0;activityRef.current=kind;setActivity(kind);pendingAnimation.current=motion;setAnimation(motion);setGalleryMotion(motion);setCommunityTarget(null);setInspection({...PREVIEW_VIEW});setView('editor');setBusy(true);setIsOpening(true);setError('');setSavedMessage('');clearTimeout(savedTimer.current);setOpeningPortrait(portrait??null);preloadRuntime();setInitialState(state);setEngineStarted(true);}
+ function openAppearance(state:Uint8Array,portrait?:string,motion:GalleryAnimation='idle'){clearTimeout(colorTimer.current);pendingTint.current=null;colorRevision.current++;const kind=GALLERY_ACTIVITY_KINDS[motion]??0;activityRef.current=kind;setActivity(kind);pendingAnimation.current=motion;setAnimation(motion);setGalleryMotion(motion);setCommunityTarget(null);setInspection({...PREVIEW_VIEW});setView('editor');setBusy(true);setIsOpening(true);setError('');setSavedMessage('');clearTimeout(savedTimer.current);setOpeningPortrait(portrait??null);preloadRuntime();setInitialState(state);setEngineStarted(true);}
  function load(preset:Preset){clearTimeout(colorTimer.current);currentId.current=null;setName(preset.title);openAppearance(decodeAppearance(preset.appearance),catalogOpeningPortrait(preset.id)??preset.thumbnail??preview?.presets.find(item=>item.id===preset.id)?.thumbnail??undefined,galleryAnimation(preset.animation));}
  function newDot(){if(!defaults.current)return;currentId.current=null;setName('dot');openAppearance(defaults.current.slice());}
  function openSaved(item:SavedCharacter){load({id:item.id,title:item.name,appearance:item.appearance,thumbnail:item.thumbnail,animation:item.animation});currentId.current=item.id;}

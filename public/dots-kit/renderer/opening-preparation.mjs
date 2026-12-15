@@ -18,6 +18,7 @@ export class OpeningPreparation {
   }
   prioritize(category,value){if(category!==0||value!==undefined)this.preferred=category;this.choice={category,value};}
   pause(){this.paused=true;}
+  invalidate(){this.epoch++;this.snapshot=undefined;this.finished=false;this.pause();}
   resume(){this.paused=false;this.pump();}
   async turn(epoch){
     while(!this.disposed&&epoch===this.epoch){
@@ -29,7 +30,8 @@ export class OpeningPreparation {
   }
   pump(){
     if(this.running||this.paused||this.disposed||!this.snapshot||this.finished)return;
-    this.running=this.run().catch(error=>{this.finished=true;this.onProgress({unavailable:true,reason:error.message});}).finally(()=>{this.running=undefined;if(!this.finished&&!this.paused&&!this.disposed)this.pump();});
+    const epoch=this.epoch;
+    this.running=this.run().catch(error=>{if(epoch===this.epoch){this.finished=true;this.onProgress({unavailable:true,reason:error.message});}}).finally(()=>{this.running=undefined;if(!this.finished&&!this.paused&&!this.disposed)this.pump();});
   }
   async run(){
     const epoch=this.epoch,snapshot=this.snapshot,done=new Set(),queues=new Map();
@@ -60,6 +62,7 @@ export class OpeningPreparation {
           if(!await this.turn(epoch))return;
           const result=await this.client.prefetch({appearance:state,quality:snapshot.quality===1?0:1,...mode,category});
           if(epoch!==this.epoch||this.disposed)return;
+          if(result.cancelled)return;
           if(result.error)throw Error('Background fitting unavailable');
         }
         this.onProgress({category,option:value,categories:[...done]});

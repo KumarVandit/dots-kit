@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { photoDotAppearance } from '../src/native/photo-match.ts';
 
 const root = new URL('../', import.meta.url);
 const runtime = new URL('public/dots-kit/runtime/single-thread/', root);
@@ -63,6 +64,14 @@ test('every exported preset is byte-identical to the native state and validates'
   assert.deepEqual(engine.normalizeAppearance(bytes), bytes);
   assert.equal(engine.isAvailable(0, 'missing-shape', bytes), false);
   assert.notEqual(engine.validateAppearance(new Uint8Array([1, 2, 3])), '');
+});
+
+test('photo matches remain valid native characters across every suggested shape and style',()=>{
+ for(const shape of ['circle','capsule','heart','rounded_cube','rounded_diamond','rounded_triangle'])for(const style of ['simple','playful','classic']){
+  const appearance=photoDotAppearance({shape,color:'#28AAE6'},style);
+  assert.equal(engine.validateAppearance(appearance),'',`${shape}/${style}`);
+  assert.deepEqual(engine.normalizeAppearance(appearance),appearance,`${shape}/${style}`);
+ }
 });
 
 test('native accessory palettes and all shape thumbnails preserve the shipped resources', async () => {

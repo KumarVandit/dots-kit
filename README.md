@@ -85,6 +85,19 @@ To create a new delivery revision, run `node scripts/optimize-gallery.mjs v5` wi
 
 Opening Eyes, Glasses, or Accessories prepares supported choices in the background, with hover and keyboard focus prioritizing a choice. The current avatar remains an interactive 3D preview during preparation. Prepared choices reuse the editor’s native cache at the same quality; a choice made before preparation finishes can still require its initial fitting. Preparation stops or yields for real edits, navigation, and resizing.
 
+## From photo
+
+The studio's **From photo** action suggests an editable dot from a single portrait.
+Face-outline proportions choose a shape; clothing and scene colors supply its
+palette. Simple, Playful, and Classic are user-selected styles. The photo matcher
+loads only after **Make dot**, runs in a local worker, and releases its resources
+when finished or cancelled. Photos and landmarks never leave the browser and
+are never saved. Saving or publishing stores only the normal dot appearance and
+rendered previews. There is no paid image API or API key. The first use downloads
+the self-hosted model and runtime; later uses can reuse the browser cache. See
+[model sources and notices](public/photo-match/v1/README.md). The photo matcher is
+a studio feature and adds no model or dependency to the published SDK package.
+
 ## Community gallery
 
 Saving always keeps a private browser copy first. A separate prompt offers **Share publicly** or **Keep private**, with an optional character name and X handle or profile URL for attribution. The current name is prefilled; leaving it blank keeps that name. Renaming updates local metadata without regenerating portraits or animations. Community display names are assigned once when published and stored with the dot. Number reservations remain after withdrawal, so refreshes, pagination, new posts, and deletions never reassign existing labels. Existing Community names migrate once; later publications use indexed, conditional writes rather than scanning the gallery. Chosen names remain saved as entered. Shared dots appear in the Community tab and can be opened as editable copies. **Shared** on a saved dot lets its creator update it or remove it from the community while keeping the private copy.

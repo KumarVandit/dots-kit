@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
+import {lazy,Suspense,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {NativeCharacter,type NativeCharacterHandle,type InspectionView,type PreviewAnimationEvent} from './native/NativeCharacter.js';
 import {NativeCustomizer,type NativeCommand,type NativePreview} from './native/NativeCustomizer.js';
 import {decodeAppearance,encodeAppearance,readNativeSave,writeNativeSave,clearNativeSave} from './native/state.js';
@@ -25,6 +25,7 @@ type Preset={id:string;title:string;appearance:string;thumbnail?:string;animatio
 type View='editor'|'characters';
 const PREVIEW_VIEW:InspectionView={mode:'orbit',zoom:1,yaw:0,pitch:0,panX:0,panY:0};
 const DEFAULT_PRESET_COUNT=landingPresets.length;
+const PhotoDot=lazy(()=>import('./native/PhotoDot.js').then(module=>({default:module.PhotoDot})));
 
 function PresetTile({preset,thumbnail,hidden=false,onVisible,onSelect,onPrepare}:{preset:Preset;thumbnail?:string|null;hidden?:boolean;onPrepare():void;onVisible(id:string,visible:boolean):void;onSelect():void}) {
  const element=useRef<HTMLButtonElement>(null);
@@ -36,6 +37,7 @@ export default function App(){
  useEffect(()=>{if(import.meta.env.DEV&&new URLSearchParams(location.search).has('gallery-stats'))return galleryDiagnostics();},[]);
  const [view,setView]=useState<View>('characters'),[name,setName]=useState('dot'),[initialState,setInitialState]=useState<Uint8Array|null>(null);
  const [shareItem,setShareItem]=useState<SavedCharacter|null>(null),[shareKeys,setShareKeys]=useState<Record<string,ShareKey>>(readShareKeys),[community,setCommunity]=useState<CommunityDot[]>([]),[communityError,setCommunityError]=useState(''),[communityTarget,setCommunityTarget]=useState<string|null>(null);
+ const [photoOpen,setPhotoOpen]=useState(false);
  const communityNames=useMemo(()=>communityDisplayNames(community),[community]);
  const [preview,setPreview]=useState<NativePreview|null>(null),[presets,setPresets]=useState<Preset[]>(landingPresets),[busy,setBusy]=useState(true),[error,setError]=useState('');
  const catalogByAppearance=useMemo(()=>new Map(presets.map(preset=>[preset.appearance,preset.id])),[presets]);
@@ -55,7 +57,7 @@ export default function App(){
  const failedPortraits=useRef(new Set<string>());
  const uploadingMotions=useRef(new Set<string>());
  const saving=useRef(false);
- const motionQueue=useGalleryMotions({enabled:(view==='characters'||Boolean(shareItem))&&!galleryMoving&&!savingMotion,ready:Boolean(preview)&&!busy,native,needRenderer:prepareCharacter,complete:(item,clip)=>{for(const saved of latestLibrary.current)if(clipKey(saved)===clipKey(item))void uploadSharedMotion(saved,clip);}});
+ const motionQueue=useGalleryMotions({enabled:(view==='characters'||Boolean(shareItem))&&!galleryMoving&&!savingMotion&&!photoOpen,ready:Boolean(preview)&&!busy,native,needRenderer:prepareCharacter,complete:(item,clip)=>{for(const saved of latestLibrary.current)if(clipKey(saved)===clipKey(item))void uploadSharedMotion(saved,clip);}});
  const savedMotionKeys=useMemo(()=>library.map(item=>`${item.id}:${clipKey(item)}`).join('\n'),[library]);
  useEffect(()=>{motionQueue.syncSaved(latestLibrary.current);},[motionQueue,savedMotionKeys]);
  useEffect(()=>()=>saveCapture.current?.abort(),[]);
@@ -199,20 +201,21 @@ export default function App(){
  const shown=all?presets:presets.slice(0,DEFAULT_PRESET_COUNT+12);
  return <main className={`native-studio native-view-${view}`}>
   {view==='editor'&&<NativeCustomizer preview={preview} name={name} onNameChange={setName} onCommand={request=>void command(request)} onPrepare={prepareOptions} onSave={()=>void save()} onClose={browseCharacters} onBrowsePresets={browseCharacters} renderer={renderer} busy={busy||savingMotion} saving={savingMotion} error={error} onCustomColor={customColor} savedMessage={savedMessage} animation={animation} animationStatus={animationStatus} onAnimationChange={playAnimation}/>}
-  {view==='characters'&&<section className="native-library" aria-label="Characters"><header><span aria-hidden="true"/><h1>Characters</h1><button className="native-text-button" onPointerEnter={preloadRuntime} onFocus={preloadRuntime} onClick={newDot} disabled={!initialState}>New dot</button></header>
+  {view==='characters'&&<section className="native-library" aria-label="Characters"><header><button className="native-text-button" onClick={()=>setPhotoOpen(true)}>From photo</button><h1>Characters</h1><button className="native-text-button" onPointerEnter={preloadRuntime} onFocus={preloadRuntime} onClick={newDot} disabled={!initialState}>New dot</button></header>
    <LibraryPager value={galleryTab} onChange={setGalleryTab} onMotionChange={setGalleryMoving}>
-   <MotionGallery collection="saved" active={galleryTab==='saved'} moving={galleryMoving} queue={motionQueue} backgroundReady={galleryPrepared} onPrepared={()=>setGalleryPrepared(true)}>
+   <MotionGallery collection="saved" active={galleryTab==='saved'} moving={galleryMoving||photoOpen} queue={motionQueue} backgroundReady={galleryPrepared} onPrepared={()=>setGalleryPrepared(true)}>
     {library.length===0?<p className="native-library-empty">Your saved dots will appear here.</p>:<div className="native-library-grid native-saved-grid">{library.map((item,index)=><div className="native-saved-card" data-motion-wide={isWideGalleryMotion(item.animation)||undefined} key={item.id}><button className="native-preset-card" onPointerEnter={event=>{if(event.pointerType==='mouse')preloadRuntime();}} onFocus={preloadRuntime} onClick={()=>openSaved(item)} aria-label={`Edit ${item.name}`}><GalleryPortrait starterId={galleryAnimation(item.animation)==='idle'?catalogByAppearance.get(item.appearance):undefined} thumbnail={item.thumbnail??''} item={item} prewarm={index<12} priority={index<6}/><span>{item.name}</span></button><button className="native-delete-character" aria-label={`Delete ${item.name}`} title={`Delete ${item.name}`} onClick={()=>void deleteSaved(item.id)}>×</button><button className="native-text-button native-saved-share" aria-label={`${shareKeys[item.id]?.published?'Manage public':'Share'} ${item.name}`} onClick={()=>openShare(item)}>{shareKeys[item.id]?.published?'Shared':'Share'}</button></div>)}</div>}
    </MotionGallery>
-   <MotionGallery collection="community" active={galleryTab==='community'} moving={galleryMoving} queue={motionQueue} backgroundReady={galleryPrepared} onPrepared={()=>setGalleryPrepared(true)}>
+   <MotionGallery collection="community" active={galleryTab==='community'} moving={galleryMoving||photoOpen} queue={motionQueue} backgroundReady={galleryPrepared} onPrepared={()=>setGalleryPrepared(true)}>
     {community.length>0?<section className="native-community" aria-label="Community dots"><div className="native-library-grid">{community.map((item,index)=><article className="native-community-card" data-motion-wide={isWideGalleryMotion(item.animation)||undefined} key={item.id} id={`community-${item.id}`} data-revealed={communityTarget===item.id||undefined}><button className="native-preset-card" onPointerEnter={event=>{if(event.pointerType==='mouse')preloadRuntime();}} onFocus={preloadRuntime} onClick={()=>load({id:item.id,title:communityNames.get(item.id)??item.name,appearance:item.appearance,thumbnail:item.thumbnail,animation:item.animation})} aria-label={`Customize ${communityNames.get(item.id)??item.name}`}><GalleryPortrait starterId={galleryAnimation(item.animation)==='idle'?catalogByAppearance.get(item.appearance):undefined} thumbnail={item.thumbnail} priority={index<6} prewarm={index<12} item={item} motion={item.motionVersion===GALLERY_MOTION_VERSION?item.motion:undefined} motionPoster={item.motionVersion===GALLERY_MOTION_VERSION?item.motionPoster:undefined}/><span>{communityNames.get(item.id)??item.name}</span></button>{item.creator&&<a className="native-creator" href={`https://x.com/${item.creator}`} target="_blank" rel="noopener noreferrer">@{item.creator}</a>}</article>)}</div></section>:<p className="native-library-empty">{communityError||'Shared dots will appear here.'}</p>}
    </MotionGallery>
-   <MotionGallery collection="characters" queue={motionQueue} active={galleryTab==='characters'} moving={galleryMoving} onPrepared={()=>setGalleryPrepared(true)}>
+   <MotionGallery collection="characters" queue={motionQueue} active={galleryTab==='characters'} moving={galleryMoving||photoOpen} onPrepared={()=>setGalleryPrepared(true)}>
     <div id="native-preset-grid" className="native-library-grid">{shown.map((preset,index)=><PresetTile key={preset.id} preset={preset} hidden={!all&&index>=DEFAULT_PRESET_COUNT} thumbnail={preset.thumbnail??preview?.presets.find(item=>item.id===preset.id)?.thumbnail} onPrepare={preloadRuntime} onVisible={visible} onSelect={()=>load(preset)}/>)}</div>{presets.length>DEFAULT_PRESET_COUNT&&<button className="native-text-button native-more-characters" aria-expanded={all} aria-controls="native-preset-grid" onClick={()=>setAll(value=>!value)}>{all?'Fewer characters':'More characters'}</button>}
    </MotionGallery></LibraryPager>{error&&<p className="native-error" role="alert">{error}</p>}
   </section>}
   {engineStarted&&initialState&&<div className="native-engine-layer" style={bounds} aria-hidden={view==='characters'}><NativeCharacter ref={native} active={view==='editor'||(!preview&&!galleryMoving)} initialState={initialState} activity={activity} inspection={view==='editor'?inspection:undefined} onInspectionChange={setInspection} onAnimation={animationEvent} onActivate={()=>{if(view==='editor'&&!busy)playAnimation(animation);}} onPreview={setPreview} onBusy={animationBusy} onError={setError}/>{openingPortrait&&busy&&<img className="native-opening-portrait" src={openingPortrait} alt="" draggable={false}/>}{busy&&!preview&&!openingPortrait&&<span className="native-engine-loading" role="status">Loading</span>}</div>}
   {!initialState&&error&&<p className="native-startup-error" role="alert">{error}</p>}
   {shareItem&&<ShareDot key={shareItem.id} item={shareItem} creator={shareKeys[shareItem.id]?.creator??''} published={Boolean(shareKeys[shareItem.id]?.published)} onShare={share} onRemove={()=>removePublic(shareItem.id)} onClose={()=>setShareItem(null)} onViewCommunity={viewSharedDot}/>}
+  {photoOpen&&<Suspense fallback={null}><PhotoDot onClose={()=>setPhotoOpen(false)} onCreate={state=>{clearTimeout(colorTimer.current);pendingTint.current=null;currentId.current=null;setName('dot');setPhotoOpen(false);openAppearance(state);}}/></Suspense>}
  </main>;
 }

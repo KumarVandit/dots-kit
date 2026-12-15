@@ -1,7 +1,7 @@
 # Local photo matcher
 
-Used only by the hosted studio's optional **From photo** feature. These assets
-are not loaded by the gallery or included in the interactive SDK package.
+Used only by the opt-in, local **From photo** experiment. These assets are not
+deployed, loaded by the gallery, or included in the interactive SDK package.
 
 - Runtime: `@mediapipe/tasks-vision` **1.4.0**, Apache-2.0. Unmodified files from
   https://www.npmjs.com/package/@mediapipe/tasks-vision/v/1.4.0
@@ -18,5 +18,5 @@ its landmarks are never persisted or sent to a server. Only the resulting
 editable dot appearance is passed to the existing customizer.
 
 This is an aesthetic suggestion, not a face-shape diagnosis or a likeness model.
-Style choices are selected by the user. Change the version directory when
-replacing assets: deployed files have immutable cache headers.
+Style choices are selected by the user. Update `assets.json` when replacing a
+file, and retain the upstream license and notice files beside the assets.

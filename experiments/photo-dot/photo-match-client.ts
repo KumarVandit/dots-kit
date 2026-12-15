@@ -8,7 +8,7 @@ export async function matchPhoto(image:HTMLImageElement,signal:AbortSignal,onSta
  const bitmap=await createImageBitmap(image,{resizeWidth:Math.max(1,Math.round(image.naturalWidth*scale)),resizeHeight:Math.max(1,Math.round(image.naturalHeight*scale)),resizeQuality:'high'});
  if(signal.aborted){bitmap.close();throw new DOMException('Cancelled','AbortError');}
  let worker:Worker;
- try{worker=new Worker(new URL('./photo-match.worker.ts',import.meta.url));}catch{bitmap.close();throw new Error('Photo matching is unavailable in this browser.');}
+ try{worker=new Worker('/photo-match/experiment-worker.js');}catch{bitmap.close();throw new Error('Photo matching is unavailable in this browser.');}
  return new Promise((resolve,reject)=>{
   let finished=false;
   const finish=(error?:Error,match?:PhotoMatch)=>{if(finished)return;finished=true;clearTimeout(timer);signal.removeEventListener('abort',abort);worker.terminate();if(error)reject(error);else resolve(match!);};

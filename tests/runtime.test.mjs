@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { photoDotAppearance } from '../src/native/photo-match.ts';
+import { photoDotAppearance } from '../experiments/photo-dot/photo-match.ts';
 
 const root = new URL('../', import.meta.url);
 const runtime = new URL('public/dots-kit/runtime/single-thread/', root);

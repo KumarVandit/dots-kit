@@ -26,7 +26,10 @@ type Preset={id:string;title:string;appearance:string;thumbnail?:string;animatio
 type View='editor'|'characters';
 const PREVIEW_VIEW:InspectionView={mode:'orbit',zoom:1,yaw:0,pitch:0,panX:0,panY:0};
 const DEFAULT_PRESET_COUNT=landingPresets.length;
-const PhotoDot=lazy(()=>import('./native/PhotoDot.js').then(module=>({default:module.PhotoDot})));
+// Defined by Vite, and always false for a production build.
+declare const __PHOTO_DOT_EXPERIMENT__:boolean;
+const PHOTO_DOT_EXPERIMENT=__PHOTO_DOT_EXPERIMENT__;
+const PhotoDot=PHOTO_DOT_EXPERIMENT?lazy(()=>import('../experiments/photo-dot/PhotoDot.js').then(module=>({default:module.PhotoDot}))):null;
 
 function PresetTile({preset,thumbnail,hidden=false,onVisible,onSelect,onPrepare}:{preset:Preset;thumbnail?:string|null;hidden?:boolean;onPrepare():void;onVisible(id:string,visible:boolean):void;onSelect():void}) {
  const element=useRef<HTMLButtonElement>(null);
@@ -204,7 +207,7 @@ export default function App(){
  const shown=all?presets:presets.slice(0,DEFAULT_PRESET_COUNT+12);
  return <main className={`native-studio native-view-${view}`}>
   {view==='editor'&&<NativeCustomizer preview={preview} name={name} onNameChange={setName} onCommand={request=>void command(request)} onPrepare={prepareOptions} onSave={()=>void save()} onClose={browseCharacters} onBrowsePresets={browseCharacters} renderer={renderer} busy={busy||savingMotion} saving={savingMotion} error={error} onCustomColor={customColor} savedMessage={savedMessage} animation={animation} animationStatus={animationStatus} onAnimationChange={playAnimation}/>}
-  {view==='characters'&&<section className="native-library" aria-label="Characters"><header><button className="native-text-button" onClick={()=>setPhotoOpen(true)}>From photo</button><h1>Characters</h1><button className="native-text-button" onPointerEnter={preloadRuntime} onFocus={preloadRuntime} onClick={newDot} disabled={!initialState}>New dot</button></header>
+  {view==='characters'&&<section className="native-library" aria-label="Characters"><header>{PHOTO_DOT_EXPERIMENT?<button className="native-text-button" onClick={()=>setPhotoOpen(true)}>From photo</button>:<span aria-hidden="true"/>}<h1>Characters</h1><button className="native-text-button" onPointerEnter={preloadRuntime} onFocus={preloadRuntime} onClick={newDot} disabled={!initialState}>New dot</button></header>
    <LibraryPager value={galleryTab} onChange={setGalleryTab} onMotionChange={setGalleryMoving}>
    <MotionGallery collection="saved" active={galleryTab==='saved'} moving={galleryMoving||photoOpen} queue={motionQueue} backgroundReady={galleryPrepared} onPrepared={()=>setGalleryPrepared(true)}>
     {library.length===0?<p className="native-library-empty">Your saved dots will appear here.</p>:<div className="native-library-grid native-saved-grid">{library.map((item,index)=><div className="native-saved-card" data-motion-wide={isWideGalleryMotion(item.animation)||undefined} key={item.id}><button className="native-preset-card" onPointerEnter={event=>{if(event.pointerType==='mouse')preloadRuntime();}} onFocus={preloadRuntime} onClick={()=>openSaved(item)} aria-label={`Edit ${item.name}`}><GalleryPortrait starterId={galleryAnimation(item.animation)==='idle'?catalogByAppearance.get(item.appearance):undefined} thumbnail={item.thumbnail??''} item={item} prewarm={index<12} priority={index<6}/><span>{item.name}</span></button><button className="native-delete-character" aria-label={`Delete ${item.name}`} title={`Delete ${item.name}`} onClick={()=>void deleteSaved(item.id)}>×</button><button className="native-text-button native-saved-share" aria-label={`${shareKeys[item.id]?.published?'Manage public':'Share'} ${item.name}`} onClick={()=>openShare(item)}>{shareKeys[item.id]?.published?'Shared':'Share'}</button></div>)}</div>}
@@ -219,6 +222,6 @@ export default function App(){
   {engineStarted&&initialState&&<div className="native-engine-layer" style={bounds} data-opening={isOpening||undefined} aria-hidden={view==='characters'}><NativeCharacter ref={native} active={view==='editor'||(!preview&&!galleryMoving)} initialState={initialState} activity={activity} inspection={view==='editor'?inspection:undefined} onInspectionChange={setInspection} onAnimation={animationEvent} onActivate={()=>{if(view==='editor'&&!busy)playAnimation(animation);}} onPreview={setPreview} onBusy={animationBusy} onError={setError}/>{isOpening&&openingPortrait&&<OpeningPortrait source={openingPortrait} side={Math.max(bounds.width,bounds.height)/2}/>}{isOpening&&!openingPortrait&&<span className="native-engine-loading" role="status">Loading</span>}</div>}
   {!initialState&&error&&<p className="native-startup-error" role="alert">{error}</p>}
   {shareItem&&<ShareDot key={shareItem.id} item={shareItem} creator={shareKeys[shareItem.id]?.creator??''} published={Boolean(shareKeys[shareItem.id]?.published)} onShare={share} onRemove={()=>removePublic(shareItem.id)} onClose={()=>setShareItem(null)} onViewCommunity={viewSharedDot}/>}
-  {photoOpen&&<Suspense fallback={null}><PhotoDot onClose={()=>setPhotoOpen(false)} onCreate={state=>{clearTimeout(colorTimer.current);pendingTint.current=null;currentId.current=null;setName('dot');setPhotoOpen(false);openAppearance(state);}}/></Suspense>}
+  {PHOTO_DOT_EXPERIMENT&&PhotoDot&&photoOpen&&<Suspense fallback={null}><PhotoDot onClose={()=>setPhotoOpen(false)} onCreate={state=>{clearTimeout(colorTimer.current);pendingTint.current=null;currentId.current=null;setName('dot');setPhotoOpen(false);openAppearance(state);}}/></Suspense>}
  </main>;
 }

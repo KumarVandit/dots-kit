@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {photoShape,photoColor,photoDotAppearance,type FacePoint} from '../src/native/photo-match.js';
+import {photoShape,photoColor,photoDotAppearance,type FacePoint} from '../experiments/photo-dot/photo-match.js';
 import {readCustomColor,isNamedAppearance} from '../src/native/custom-colors.js';
 import {decodeAppearance,encodeAppearance} from '../src/native/state.js';
 

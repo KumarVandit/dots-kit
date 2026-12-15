@@ -1,4 +1,5 @@
 import {useEffect,useId,useRef,useState} from 'react';
+import './photo.css';
 import {matchPhoto} from './photo-match-client.js';
 import {photoDotAppearance,type PhotoStyle} from './photo-match.js';
 

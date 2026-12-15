@@ -2,6 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const runtimeDirectory = new URL('./public/dots-kit/runtime/', import.meta.url);
@@ -12,6 +13,41 @@ const isolationHeaders = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Embedder-Policy': 'require-corp',
 };
+
+/** The photo experiment and its model files are available only in opt-in dev.
+ * Nothing here copies experiment assets into a production build. */
+function localPhotoExperiment():Plugin {
+  return {
+    name:'local-photo-experiment',
+    configureServer(server){
+      if(server.config.mode!=='photo-experiment')return;
+      const assets=new URL('./experiments/photo-dot/assets/',import.meta.url);
+      const files=new Set(readdirSync(assets));
+      let worker:Promise<Uint8Array>|undefined;
+      server.watcher.on('change',()=>{worker=undefined;});
+      server.middlewares.use('/photo-match',async(request,response)=>{
+        try{
+          for(const [name,value] of Object.entries(isolationHeaders))response.setHeader(name,value);
+          const path=new URL(request.url??'/','http://localhost').pathname;
+          if(request.method!=='GET'&&request.method!=='HEAD'){response.statusCode=405;response.end();return;}
+          if(path==='/experiment-worker.js'){
+            // Bundle a classic worker in dev, matching the tested WASM loader.
+            worker??=import('esbuild').then(async({build})=>{
+              const result=await build({entryPoints:[fileURLToPath(new URL('./experiments/photo-dot/photo-match.worker.ts',import.meta.url))],bundle:true,format:'iife',platform:'browser',target:'es2022',write:false});
+              return result.outputFiles[0].contents;
+            }).catch(error=>{worker=undefined;throw error;});
+            const code=await worker;
+            response.setHeader('Content-Type','text/javascript');response.setHeader('Cache-Control','no-store');response.end(request.method==='HEAD'?undefined:code);return;
+          }
+          const filename=path.startsWith('/v1/')?path.slice(4):'';
+          if(!files.has(filename)){response.statusCode=404;response.end('Not found');return;}
+          response.setHeader('Content-Type',filename.endsWith('.wasm')?'application/wasm':filename.endsWith('.js')?'text/javascript':filename.endsWith('.json')?'application/json':'application/octet-stream');
+          response.setHeader('Cache-Control','public, max-age=3600');response.end(request.method==='HEAD'?undefined:await readFile(new URL(filename,assets)));
+        }catch{response.statusCode=500;response.end('Photo experiment unavailable.');}
+      });
+    },
+  };
+}
 
 function engineDelivery(): Plugin {
   return {
@@ -46,8 +82,9 @@ function engineDelivery(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), engineDelivery()],
+export default defineConfig(({command,mode})=>({
+  define:{__PHOTO_DOT_EXPERIMENT__:command==='serve'&&mode==='photo-experiment'},
+  plugins: [react(), engineDelivery(),localPhotoExperiment()],
   server: { headers: isolationHeaders },
   preview: { headers: isolationHeaders },
-});
+}));

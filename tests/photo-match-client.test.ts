@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {matchPhoto} from '../src/native/photo-match-client.js';
+import {matchPhoto} from '../experiments/photo-dot/photo-match-client.js';
 
 function fixture(t:{after(callback:()=>void):void}){
  const previousWorker=Object.getOwnPropertyDescriptor(globalThis,'Worker'),previousBitmap=Object.getOwnPropertyDescriptor(globalThis,'createImageBitmap');

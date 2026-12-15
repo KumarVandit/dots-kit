@@ -1,5 +1,5 @@
-import {applyCustomColor} from './custom-colors.js';
-import {decodeAppearance} from './state.js';
+import {applyCustomColor} from '../../src/native/custom-colors.js';
+import {decodeAppearance} from '../../src/native/state.js';
 import defaults from '../../public/dots-kit/default-appearance.json';
 
 export type PhotoStyle='simple'|'playful'|'classic';

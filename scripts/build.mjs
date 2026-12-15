@@ -4,7 +4,10 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
-await rm('dist',{recursive:true,force:true});
+await mkdir('dist',{recursive:true});
+// Vercel can run the package prepare hook again while copying the studio.
+// Clear SDK outputs without deleting an already-built website underneath it.
+for(const entry of await readdir('dist'))if(entry!=='studio')await rm(`dist/${entry}`,{recursive:true,force:true});
 await promisify(execFile)(process.execPath,[require.resolve('typescript/bin/tsc'),'-p','tsconfig.build.json']);
 await mkdir('dist', {recursive:true});
 await build({entryPoints:['src/index.ts','src/react.tsx','src/editor.ts'],bundle:true,format:'esm',platform:'browser',target:'es2022',outdir:'dist',external:['react','react-dom','react/jsx-runtime'],splitting:true,jsx:'automatic'});

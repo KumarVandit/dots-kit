@@ -34,6 +34,8 @@ export function createPresentation({
   activityAnimation,
   threaded,
   initializeRuntime,
+  prepareOpening,
+  samplePreparationFrame,
   send,
   onFailure,
 }) {
@@ -252,7 +254,9 @@ export function createPresentation({
   let editTiming;
   let optionPreparation;
   function prepareOptions(category,priority) {
-    if(!character||![0,2,3,4].includes(category)||!ready)return;
+    if(!character||![0,2,3,4,5].includes(category)||!ready)return;
+    if(prepareOpening){prepareOpening(category,priority);return;}
+    if(category===5)return;
     optionPreparation??=new OptionPreparation({
       getCharacter:()=>character,
       getState:()=>character?.state(),
@@ -281,6 +285,7 @@ export function createPresentation({
     optionPreparation.request(category,[...available.filter(item=>category===4||!current.isSelected(category,item.id)).map(item=>item.id),...(category===4?['none']:[])],available.some(item=>item.id===priority)||(category===4&&priority==='none')?priority:undefined);
   }
   function stopOptionPreparation() {
+    prepareOpening?.(-1);
     const foreground = optionPreparation?.foreground;
     optionPreparation?.stop();
     if (optionPreparation && !foreground) {
@@ -369,6 +374,7 @@ export function createPresentation({
       return;
     }
     try {
+      samplePreparationFrame?.(seconds);
       if(optionPreparation?.render(seconds/1000)){schedule();return;}
       const admitted = character.render(seconds / 1000);
       if (character.renderError()) {
@@ -2239,6 +2245,7 @@ export function createPresentation({
 
   return {
     receive,
+    get warmupState(){return ready&&active&&character?{state:(optionPreparation?.readCharacter??character).state(),quality:character.stats().effectiveQuality,activities:activityAnimation}:undefined;},
     setLease,
     hide() { canvas.hidden = true; canvas.classList.remove('ready'); },
     dispose,

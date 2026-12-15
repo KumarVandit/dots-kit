@@ -2,6 +2,7 @@ import "./inspection.mjs";
 // One iframe owns one module/worker pool and retained avatar/editor presentations.
 // Removing the iframe releases the runtime, including failed WASM initialization.
 import { createPresentation } from "./presentation.mjs";
+import {PreparationClient} from './preparation-client.mjs';
 
 /**
  * @typedef {import("./presentation.mjs").PresentationLease} PresentationLease
@@ -13,8 +14,9 @@ const preloadOnly = parameters.has("preload");
 const legacyPresentation =
   parameters.get("animation") === "activity" ? "avatar" : "editor";
 // https://github.com/openai/orbit-character-engine/pull/139
-const threaded =
-  crossOriginIsolated && typeof SharedArrayBuffer !== "undefined";
+// GPU presentation stays on the page; fitting and its reusable assembly cache
+// run in one dedicated worker, including on devices without shared WASM memory.
+const threaded = false;
 const version = parameters.get("runtime");
 const runtimeRoot = new URL(
   version && /^[a-f0-9]{16}$/.test(version) ? `../engine/${version}/` : "../runtime/",
@@ -31,6 +33,15 @@ let currentLease;
 let initialization;
 let disposed = false;
 let outgoingPresentation;
+let warmTimer;
+const preparation=preloadOnly?undefined:new PreparationClient({base:runtime,onProgress:progress=>send({type:'orbit-character',status:'opening-warmup',progress:{...progress,frames:preparation.frames}},currentLease)});
+function warmCurrent(){
+  clearTimeout(warmTimer);
+  warmTimer=setTimeout(()=>{
+    if(disposed||document.hidden)return;
+    preparation?.warm(currentLease&&presentations.get(currentLease.mode)?.warmupState);
+  },200);
+}
 
 /** @param {Record<string, unknown>} message @param {PresentationLease | undefined} lease */
 function send(message, lease) {
@@ -39,7 +50,9 @@ function send(message, lease) {
   }
   if (message.type === 'orbit-character' && message.status === 'ready') {
     outgoingPresentation?.hide(); outgoingPresentation = undefined;
+    warmCurrent();
   }
+  if(message.type==='orbit-character'&&message.status==='edit-timing')warmCurrent();
   parent.postMessage(
     lease?.ownerId === undefined
       ? message
@@ -53,6 +66,7 @@ function dispose() {
     return;
   }
   disposed = true;
+  clearTimeout(warmTimer);preparation?.dispose();
   outgoingPresentation?.hide(); outgoingPresentation = undefined;
   events.abort();
   performance.mark("orbit-character.dispose");
@@ -117,6 +131,8 @@ function presentationFor(mode) {
       activityAnimation: mode === "avatar",
       threaded,
       initializeRuntime,
+      prepareOpening:(category,value)=>{if(category===-1)preparation?.pause();else preparation?.prioritize(category,value);},
+      samplePreparationFrame:now=>preparation?.sampleFrame(now),
       send,
       onFailure: fail,
     });
@@ -235,6 +251,7 @@ async function loadRuntime(recordStartup) {
     locateFile: (file) => new URL(file, runtime).href,
     onAbort: () => fail(),
   });
+  preparation?.install(engine);
   // oxlint-disable-next-line no-console -- One fixed message per resolved module proves runtime reuse across presentation handoffs.
   console.debug("Character engine initialized");
   if (disposed) {
@@ -265,6 +282,8 @@ if (preloadOnly) {
     parent.postMessage("orbit-character-preloaded", location.origin),
   );
 } else {
+  for(const type of ['pointerdown','pointermove','wheel'])addEventListener(type,()=>{preparation?.pause();preparation?.resume(350);},{passive:true,signal:events.signal});
+  addEventListener('visibilitychange',()=>{if(document.hidden)preparation?.pause();else{warmCurrent();preparation?.resume(350);}},{signal:events.signal});
   addEventListener("message", receive, { signal: events.signal });
   addEventListener("pagehide", dispose, { once: true, signal: events.signal });
   // Emscripten can surface late worker failures as global errors.

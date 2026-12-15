@@ -151,7 +151,7 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
   const selectedAccessories = (catalog[4] ?? []).filter(option => option.selected);
   const disabled = busy || !preview;
   useEffect(()=>{
-    preparation.request(!disabled&&[0,2,3,4].includes(category)?category:-1);
+    preparation.request(!disabled?category:-1);
   },[category,disabled,preview?.state]);
 
   function changeCategory(event: KeyboardEvent<HTMLDivElement>) {

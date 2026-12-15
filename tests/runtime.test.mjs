@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { photoDotAppearance } from '../experiments/photo-dot/photo-match.ts';
+import {PREPARATION_ID,identitySlot,identifyAssembly} from '../public/dots-kit/renderer/prepared-cache.mjs';
 
 const root = new URL('../', import.meta.url);
 const runtime = new URL('public/dots-kit/runtime/single-thread/', root);
@@ -50,6 +51,25 @@ test('native WASM exposes the complete shipped customization catalogs', () => {
   for (let category = 0; category < 5; category++) assert.deepEqual(engine.catalog(category), catalog.catalogs[category]);
   assert.deepEqual(engine.hereCharacters().map(item => item.title), ['Felipe', 'Alfred', 'Jojo', 'Todd', 'Iris', 'Thelma', 'Josh', 'Iggy']);
   assert.equal(engine.presets().length, 108);
+});
+
+test('preloaded assemblies preserve every native mesh, rig, material and motion byte at both quality tiers',()=>{
+  const states=[Uint8Array.from(Buffer.from(defaults.state,'base64')),engine.presetAppearance(engine.presets()[0].id),engine.presetAppearance(engine.presets()[8].id),photoDotAppearance({shape:'heart',color:'#28AAE6'},'classic')];
+  for(const state of states)for(const quality of [0,1])for(const[activities,readyOnly]of [[false,false],[false,true],[true,true],[true,false]]){
+    const context=Buffer.from(state).toString('base64')+quality+activities+readyOnly;
+    const prefetch=createHash('sha256').update('prefetch:'+context).digest('hex'),target=createHash('sha256').update('target:'+context).digest('hex')+':v1:body';
+    const preloaded=engine.orbitPrepareAssembly(state,quality,prefetch,activities,readyOnly);
+    const direct=engine.orbitPrepareAssembly(state,quality,target,activities,readyOnly);
+    assert.equal(preloaded.error,undefined);assert.equal(direct.error,undefined);
+    const slot=identitySlot(preloaded.bytes,prefetch);assert.ok(slot>=0);
+    const identified=identifyAssembly(preloaded.bytes,slot,target);
+    // Native fits can serialize padding differently on separate invocations.
+    // Reuse must preserve every original payload byte outside the identity.
+    assert.equal(identified.length,direct.bytes.length);
+    assert.deepEqual(identified.subarray(0,slot-4),preloaded.bytes.subarray(0,slot-4));
+    assert.deepEqual(identified.subarray(slot+target.length),preloaded.bytes.subarray(slot+prefetch.length));
+    assert.equal(new TextDecoder().decode(preloaded.bytes.subarray(slot,slot+64)),prefetch,'shared cache bytes remain unchanged');
+  }
 });
 
 test('every exported preset is byte-identical to the native state and validates', () => {

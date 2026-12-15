@@ -17,6 +17,7 @@ import {preloadRuntime} from './native/preload-runtime.js';
 import type {LibraryTab} from './native/LibraryTabs.js';
 import {LibraryPager} from './native/LibraryPager.js';
 import {MotionGallery,GalleryPortrait} from './native/StarterPortrait.js';
+import {OpeningPortrait,catalogOpeningPortrait,warmOpeningPortrait} from './native/OpeningPortrait.js';
 import {useGalleryMotions} from './native/useGalleryMotions.js';
 import {clipKey,clipDataUrl,recordGalleryClip,type GalleryClip,type MotionAppearance} from './native/gallery-motion.js';
 import {GALLERY_MOTION_VERSION,GALLERY_ACTIVITY_KINDS,galleryAnimation,isWideGalleryMotion,type GalleryAnimation} from './native/gallery-animation.js';
@@ -29,8 +30,9 @@ const PhotoDot=lazy(()=>import('./native/PhotoDot.js').then(module=>({default:mo
 
 function PresetTile({preset,thumbnail,hidden=false,onVisible,onSelect,onPrepare}:{preset:Preset;thumbnail?:string|null;hidden?:boolean;onPrepare():void;onVisible(id:string,visible:boolean):void;onSelect():void}) {
  const element=useRef<HTMLButtonElement>(null);
+ const prepare=()=>{onPrepare();warmOpeningPortrait(preset.id);};
  useEffect(()=>{if(!element.current||preset.thumbnail)return;const observer=new IntersectionObserver(([entry])=>onVisible(preset.id,entry.isIntersecting),{rootMargin:'120px'});observer.observe(element.current);return()=>{observer.disconnect();onVisible(preset.id,false);};},[preset.id,preset.thumbnail]);
- return <button ref={element} hidden={hidden} inert={hidden} className="native-preset-card" onPointerEnter={event=>{if(event.pointerType==='mouse')onPrepare();}} onFocus={onPrepare} onClick={onSelect} aria-label={`Customize ${preset.title}`}>{thumbnail?<GalleryPortrait starterId={preset.id} thumbnail={thumbnail} prewarm={hidden}/>:<span className="native-preset-portrait"><span className="native-preset-loading"/></span>}<span>{preset.title}</span></button>;
+ return <button ref={element} hidden={hidden} inert={hidden} className="native-preset-card" onPointerEnter={event=>{if(event.pointerType==='mouse')prepare();}} onFocus={prepare} onClick={onSelect} aria-label={`Customize ${preset.title}`}>{thumbnail?<GalleryPortrait starterId={preset.id} thumbnail={thumbnail} prewarm={hidden}/>:<span className="native-preset-portrait"><span className="native-preset-loading"/></span>}<span>{preset.title}</span></button>;
 }
 
 export default function App(){
@@ -43,6 +45,7 @@ export default function App(){
  const catalogByAppearance=useMemo(()=>new Map(presets.map(preset=>[preset.appearance,preset.id])),[presets]);
  const [engineStarted,setEngineStarted]=useState(false);
  const [galleryTab,setGalleryTab]=useState<LibraryTab>('characters'),[openingPortrait,setOpeningPortrait]=useState<string|null>(null),[galleryMoving,setGalleryMoving]=useState(false);
+ const [isOpening,setIsOpening]=useState(false);
  const [library,setLibrary]=useState<SavedCharacter[]>(readCharacterLibrary),[all,setAll]=useState(false),[savedMessage,setSavedMessage]=useState('');
  const [savingMotion,setSavingMotion]=useState(false),[galleryPrepared,setGalleryPrepared]=useState(false);
  const saveCapture=useRef<AbortController>(undefined);
@@ -134,7 +137,7 @@ export default function App(){
  function visible(id:string,value:boolean){if(visiblePresets.current.get(id)===value)return;visiblePresets.current.set(id,value);void native.current?.command({action:'preset-thumbnail',value:id,visible:value}).catch(()=>{});}
  function prepareOptions(category:number,value?:string){void native.current?.command({action:'prepare-options',category,value}).catch(()=>{});}
  function animationEvent(event:PreviewAnimationEvent){setAnimation(event.animation);setAnimationStatus(event.animationStatus);}
- function animationBusy(value:boolean){setBusy(value);if(!value)setOpeningPortrait(null);if(!value&&pendingAnimation.current){const next=pendingAnimation.current;pendingAnimation.current=null;void execute({action:'preview-animation',value:next});}}
+ function animationBusy(value:boolean){setBusy(value);if(!value){setIsOpening(false);setOpeningPortrait(null);}if(!value&&pendingAnimation.current){const next=pendingAnimation.current;pendingAnimation.current=null;void execute({action:'preview-animation',value:next});}}
  function playAnimation(value:string){
    setGalleryMotion(galleryAnimation(value));setAnimation(value);
    const next=GALLERY_ACTIVITY_KINDS[value]??0;
@@ -145,10 +148,10 @@ export default function App(){
    if(switching){pendingAnimation.current=value;setAnimation(value);setActivity(next);setBusy(true);}
    else void execute({action:'preview-animation',value});
  }
- function browseCharacters(){pendingAnimation.current=null;activityRef.current=0;setActivity(0);setAnimation('idle');setAnimationStatus('');setView('characters');}
+ function browseCharacters(){pendingAnimation.current=null;activityRef.current=0;setActivity(0);setAnimation('idle');setAnimationStatus('');setIsOpening(false);setOpeningPortrait(null);setView('characters');}
  function prepareCharacter(item:{appearance:string}){preloadRuntime();if(!engineStarted&&!galleryMoving){setInitialState(decodeAppearance(item.appearance));setEngineStarted(true);}}
- function openAppearance(state:Uint8Array,portrait?:string,motion:GalleryAnimation='idle'){const kind=GALLERY_ACTIVITY_KINDS[motion]??0;activityRef.current=kind;setActivity(kind);pendingAnimation.current=motion;setAnimation(motion);setGalleryMotion(motion);setCommunityTarget(null);setInspection({...PREVIEW_VIEW});setView('editor');setBusy(true);setError('');setSavedMessage('');clearTimeout(savedTimer.current);setOpeningPortrait(portrait??null);preloadRuntime();setInitialState(state);setEngineStarted(true);}
- function load(preset:Preset){clearTimeout(colorTimer.current);currentId.current=null;setName(preset.title);openAppearance(decodeAppearance(preset.appearance),preset.thumbnail??preview?.presets.find(item=>item.id===preset.id)?.thumbnail??undefined,galleryAnimation(preset.animation));}
+ function openAppearance(state:Uint8Array,portrait?:string,motion:GalleryAnimation='idle'){const kind=GALLERY_ACTIVITY_KINDS[motion]??0;activityRef.current=kind;setActivity(kind);pendingAnimation.current=motion;setAnimation(motion);setGalleryMotion(motion);setCommunityTarget(null);setInspection({...PREVIEW_VIEW});setView('editor');setBusy(true);setIsOpening(true);setError('');setSavedMessage('');clearTimeout(savedTimer.current);setOpeningPortrait(portrait??null);preloadRuntime();setInitialState(state);setEngineStarted(true);}
+ function load(preset:Preset){clearTimeout(colorTimer.current);currentId.current=null;setName(preset.title);openAppearance(decodeAppearance(preset.appearance),catalogOpeningPortrait(preset.id)??preset.thumbnail??preview?.presets.find(item=>item.id===preset.id)?.thumbnail??undefined,galleryAnimation(preset.animation));}
  function newDot(){if(!defaults.current)return;currentId.current=null;setName('dot');openAppearance(defaults.current.slice());}
  function openSaved(item:SavedCharacter){load({id:item.id,title:item.name,appearance:item.appearance,thumbnail:item.thumbnail,animation:item.animation});currentId.current=item.id;}
  function openShare(item:SavedCharacter){setCommunityTarget(null);if(!item.thumbnail||item.thumbnailVersion!==PORTRAIT_VERSION){openSaved(item);setSavedMessage('Save to share');}else{motionQueue.retain(item);setShareItem(item);}}
@@ -213,7 +216,7 @@ export default function App(){
     <div id="native-preset-grid" className="native-library-grid">{shown.map((preset,index)=><PresetTile key={preset.id} preset={preset} hidden={!all&&index>=DEFAULT_PRESET_COUNT} thumbnail={preset.thumbnail??preview?.presets.find(item=>item.id===preset.id)?.thumbnail} onPrepare={preloadRuntime} onVisible={visible} onSelect={()=>load(preset)}/>)}</div>{presets.length>DEFAULT_PRESET_COUNT&&<button className="native-text-button native-more-characters" aria-expanded={all} aria-controls="native-preset-grid" onClick={()=>setAll(value=>!value)}>{all?'Fewer characters':'More characters'}</button>}
    </MotionGallery></LibraryPager>{error&&<p className="native-error" role="alert">{error}</p>}
   </section>}
-  {engineStarted&&initialState&&<div className="native-engine-layer" style={bounds} aria-hidden={view==='characters'}><NativeCharacter ref={native} active={view==='editor'||(!preview&&!galleryMoving)} initialState={initialState} activity={activity} inspection={view==='editor'?inspection:undefined} onInspectionChange={setInspection} onAnimation={animationEvent} onActivate={()=>{if(view==='editor'&&!busy)playAnimation(animation);}} onPreview={setPreview} onBusy={animationBusy} onError={setError}/>{openingPortrait&&busy&&<img className="native-opening-portrait" src={openingPortrait} alt="" draggable={false}/>}{busy&&!preview&&!openingPortrait&&<span className="native-engine-loading" role="status">Loading</span>}</div>}
+  {engineStarted&&initialState&&<div className="native-engine-layer" style={bounds} data-opening={isOpening||undefined} aria-hidden={view==='characters'}><NativeCharacter ref={native} active={view==='editor'||(!preview&&!galleryMoving)} initialState={initialState} activity={activity} inspection={view==='editor'?inspection:undefined} onInspectionChange={setInspection} onAnimation={animationEvent} onActivate={()=>{if(view==='editor'&&!busy)playAnimation(animation);}} onPreview={setPreview} onBusy={animationBusy} onError={setError}/>{isOpening&&openingPortrait&&<OpeningPortrait source={openingPortrait} side={Math.max(bounds.width,bounds.height)/2}/>}{isOpening&&!openingPortrait&&<span className="native-engine-loading" role="status">Loading</span>}</div>}
   {!initialState&&error&&<p className="native-startup-error" role="alert">{error}</p>}
   {shareItem&&<ShareDot key={shareItem.id} item={shareItem} creator={shareKeys[shareItem.id]?.creator??''} published={Boolean(shareKeys[shareItem.id]?.published)} onShare={share} onRemove={()=>removePublic(shareItem.id)} onClose={()=>setShareItem(null)} onViewCommunity={viewSharedDot}/>}
   {photoOpen&&<Suspense fallback={null}><PhotoDot onClose={()=>setPhotoOpen(false)} onCreate={state=>{clearTimeout(colorTimer.current);pendingTint.current=null;currentId.current=null;setName('dot');setPhotoOpen(false);openAppearance(state);}}/></Suspense>}

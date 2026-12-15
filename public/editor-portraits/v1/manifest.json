@@ -1,0 +1,980 @@
+{
+  "framing": "activity-half-size",
+  "rendererVersion": "16ed1c7d9045dbdf",
+  "capture": "library-thumbnail",
+  "format": "lossless-rgba-png",
+  "entries": {
+    "blue_beret": {
+      "path": "/editor-portraits/v1/blue_beret.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 294660,
+      "sha256": "479439871583be90399f60115a81d739f77299d5934ffee11fac60378b01bc67",
+      "transparentPixels": 90793,
+      "paintedPixels": 171351
+    },
+    "alfred": {
+      "path": "/editor-portraits/v1/alfred.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 331160,
+      "sha256": "c7ce02c6b5a7dc0f1ebc13116595807275207bde4616904efd4dac32e6065d79",
+      "transparentPixels": 90078,
+      "paintedPixels": 172066
+    },
+    "purple_heart": {
+      "path": "/editor-portraits/v1/purple_heart.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 320212,
+      "sha256": "7d48f9eb03a11f03e0b043141da98b4b6f09a0808574fbc8f2d8b316c0f44c37",
+      "transparentPixels": 87202,
+      "paintedPixels": 174942
+    },
+    "lime_frog": {
+      "path": "/editor-portraits/v1/lime_frog.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 326130,
+      "sha256": "712ab64fa2d59707f7a342618511b996e3e817b9b1d5a190789e47d961dfba58",
+      "transparentPixels": 82973,
+      "paintedPixels": 179171
+    },
+    "coral_monocle": {
+      "path": "/editor-portraits/v1/coral_monocle.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 373000,
+      "sha256": "0b122bfdd01a2684b83ee149d300d37c47919ffe5a477a2d84fb6ad7dececc45",
+      "transparentPixels": 67836,
+      "paintedPixels": 194308
+    },
+    "gus": {
+      "path": "/editor-portraits/v1/gus.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 206699,
+      "sha256": "8b59d7eda634a77d64fe7c9d4742881b1bfe6ad990ca8a4e792c98f049cd342a",
+      "transparentPixels": 152566,
+      "paintedPixels": 109578
+    },
+    "blue_spectacles": {
+      "path": "/editor-portraits/v1/blue_spectacles.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 299244,
+      "sha256": "28718423ed2331110a1de681308876e364f21fd1e15168acf120de52f4402153",
+      "transparentPixels": 108905,
+      "paintedPixels": 153239
+    },
+    "lime_headphones": {
+      "path": "/editor-portraits/v1/lime_headphones.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 317365,
+      "sha256": "94a592c7c0794ebc2cba71ad3313ac8c6dc5aeb221db80d488f9eceef5eadd5d",
+      "transparentPixels": 98594,
+      "paintedPixels": 163550
+    },
+    "matisse": {
+      "path": "/editor-portraits/v1/matisse.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 286733,
+      "sha256": "25055d0f11277f040d9f6edb211ce04afc71cab60ecfbfaab992da1de2246cf6",
+      "transparentPixels": 90575,
+      "paintedPixels": 171569
+    },
+    "zadie": {
+      "path": "/editor-portraits/v1/zadie.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 326369,
+      "sha256": "c6f0c505ca8a2f0977a06dbdb6d54dbd25d3dc339691ad19465e4ef132c9ce2f",
+      "transparentPixels": 80241,
+      "paintedPixels": 181903
+    },
+    "otto": {
+      "path": "/editor-portraits/v1/otto.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 297381,
+      "sha256": "0880e8b638daad9fe9cce09b4ea11979ccac4802a7b1370e81c30243c4c299ac",
+      "transparentPixels": 97208,
+      "paintedPixels": 164936
+    },
+    "frida": {
+      "path": "/editor-portraits/v1/frida.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 337942,
+      "sha256": "fb9b419a68c4c152d8d1165520617adf71dd5a4499d462ba05d1d072ce389bf5",
+      "transparentPixels": 73368,
+      "paintedPixels": 188776
+    },
+    "remy": {
+      "path": "/editor-portraits/v1/remy.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 236921,
+      "sha256": "4b9b34d2319396e0fb9867afed159a0a479a00e5114f713d7348474234039d31",
+      "transparentPixels": 101217,
+      "paintedPixels": 160927
+    },
+    "nico": {
+      "path": "/editor-portraits/v1/nico.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 312226,
+      "sha256": "5aa310bc436f58ac3b992644cf86e2130ec121bdf572947daac3bc2781ced572",
+      "transparentPixels": 101064,
+      "paintedPixels": 161080
+    },
+    "alma": {
+      "path": "/editor-portraits/v1/alma.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 293327,
+      "sha256": "6ae7749744752eaddf0296f30e2ebe7c37558bb6071d7dde8760948f371483b7",
+      "transparentPixels": 91386,
+      "paintedPixels": 170758
+    },
+    "claude": {
+      "path": "/editor-portraits/v1/claude.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 299461,
+      "sha256": "9173a74fd1a039bc3fde20088deb35bbcadb528b8e2090f12e2b012992e9ed6a",
+      "transparentPixels": 69435,
+      "paintedPixels": 192709
+    },
+    "suki": {
+      "path": "/editor-portraits/v1/suki.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 271321,
+      "sha256": "72ee063c0e685507266e25006d5f048985caa4307a1c67bbe992477c6e862444",
+      "transparentPixels": 101016,
+      "paintedPixels": 161128
+    },
+    "pippa": {
+      "path": "/editor-portraits/v1/pippa.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 310653,
+      "sha256": "af8c53411cc950c9e5b1ba1e412e65fd032fca530bbd56e54cc3f3607c8e5672",
+      "transparentPixels": 82868,
+      "paintedPixels": 179276
+    },
+    "jett": {
+      "path": "/editor-portraits/v1/jett.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 259303,
+      "sha256": "b979d06a44a8627b9459a2f5b99b962d1574876c2173eb088057c3e50ca5e640",
+      "transparentPixels": 97326,
+      "paintedPixels": 164818
+    },
+    "disco": {
+      "path": "/editor-portraits/v1/disco.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 314446,
+      "sha256": "8739e7df940a180e3dcadb1e8ae57d5f4224d9714f99f93c5a63695beb8d19df",
+      "transparentPixels": 73368,
+      "paintedPixels": 188776
+    },
+    "vega": {
+      "path": "/editor-portraits/v1/vega.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 228405,
+      "sha256": "56a3c31d0253681077f5dd93c117f242459363198030d27b0b762b7bdf2fc796",
+      "transparentPixels": 132884,
+      "paintedPixels": 129260
+    },
+    "rumi": {
+      "path": "/editor-portraits/v1/rumi.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 234899,
+      "sha256": "51ab72cb91ea057a2e4320e1507156a7950876d198600221caee344df415688a",
+      "transparentPixels": 130333,
+      "paintedPixels": 131811
+    },
+    "ziggy": {
+      "path": "/editor-portraits/v1/ziggy.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 229696,
+      "sha256": "8b4f2d0f21da7e55c6c8c48335f45e986ac7eff1157b83a279011854cd3c4621",
+      "transparentPixels": 90574,
+      "paintedPixels": 171570
+    },
+    "echo": {
+      "path": "/editor-portraits/v1/echo.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 305345,
+      "sha256": "e4e36b802c76e8c72ca0108f8908944811c5f2652a565e6b67259a916faecd5c",
+      "transparentPixels": 95102,
+      "paintedPixels": 167042
+    },
+    "onyx": {
+      "path": "/editor-portraits/v1/onyx.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 262778,
+      "sha256": "53422b40b31601ea562616f73e3fe5cb104c884d5752b3eb9fedca2423aa9208",
+      "transparentPixels": 88111,
+      "paintedPixels": 174033
+    },
+    "lola": {
+      "path": "/editor-portraits/v1/lola.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 276488,
+      "sha256": "13c6bf0be9bb3259e8f4f79917d445d88337190ef81f5c8724c3c4c5aad28dd4",
+      "transparentPixels": 109509,
+      "paintedPixels": 152635
+    },
+    "tempo": {
+      "path": "/editor-portraits/v1/tempo.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 244633,
+      "sha256": "6a0dece5ac72c3edb77fc4257490aa46b0a305940f2ce336e0d2506792f14fff",
+      "transparentPixels": 64445,
+      "paintedPixels": 197699
+    },
+    "muse": {
+      "path": "/editor-portraits/v1/muse.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 282177,
+      "sha256": "fb867365ee38dbe51e86a12ff727bba8574cbe423930dec8555a4fabd0972bbb",
+      "transparentPixels": 102967,
+      "paintedPixels": 159177
+    },
+    "winston": {
+      "path": "/editor-portraits/v1/winston.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 268190,
+      "sha256": "270a07729e64db54e1bd2e38d50094f126f56dbca91e1f6f7ca365df77e3bdd8",
+      "transparentPixels": 109863,
+      "paintedPixels": 152281
+    },
+    "bea": {
+      "path": "/editor-portraits/v1/bea.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 276794,
+      "sha256": "a92cb6224f301039c408885e6dab8ef10f6ee6dcfed08cc5fb57e02b25983671",
+      "transparentPixels": 118000,
+      "paintedPixels": 144144
+    },
+    "quill": {
+      "path": "/editor-portraits/v1/quill.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 290096,
+      "sha256": "a2bfcb70b6eab3d96ed201e039d23b8e001c7ab402c1b6ad546302ff9b45839f",
+      "transparentPixels": 78720,
+      "paintedPixels": 183424
+    },
+    "hugo": {
+      "path": "/editor-portraits/v1/hugo.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 304307,
+      "sha256": "42831ec6ae218caadf4962b8f6b2b5c42685eefa627dc128f32f46032cda36af",
+      "transparentPixels": 76817,
+      "paintedPixels": 185327
+    },
+    "ada": {
+      "path": "/editor-portraits/v1/ada.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 279833,
+      "sha256": "a7f467030aaef45703f3498e3feb2fec0e17aa0fde8920ee8b889ca4d3753b85",
+      "transparentPixels": 101064,
+      "paintedPixels": 161080
+    },
+    "milo": {
+      "path": "/editor-portraits/v1/milo.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 281957,
+      "sha256": "029f894f8215c6345187fa91a3c8890d58569240ac2d5f52c8c9f9b289f81df7",
+      "transparentPixels": 99691,
+      "paintedPixels": 162453
+    },
+    "margot": {
+      "path": "/editor-portraits/v1/margot.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 317039,
+      "sha256": "5cb715d3b0e54bd12b4f8a00fdbad4a1c95471769e6658c78a8fc6c08f399651",
+      "transparentPixels": 89169,
+      "paintedPixels": 172975
+    },
+    "linus": {
+      "path": "/editor-portraits/v1/linus.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 278874,
+      "sha256": "eff652feb4874ee7f7c897eaf0fa0734126332a6046c24b7002dbacbbe92591b",
+      "transparentPixels": 108742,
+      "paintedPixels": 153402
+    },
+    "wren": {
+      "path": "/editor-portraits/v1/wren.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 334137,
+      "sha256": "29e9759f5e915be578f5d5edc42376913e4b768ef2876d366e0745725ad47319",
+      "transparentPixels": 77458,
+      "paintedPixels": 184686
+    },
+    "edie": {
+      "path": "/editor-portraits/v1/edie.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 273965,
+      "sha256": "f9b4bd1b255cbf77bff33370ec49748b59480901c18667f79b5f45843122f1fa",
+      "transparentPixels": 118000,
+      "paintedPixels": 144144
+    },
+    "lumi": {
+      "path": "/editor-portraits/v1/lumi.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 321360,
+      "sha256": "a7f1af557c4a72fef3c531b4528b8d1592dbea44ecc615c7eece5652cf6453c7",
+      "transparentPixels": 88005,
+      "paintedPixels": 174139
+    },
+    "mochi": {
+      "path": "/editor-portraits/v1/mochi.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 291670,
+      "sha256": "487a26c7ce32abbb6c888fb5cc495d92434ce2e92194060cb39730e34c911823",
+      "transparentPixels": 79565,
+      "paintedPixels": 182579
+    },
+    "fable": {
+      "path": "/editor-portraits/v1/fable.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 307006,
+      "sha256": "b8b4d955186c886d987c12e9bbd786741daadd5524a0afad26beb798105c29d2",
+      "transparentPixels": 90786,
+      "paintedPixels": 171358
+    },
+    "clover": {
+      "path": "/editor-portraits/v1/clover.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 326987,
+      "sha256": "79c426911557d63984f541f8de5b1afec3b52959ab49ad47ded0a7cdfba69bed",
+      "transparentPixels": 91474,
+      "paintedPixels": 170670
+    },
+    "sol": {
+      "path": "/editor-portraits/v1/sol.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 317224,
+      "sha256": "af552c9862dcd63f812d8e1d92e28620bdaf4b6f38584355e0fea725bcb4d9a5",
+      "transparentPixels": 88494,
+      "paintedPixels": 173650
+    },
+    "una": {
+      "path": "/editor-portraits/v1/una.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 363515,
+      "sha256": "aff06b15502ce23c5b3f94e3a060690ad15c9eab27c54b58e9be5400259ac9f6",
+      "transparentPixels": 69044,
+      "paintedPixels": 193100
+    },
+    "dove": {
+      "path": "/editor-portraits/v1/dove.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 299622,
+      "sha256": "c19ffbd26f5621f50741d96a2fb5d47d361948b43b70f46ac630bfaa5adad100",
+      "transparentPixels": 101064,
+      "paintedPixels": 161080
+    },
+    "pebble": {
+      "path": "/editor-portraits/v1/pebble.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 293622,
+      "sha256": "c438a9192b7aff9b66504cbe1b6168707119c0004c7dd6b8a870095c81bcbe61",
+      "transparentPixels": 97326,
+      "paintedPixels": 164818
+    },
+    "kiki": {
+      "path": "/editor-portraits/v1/kiki.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 292315,
+      "sha256": "6e59f04c3331aa6e4d921c712dcf1e7794493ab73e845188be7091b699c49b02",
+      "transparentPixels": 118000,
+      "paintedPixels": 144144
+    },
+    "mallow": {
+      "path": "/editor-portraits/v1/mallow.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 291854,
+      "sha256": "2a18d5f1c265ff9b791277a7da92e32d091542ac2c80ec41a6fbf1cee376b97e",
+      "transparentPixels": 76817,
+      "paintedPixels": 185327
+    },
+    "duke": {
+      "path": "/editor-portraits/v1/duke.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 268471,
+      "sha256": "f907e7405867f583dafbda69f08cfb0c6b4e16f5f34d31102b254f2a64e2470f",
+      "transparentPixels": 105391,
+      "paintedPixels": 156753
+    },
+    "cleo": {
+      "path": "/editor-portraits/v1/cleo.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 292792,
+      "sha256": "df8d63c29c508432fbfe4d729f9ffd3f577bf80f4ad6565e8068c63fbb1d80d7",
+      "transparentPixels": 108139,
+      "paintedPixels": 154005
+    },
+    "archie": {
+      "path": "/editor-portraits/v1/archie.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 269299,
+      "sha256": "8d5fe25708791f40f03d3e3d954aca12ec37ab1265fd44b0530f3dda2e3b60d5",
+      "transparentPixels": 109863,
+      "paintedPixels": 152281
+    },
+    "dottie": {
+      "path": "/editor-portraits/v1/dottie.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 325318,
+      "sha256": "ba7773022c75f1f2040893ea76f843f9892af1f67548e7a7b0420a0a5ea3a137",
+      "transparentPixels": 73368,
+      "paintedPixels": 188776
+    },
+    "percy": {
+      "path": "/editor-portraits/v1/percy.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 324287,
+      "sha256": "524ebe563c2811c14c87a968ffa8bf35bbf7f5b3edf46e3c23f2f8444761386f",
+      "transparentPixels": 93760,
+      "paintedPixels": 168384
+    },
+    "gigi": {
+      "path": "/editor-portraits/v1/gigi.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 265589,
+      "sha256": "126a0674be66cc2ec3b346d893a7b4068e50854a3a7240da02fb17431b2d0f79",
+      "transparentPixels": 90786,
+      "paintedPixels": 171358
+    },
+    "rupert": {
+      "path": "/editor-portraits/v1/rupert.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 304324,
+      "sha256": "e7823d965524f9f94ac769fdbe545e9cf06322926ca410cafbdd8840cdd310f0",
+      "transparentPixels": 99428,
+      "paintedPixels": 162716
+    },
+    "estelle": {
+      "path": "/editor-portraits/v1/estelle.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 293419,
+      "sha256": "f912d0731623f365f9bd8f3f446d60187b4152d2aee3799f67376ff5d1781f0c",
+      "transparentPixels": 108820,
+      "paintedPixels": 153324
+    },
+    "teddy": {
+      "path": "/editor-portraits/v1/teddy.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 272363,
+      "sha256": "0f15afdc2649d9f57de09eb0e6d3c7ad2d167e3cae43ed1f64f7474b2e46fede",
+      "transparentPixels": 124110,
+      "paintedPixels": 138034
+    },
+    "rex": {
+      "path": "/editor-portraits/v1/rex.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 298939,
+      "sha256": "ea00baf268dcce621ce65b31a31628e69ba18af4e15ec66d01df5d9b6713a47e",
+      "transparentPixels": 101064,
+      "paintedPixels": 161080
+    },
+    "watt": {
+      "path": "/editor-portraits/v1/watt.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 300627,
+      "sha256": "2e245e86e192fe84265f4334e357f5748af2a7b9246ebb1b721ef89318481a53",
+      "transparentPixels": 97326,
+      "paintedPixels": 164818
+    },
+    "pixel": {
+      "path": "/editor-portraits/v1/pixel.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 316637,
+      "sha256": "59018cd702bb9b7fde5b534e1a18104e9a8ae59654e446d011201971865fc697",
+      "transparentPixels": 99428,
+      "paintedPixels": 162716
+    },
+    "nova": {
+      "path": "/editor-portraits/v1/nova.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 267458,
+      "sha256": "6f8fa58ebb78959e48f8f0d97b84e4d8aac774accc387032ebc10ff8a23cec61",
+      "transparentPixels": 108742,
+      "paintedPixels": 153402
+    },
+    "fizz": {
+      "path": "/editor-portraits/v1/fizz.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 314018,
+      "sha256": "374f203555a4c63e5802c7ba3ed5fd782fa7bc23a68a31e9c3ec51fd945647a7",
+      "transparentPixels": 90786,
+      "paintedPixels": 171358
+    },
+    "dot": {
+      "path": "/editor-portraits/v1/dot.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 278856,
+      "sha256": "4b35075ef9538dbb7e4fb8a6caa9a61658c2ae7a29a0aa565310b15f840449f9",
+      "transparentPixels": 94526,
+      "paintedPixels": 167618
+    },
+    "flint": {
+      "path": "/editor-portraits/v1/flint.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 346352,
+      "sha256": "afa3dedaa226c2350372474649fb35130a2d48a10c357fe2a370e5d392ffdd2d",
+      "transparentPixels": 73179,
+      "paintedPixels": 188965
+    },
+    "zest": {
+      "path": "/editor-portraits/v1/zest.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 324564,
+      "sha256": "c5a1ac699290cd5ee2b397981d006aa33f1043c1433857aeee3ee1b8e6bfe778",
+      "transparentPixels": 88494,
+      "paintedPixels": 173650
+    },
+    "sora": {
+      "path": "/editor-portraits/v1/sora.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 300477,
+      "sha256": "da95a100911d8fd3c14594bb56de052330199b6c3e4a6fc701216e45e904cdf9",
+      "transparentPixels": 90786,
+      "paintedPixels": 171358
+    },
+    "pico": {
+      "path": "/editor-portraits/v1/pico.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 278506,
+      "sha256": "ba4af824242e2828baf4aa0f29cadbdddc8ca27ed57abca793b4900337888454",
+      "transparentPixels": 79319,
+      "paintedPixels": 182825
+    },
+    "saffron": {
+      "path": "/editor-portraits/v1/saffron.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 286534,
+      "sha256": "9cc309b3a047ba994fb0dbbc50c08bfa206e8d2876e78f4ad80dced1fb1e1fe7",
+      "transparentPixels": 76817,
+      "paintedPixels": 185327
+    },
+    "scout": {
+      "path": "/editor-portraits/v1/scout.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 302305,
+      "sha256": "0e537a1ad76956c7199191c1f2091dc80b26c5b96275e763f384767a6d3d5c53",
+      "transparentPixels": 96956,
+      "paintedPixels": 165188
+    },
+    "pogo": {
+      "path": "/editor-portraits/v1/pogo.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 264877,
+      "sha256": "45b8fb17d4afa9b715cbf3593c908259068bef91e617525fbe8fce273a481983",
+      "transparentPixels": 115906,
+      "paintedPixels": 146238
+    },
+    "sunny": {
+      "path": "/editor-portraits/v1/sunny.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 288178,
+      "sha256": "108564d31f28dc17062633bb7430830f70ddd928d68302ea2c7934ef65aa9790",
+      "transparentPixels": 85996,
+      "paintedPixels": 176148
+    },
+    "nell": {
+      "path": "/editor-portraits/v1/nell.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 279081,
+      "sha256": "8c39f4e323d999a9530ecf176c58ea488c7cff48ab73e957d05574871abf11d4",
+      "transparentPixels": 68057,
+      "paintedPixels": 194087
+    },
+    "taro": {
+      "path": "/editor-portraits/v1/taro.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 285286,
+      "sha256": "bb270f63a09b6a6176fac222ae92e299b03e1840028be9da9e0bf288de2bbd06",
+      "transparentPixels": 68057,
+      "paintedPixels": 194087
+    },
+    "rio": {
+      "path": "/editor-portraits/v1/rio.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 264361,
+      "sha256": "627e783d9272aa9772c19da4340e4c4459fdd371d18f23cfdc17ff8a20724225",
+      "transparentPixels": 91591,
+      "paintedPixels": 170553
+    },
+    "birdie": {
+      "path": "/editor-portraits/v1/birdie.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 305995,
+      "sha256": "5ef5c678efa41bccf538ebc38400faf71f0e9a216f7bad62306e4dfaad8bb16a",
+      "transparentPixels": 90422,
+      "paintedPixels": 171722
+    },
+    "wally": {
+      "path": "/editor-portraits/v1/wally.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 240110,
+      "sha256": "54731caa62f7d9030436528e19ab65c9df15dcd2c6f9f7fe37e758cbd56bb079",
+      "transparentPixels": 131933,
+      "paintedPixels": 130211
+    },
+    "mabel": {
+      "path": "/editor-portraits/v1/mabel.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 260158,
+      "sha256": "95d7d4a5b8c920fcd6e883752cc71bda5ab41cc2c9f26077a32477b9e57573f9",
+      "transparentPixels": 99611,
+      "paintedPixels": 162533
+    },
+    "otis": {
+      "path": "/editor-portraits/v1/otis.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 247912,
+      "sha256": "095fee552cf60bf1117500f086691c6a7a8df8d84a1a96a732c9e93a7708277c",
+      "transparentPixels": 117645,
+      "paintedPixels": 144499
+    },
+    "tutti": {
+      "path": "/editor-portraits/v1/tutti.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 293145,
+      "sha256": "02fa4a0b7b9b664eb80a418f57707f94ff59eedff96d804230b52ab5ab3fc383",
+      "transparentPixels": 90786,
+      "paintedPixels": 171358
+    },
+    "juno": {
+      "path": "/editor-portraits/v1/juno.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 316846,
+      "sha256": "e4ff1a3e4bdb4f1e8b7bbd8d88b4ed37803db529f0f7362348b107b4f8763f14",
+      "transparentPixels": 91474,
+      "paintedPixels": 170670
+    },
+    "puck": {
+      "path": "/editor-portraits/v1/puck.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 297382,
+      "sha256": "21b8fb402d1dcb93f1526112eb06ba855b377a7a5fb97829b0e18baca1d0e048",
+      "transparentPixels": 101064,
+      "paintedPixels": 161080
+    },
+    "gumdrop": {
+      "path": "/editor-portraits/v1/gumdrop.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 265445,
+      "sha256": "c8d23402997fdf4810e31a462a4fbd124f3acfc3f69ff58f8fac5ccd4ff8c089",
+      "transparentPixels": 108742,
+      "paintedPixels": 153402
+    },
+    "rocco": {
+      "path": "/editor-portraits/v1/rocco.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 315312,
+      "sha256": "323245a1a8db1fc70b60281fdd5a4e35c26d637870b137230027ea488b2cb8bc",
+      "transparentPixels": 73179,
+      "paintedPixels": 188965
+    },
+    "nori": {
+      "path": "/editor-portraits/v1/nori.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 303483,
+      "sha256": "2727219b12cdf9b279c612cd86d4371d2a7385ff0f15552d20db5ef638d1b996",
+      "transparentPixels": 76817,
+      "paintedPixels": 185327
+    },
+    "peaches": {
+      "path": "/editor-portraits/v1/peaches.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 312861,
+      "sha256": "ba2b24357c3ac630be58e6f2c911261e4c74d0cfc3cc1b7a8bb574b6de9b22a7",
+      "transparentPixels": 88494,
+      "paintedPixels": 173650
+    },
+    "bowie": {
+      "path": "/editor-portraits/v1/bowie.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 277773,
+      "sha256": "7d73f5d637e09c2afa96b6f41e982f50467ea134192468ec0c6dcf97379f843d",
+      "transparentPixels": 118000,
+      "paintedPixels": 144144
+    },
+    "taffy": {
+      "path": "/editor-portraits/v1/taffy.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 313466,
+      "sha256": "b1e831c0f491f0d1b361f6f175cf6762a795ae1d9e00e357cb5dedf4263abef3",
+      "transparentPixels": 88005,
+      "paintedPixels": 174139
+    },
+    "moxie": {
+      "path": "/editor-portraits/v1/moxie.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 310618,
+      "sha256": "962525cd4282f27241447644c47290a5dd213f643eac825ccc61c4a660f0dd51",
+      "transparentPixels": 69044,
+      "paintedPixels": 193100
+    },
+    "halo": {
+      "path": "/editor-portraits/v1/halo.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 381508,
+      "sha256": "9c0ba482a3bd6b14cd88edb3583846001e2475490b6d02d442def35408db5a36",
+      "transparentPixels": 69044,
+      "paintedPixels": 193100
+    },
+    "orbit": {
+      "path": "/editor-portraits/v1/orbit.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 242592,
+      "sha256": "a07ece540cfcd99cf4f5557a50d2b7c8261ce42db743b8432cfd26264bb43ab9",
+      "transparentPixels": 103962,
+      "paintedPixels": 158182
+    },
+    "prism": {
+      "path": "/editor-portraits/v1/prism.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 302858,
+      "sha256": "30392a5367edd7986f5f4e950b9f440e3c5f42d54ab70d194e9649fd747bebc2",
+      "transparentPixels": 101064,
+      "paintedPixels": 161080
+    },
+    "opal": {
+      "path": "/editor-portraits/v1/opal.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 309541,
+      "sha256": "73f3555ba6bf7554d6ea1bf6858925a8f4172155f71cc4b25baa67d02b1653d9",
+      "transparentPixels": 90786,
+      "paintedPixels": 171358
+    },
+    "aster": {
+      "path": "/editor-portraits/v1/aster.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 314962,
+      "sha256": "c6498a216edb9dbcd1301218adcc6d18acdf632f94f0c0c24d2f73694c49412f",
+      "transparentPixels": 88494,
+      "paintedPixels": 173650
+    },
+    "cosmo": {
+      "path": "/editor-portraits/v1/cosmo.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 254043,
+      "sha256": "7ee3fa76bcb532bffe98b49c937ca712fc9897c116c7f8a90698c2cfa71cef07",
+      "transparentPixels": 126873,
+      "paintedPixels": 135271
+    },
+    "lyra": {
+      "path": "/editor-portraits/v1/lyra.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 321471,
+      "sha256": "968fba5447dec1369373ffdcca935d4c73b7690c356642ca133ae5a981cb3f38",
+      "transparentPixels": 88005,
+      "paintedPixels": 174139
+    },
+    "elio": {
+      "path": "/editor-portraits/v1/elio.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 273810,
+      "sha256": "b355fb54e5ae84abb1f94e74d23a072ce4c2e856448c4f719a8305e990764989",
+      "transparentPixels": 101016,
+      "paintedPixels": 161128
+    },
+    "neptune": {
+      "path": "/editor-portraits/v1/neptune.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 320582,
+      "sha256": "2e72e9c7a3a1528c61d1111e3d264d89c7e0b2363123f14da4c4fa4b6614b32c",
+      "transparentPixels": 91474,
+      "paintedPixels": 170670
+    },
+    "comet": {
+      "path": "/editor-portraits/v1/comet.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 287473,
+      "sha256": "0132568e1b8df212ac9326d4ca92d32792eb57cae5092093576b2a27e357a297",
+      "transparentPixels": 99428,
+      "paintedPixels": 162716
+    },
+    "mika": {
+      "path": "/editor-portraits/v1/mika.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 228767,
+      "sha256": "9e2e2713b029ce58b4ee218b0483826eaa4a50a04d4a240afafb0ebe4dc63bb9",
+      "transparentPixels": 101215,
+      "paintedPixels": 160929
+    },
+    "fergus": {
+      "path": "/editor-portraits/v1/fergus.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 314026,
+      "sha256": "eb8e0c85ad0f14f0b204c591ec20924c5deb107a33c5f952982912d073ab8087",
+      "transparentPixels": 88852,
+      "paintedPixels": 173292
+    },
+    "noel": {
+      "path": "/editor-portraits/v1/noel.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 313454,
+      "sha256": "b3367f2f64e0b13ccf571dc95b838df3c834edbe5f1f24d0c4f942d1810e0b24",
+      "transparentPixels": 97306,
+      "paintedPixels": 164838
+    },
+    "basil": {
+      "path": "/editor-portraits/v1/basil.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 284824,
+      "sha256": "9ccb9f9469b7533cf79fc69f4e11d873e027ece63b2d9a14bb2868e8f2dbff5f",
+      "transparentPixels": 118000,
+      "paintedPixels": 144144
+    },
+    "tilly": {
+      "path": "/editor-portraits/v1/tilly.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 304686,
+      "sha256": "0656046b9362b001a6c5fb372dd883aee36df75197a509d8a9c72cff53b18c7c",
+      "transparentPixels": 89169,
+      "paintedPixels": 172975
+    },
+    "arlo": {
+      "path": "/editor-portraits/v1/arlo.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 228367,
+      "sha256": "3b9bcdb0c28af5bbbde087ac8b8dd94c44867b71f7bfebc50a00b2d1866bb4b2",
+      "transparentPixels": 103962,
+      "paintedPixels": 158182
+    },
+    "nina": {
+      "path": "/editor-portraits/v1/nina.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 318788,
+      "sha256": "7c2a7315afb32a4bbcfd92165924bb62ed7e514e47b5f970e46d245cb014206d",
+      "transparentPixels": 90786,
+      "paintedPixels": 171358
+    },
+    "chai": {
+      "path": "/editor-portraits/v1/chai.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 307551,
+      "sha256": "a02f98363085ea413f207fe401934745e9fe4c36f0a35dcdb38f0c2e62ecb628",
+      "transparentPixels": 97201,
+      "paintedPixels": 164943
+    },
+    "ollie": {
+      "path": "/editor-portraits/v1/ollie.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 265370,
+      "sha256": "36395725903fdbe84f2b6df7d7a30a75ffd46548fa3bcc4db18b85978a509e35",
+      "transparentPixels": 70807,
+      "paintedPixels": 191337
+    },
+    "dahlia": {
+      "path": "/editor-portraits/v1/dahlia.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 327570,
+      "sha256": "68161f389ffd279b145c6aa438cd594cce60841b5c4b58cf40a93e8b37c98b17",
+      "transparentPixels": 88494,
+      "paintedPixels": 173650
+    }
+  }
+}

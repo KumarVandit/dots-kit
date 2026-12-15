@@ -11,16 +11,17 @@ const appearance=JSON.parse(readFileSync(new URL('../public/dots-kit/default-app
 const png=Buffer.alloc(24);Buffer.from([137,80,78,71,13,10,26,10]).copy(png);png.write('IHDR',12);png.writeUInt32BE(512,16);png.writeUInt32BE(512,20);
 const thumbnail=`data:image/png;base64,${png.toString('base64')}`;
 
-test('the landing gallery ships twelve matching, full-resolution native portraits without renderer startup',()=>{
+test('the landing gallery ships eighteen matching, full-resolution native portraits without renderer startup',()=>{
   const landing=JSON.parse(readFileSync(new URL('../public/dots-kit/landing-presets.json',import.meta.url),'utf8'));
   const catalog=JSON.parse(readFileSync(new URL('../public/dots-kit/catalog.json',import.meta.url),'utf8'));
-  assert.equal(landing.length,12);let bytes=0;
-  for(let i=0;i<12;i++){
+  assert.equal(landing.length,18);let bytes=0;
+  for(let i=0;i<landing.length;i++){
     const {thumbnail,...preset}=landing[i];assert.deepEqual(preset,catalog.presets[i]);
     const image=readFileSync(new URL(`../public${thumbnail}`,import.meta.url));bytes+=image.length;
-    assert.equal(validateThumbnail(`data:image/webp;base64,${image.toString('base64')}`).type,'image/webp');
+    const type=thumbnail.endsWith('.png')?'image/png':'image/webp';
+    assert.equal(validateThumbnail(`data:${type};base64,${image.toString('base64')}`).type,type);
   }
-  assert.ok(bytes<1024*1024,'the first twelve portraits stay under one megabyte combined');
+  assert.ok(bytes<2*1024*1024,'the first eighteen portraits stay under two megabytes combined');
 });
 function fixture(failWrite?:(path:string)=>boolean){
   const records=new Map<string,{body:string|Buffer;etag:string;uploadedAt:Date}>();let revision=0;const listPrefixes:string[]=[];

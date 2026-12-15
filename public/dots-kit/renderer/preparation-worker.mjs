@@ -7,7 +7,7 @@ const cache=new PreparedCache(),versions=new Set(),modes=[];
 const stats=()=>({hits,compiled,bytes:cache.bytes,entries:cache.entries.size,versions:[...versions],modes,packing:compactor.busy??false});
 function reply(data,result,bytes,hit){postMessage({type:'complete',id:data.id,error:result.error,cancelled:result.cancelled,milliseconds:result.milliseconds,bytes,hit,stats:stats()},bytes?[bytes.buffer]:[]);}
 const queue=new PreparationQueue({run:prepare,reply});
-const compactor=new AssemblyCompactor({cache,canRun:()=>!queue.paused&&!queue.foreground(),onBusy:value=>queue.blockSpeculation(value)});
+const compactor=new AssemblyCompactor({cache,canRun:()=>!queue.paused&&!queue.foreground()&&!compiler?.active,onBusy:value=>queue.blockSpeculation(value)});
 async function cachedReply(data){
   const identity=appearanceKey(data),cached=cache.get(identity),entry=cache.entries.get(identity);
   if(!cached)return false;

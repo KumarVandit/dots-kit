@@ -14,10 +14,10 @@ async function until(predicate){for(let n=0;n<100&&!predicate();n++)await new Pr
 test('the real cache broker returns a cached choice while a CPU fit is still unresolved',async()=>{
   const messages=[],fits=[],self={};
   class AssemblyCompiler{
-    ready=Promise.resolve();compile(data){return new Promise(resolve=>fits.push({data,resolve}));}foreground(){}dispose(){}
+    ready=Promise.resolve();compile(data){this.active=true;return new Promise(resolve=>fits.push({data,resolve:result=>{this.active=false;resolve(result);}}));}foreground(){}dispose(){}
   }
   const source=(await readFile(new URL('../public/dots-kit/renderer/preparation-worker.mjs',import.meta.url),'utf8')).replace(/^import .*;\n/gm,'');
-  const run=new Function('PreparedCache','appearanceKey','identitySlot','identifyAssembly','AssemblyCompactor','readAssembly','PreparationQueue','AssemblyCompiler','self','postMessage',source+'\nreturn {cache,receive:self.onmessage};');
+  const run=new Function('PreparedCache','appearanceKey','identitySlot','identifyAssembly','AssemblyCompactor','readAssembly','PreparationQueue','AssemblyCompiler','self','postMessage',source+'\nreturn {cache,compactor,receive:self.onmessage};');
   const broker=run(PreparedCache,appearanceKey,identitySlot,identifyAssembly,AssemblyCompactor,readAssembly,PreparationQueue,AssemblyCompiler,self,message=>messages.push(message));
   await broker.receive({data:{type:'initialize',base:'https://example.test/'}});
   const base={quality:1,activities:false,readyOnly:false};
@@ -25,6 +25,7 @@ test('the real cache broker returns a cached choice while a CPU fit is still unr
   broker.cache.put(appearanceKey(cached),bytes,2,12);
   await broker.receive({data:{...base,type:'prefetch',id:'background',appearance:Uint8Array.of(2),category:4}});
   await until(()=>fits.length===1);
+  await broker.compactor.run();assert.equal(Boolean(broker.compactor.busy),false,'background compression does not compete with a CPU fit');
   await broker.receive({data:{...cached,type:'prepare',id:9,key:'k'.repeat(72)}});
   const reply=messages.find(message=>message.id===9);
   assert.ok(reply);assert.equal(reply.hit,true);assert.equal(reply.milliseconds,0);assert.equal(fits.length,1);

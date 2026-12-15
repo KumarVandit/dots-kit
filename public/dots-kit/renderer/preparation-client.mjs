@@ -32,6 +32,22 @@ export class PreparationClient {
   }
   send(message){if(this.disposed)return;if(!this.ready){this.queued.push(message);return;}this.worker.postMessage(message);}
   warm(snapshot){if(snapshot&&this.opening?.start(snapshot))this.send({type:'begin-warm'});}
+  edited(category){this.opening?.edited(category);}
+  intent(category){
+    if(typeof document!=='undefined'&&document.hidden)return;
+    const snapshot=this.opening?.snapshot,epoch=this.opening?.epoch;
+    const revision=this.intentRevision??0;
+    if(category!==5||!snapshot||this.motionIntent?.epoch===epoch&&this.motionIntent.revision===revision)return;
+    this.motionIntent={epoch,revision};
+    this.intentRunning=(this.intentRunning??0)+1;
+    void(async()=>{
+      for(const readyOnly of [true,false]){
+        if(this.disposed||epoch!==this.opening.epoch||revision!==(this.intentRevision??0))return;
+        const result=await this.prefetch({appearance:snapshot.state,quality:snapshot.quality===1?0:1,activities:true,readyOnly,category:5,intent:true});
+        if(result.cancelled||result.error)return;
+      }
+    })().catch(()=>{}).finally(()=>{this.intentRunning--;});
+  }
   invalidate(){this.pause();this.opening?.invalidate();}
   prefetch(request){
     if(this.disposed)return Promise.resolve({error:'Disposed'});
@@ -48,7 +64,7 @@ export class PreparationClient {
       if(interval>0&&interval<2000){
         const baseline=this.frameInterval??16.67;
         if(!this.opening?.running||this.paused||interval<baseline*1.5)this.frameInterval=baseline*.9+interval*.1;
-        if(this.opening?.running&&!this.paused){
+        if(this.intentRunning||this.opening?.running&&!this.paused){
           this.frames??={count:0,long:0,max:0};this.frames.count++;this.frames.long+=interval>50?1:0;this.frames.max=Math.max(this.frames.max,interval);
           if(interval>Math.max(20,baseline*1.7)){this.pause();this.resume(500);}
         }
@@ -57,12 +73,12 @@ export class PreparationClient {
     this.lastFrame=now;
   }
   prioritize(category,value){this.opening?.prioritize(category,value);this.resume();}
-  pause(){clearTimeout(this.timer);if(!this.paused)this.send({type:'pause'});this.paused=true;this.opening?.pause();}
+  pause(){clearTimeout(this.timer);this.intentRevision=(this.intentRevision??0)+1;if(!this.paused||this.intentRunning)this.send({type:'pause'});this.paused=true;this.opening?.pause();}
   resume(delay=150){clearTimeout(this.timer);this.timer=setTimeout(()=>{this.paused=false;this.send({type:'resume'});this.opening?.resume();},delay);}
   fail(error){
     if(this.disposed)return;
     for(const[id,{timer,resolve,prefetch}]of this.pending){clearTimeout(timer);if(!prefetch)this.engine?.orbitCompletePreparation(id,null,error,0);resolve?.({error});}
     this.pending.clear();this.dispose();this.onProgress({unavailable:true,reason:error});
   }
-  dispose(){this.disposed=true;clearTimeout(this.timer);for(const{timer,resolve}of this.pending.values()){clearTimeout(timer);resolve?.({error:'Disposed'});}this.pending.clear();this.queued=[];this.opening?.dispose();this.worker.terminate();}
+  dispose(){this.disposed=true;clearTimeout(this.timer);for(const{timer,resolve}of this.pending.values()){clearTimeout(timer);resolve?.({error:'Disposed'});}this.pending.clear();this.queued=[];this.opening?.dispose();this.worker.postMessage({type:'dispose'});this.worker.terminate();}
 }

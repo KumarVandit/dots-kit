@@ -35,12 +35,12 @@ let disposed = false;
 let outgoingPresentation;
 let warmTimer;
 const preparation=preloadOnly?undefined:new PreparationClient({base:runtime,onProgress:progress=>send({type:'orbit-character',status:'opening-warmup',progress:{...progress,frames:preparation.frames}},currentLease)});
-function warmCurrent(){
+function warmCurrent(delay=200){
   clearTimeout(warmTimer);
   warmTimer=setTimeout(()=>{
     if(disposed||document.hidden)return;
     preparation?.warm(currentLease&&presentations.get(currentLease.mode)?.warmupState);
-  },200);
+  },delay);
 }
 
 /** @param {Record<string, unknown>} message @param {PresentationLease | undefined} lease */
@@ -53,7 +53,15 @@ function send(message, lease) {
     outgoingPresentation = undefined;
     warmCurrent();
   }
-  if(message.type==='orbit-character'&&message.status==='edit-timing')warmCurrent();
+  if(message.type==='orbit-character'&&message.status==='edit-timing'){
+    warmCurrent(24);preparation?.resume(100);
+  }
+  if(message.type==='orbit-character'&&message.status==='edit-accepted'){
+    clearTimeout(warmTimer);
+    preparation?.edited(message.category);
+    preparation?.warm(message.snapshot);
+    preparation?.resume(100);
+  }
   parent.postMessage(
     lease?.ownerId === undefined
       ? message
@@ -132,7 +140,7 @@ function presentationFor(mode) {
       activityAnimation: mode === "avatar",
       threaded,
       initializeRuntime,
-      prepareOpening:(category,value)=>{if(category===-1)preparation?.pause();else preparation?.prioritize(category,value);},
+      prepareOpening:(category,value)=>{if(category===-1)preparation?.pause();else if(value==='@intent')preparation?.intent(category);else preparation?.prioritize(category,value);},
       samplePreparationFrame:now=>preparation?.sampleFrame(now),
       send,
       onFailure: fail,
@@ -199,7 +207,10 @@ function receive(event) {
   if (!currentLease || data.ownerId !== currentLease.ownerId) {
     return;
   }
-  if(data.type==='orbit-character'&&data.requestReady===true||data.type==='orbit-character-editor'&&['select','restore','preset','color','depth','quality','constrained','reset','randomize','preview-animation'].includes(data.action)){
+  if(data.type==='orbit-character-editor'&&data.action==='preview-animation'){
+    preparation?.pause();preparation?.resume(350);
+  }
+  if(data.type==='orbit-character'&&data.requestReady===true||data.type==='orbit-character-editor'&&['select','restore','preset','color','depth','quality','constrained','reset','randomize'].includes(data.action)){
     // React sends commands from outside this iframe; its pointer listeners do
     // not see those taps. Stop stale fitting before forwarding the actual edit.
     clearTimeout(warmTimer);preparation?.invalidate();

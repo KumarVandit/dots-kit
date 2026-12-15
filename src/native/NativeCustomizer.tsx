@@ -153,6 +153,7 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
   useEffect(()=>{
     preparation.request(!disabled?category:-1);
   },[category,disabled,preview?.state]);
+  useEffect(()=>{if(category===5&&!disabled)onPrepare?.(5,'@intent');},[category,disabled,preview?.state]);
 
   function changeCategory(event: KeyboardEvent<HTMLDivElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;

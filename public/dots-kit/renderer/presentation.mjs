@@ -307,7 +307,9 @@ export function createPresentation({
       source:cache.lastSource,compiled:Number(cache.compiled),networkRequests:requests.length,
       quality:character.stats().effectiveQuality,
       transferBytes:requests.reduce((sum,entry)=>sum+entry.transferSize,0),
-    }},location.origin);editTiming=undefined;optionPreparation?.resume();
+    }},location.origin);editTiming=undefined;
+    reply(0,{preview:preview()});
+    optionPreparation?.resume();
   }
   /** @type {import("../runtime/orbit-enums.mjs").Quality} */
   let quality = Quality.Automatic;
@@ -1461,6 +1463,7 @@ export function createPresentation({
         editSubmitted = false;
         character.setActive(true);
         schedule();
+        postMessage({type:'orbit-character',status:'edit-accepted',category:data.category,snapshot:{state:character.state(),quality:character.stats().effectiveQuality,activities:activityAnimation}},location.origin);
       }
       else if(optionPreparation?.foreground){completingEdit=true;editSubmitted=false;character.setActive(true);schedule();}
       respond(data.id, { rejected: !accepted, preview: preview() });
@@ -1705,7 +1708,9 @@ export function createPresentation({
       depth: selectedCharacter.depth(),
       quality,
       constrained,
-      preparation: lastPreparation,
+      // Native preparation can start on the next render after select(). Keep
+      // controls busy through that gap and the final composited edit frame.
+      preparation: {...lastPreparation,pending:lastPreparation.pending||completingEdit||needsFraming||selectedCharacter.hasPendingUpdate()},
       catalog: catalog.map((options, category) =>
         options
           .filter(

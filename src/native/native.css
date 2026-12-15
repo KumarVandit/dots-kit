@@ -28,7 +28,7 @@
 .native-tabs::-webkit-scrollbar { display: none; }
 .native-tabs button { display: flex; min-height: 36px; flex-shrink: 0; align-items: center; padding: 0; border: 0; background: transparent; color: var(--native-muted); font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .native-tabs button[aria-selected='true'] { color: var(--native-text); font-weight: 600; }
-.native-options-pager { position:relative; flex:1; min-height:0; min-width:0; overflow:hidden; user-select:none; cursor:grab; }
+.native-options-pager { position:relative; flex:1; min-height:0; min-width:0; overflow:hidden; overflow:clip; user-select:none; cursor:grab; }
 .native-options-track { display:flex; width:100%; height:100%; transform:translate3d(0,0,0); }
 .native-options-page { display:flex; flex-direction:column; box-sizing:border-box; min-width:0; min-height:0; height:100%; flex:0 0 100%; }
 .native-options-pager::-webkit-scrollbar { display:none; }

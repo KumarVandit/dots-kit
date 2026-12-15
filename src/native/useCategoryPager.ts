@@ -137,6 +137,9 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
       settle(page, false, -velocity * 1000);
     };
     const nativeDrag = (event: DragEvent) => event.preventDefault();
+    // Focus/scrollIntoView must not add a native scroll offset to our circular
+    // transform. This also covers browsers that fall back from overflow:clip.
+    const resetNativeScroll = () => { if(row.scrollLeft!==0)row.scrollLeft=0; };
     const click = (event: MouseEvent) => {
       if (suppressClick && event.detail !== 0) { suppressClick = false; event.preventDefault(); event.stopPropagation(); }
     };
@@ -174,6 +177,7 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
     row.addEventListener('pointerdown', down); row.addEventListener('pointermove', move, { passive: false });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) row.addEventListener(type, end);
     row.addEventListener('dragstart', nativeDrag);
+    row.addEventListener('scroll',resetNativeScroll,{passive:true});
     row.addEventListener('click', click, true); row.addEventListener('wheel', wheel, { passive: false }); reduced.addEventListener('change', reduce);
     window.addEventListener('blur',cancel);
     return () => {
@@ -184,6 +188,7 @@ export function useCategoryPager(index: number, onChange: (index: number) => voi
       row.removeEventListener('pointerdown', down); row.removeEventListener('pointermove', move);
       for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) row.removeEventListener(type, end);
       row.removeEventListener('dragstart', nativeDrag);
+      row.removeEventListener('scroll',resetNativeScroll);
       row.removeEventListener('click', click, true); row.removeEventListener('wheel', wheel); reduced.removeEventListener('change', reduce);
       window.removeEventListener('blur',cancel);
       pages.forEach(page=>{page.style.order='';});

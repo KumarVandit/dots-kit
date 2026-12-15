@@ -32,6 +32,11 @@ export class PreparedCache {
   constructor(limit=64*1024*1024){this.limit=limit;this.bytes=0;this.entries=new Map();this.generation=0;}
   begin(){this.generation++;}
   get(key){const entry=this.entries.get(key);if(!entry)return;entry.generation=this.generation;this.entries.delete(key);this.entries.set(key,entry);return entry.bytes;}
+  compact(key,expected,bytes,encoding){
+    if(this.entries.get(key)!==expected||bytes.length>=expected.bytes.length)return false;
+    this.bytes-=expected.bytes.length-bytes.length;
+    expected.bytes=bytes;expected.encoding=encoding;expected.compacted=true;return true;
+  }
   put(key,bytes,priority=1,slot=-1,encoding='raw'){
     if(!bytes?.length||bytes.length>this.limit)return;
     const old=this.entries.get(key);if(old){this.bytes-=old.bytes.length;this.entries.delete(key);}

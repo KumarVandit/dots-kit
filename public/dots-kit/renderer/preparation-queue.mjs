@@ -4,7 +4,7 @@ export class PreparationQueue {
     Object.assign(this,{run,reply,yieldTurn});this.jobs=[];this.paused=false;this.epoch=0;
   }
   enqueue(data){
-    if(data.type==='prefetch'&&this.paused){this.reply(data,{cancelled:true});return;}
+    if(data.type==='prefetch'&&!data.intent&&this.paused){this.reply(data,{cancelled:true});return;}
     this.jobs.push({...data,epoch:this.epoch});void this.drain();
   }
   cancelSpeculation(){
@@ -16,16 +16,20 @@ export class PreparationQueue {
   }
   pause(){this.paused=true;this.cancelSpeculation();}
   resume(){this.paused=false;void this.drain();}
+  blockSpeculation(value){this.blocked=value;if(!value)void this.drain();}
   speculative(data){return data.type==='prefetch';}
-  stale(data){return this.speculative(data)&&(this.paused||data.epoch!==this.epoch);}
-  foreground(){return this.jobs.some(data=>data.type==='prepare');}
+  stale(data){return this.speculative(data)&&((this.paused&&!data.intent)||data.epoch!==this.epoch);}
+  foreground(){return this.jobs.some(data=>data.type==='prepare'||data.intent);}
   async drain(){
     if(this.running)return;this.running=true;
     try{while(this.jobs.length){
+      if(this.blocked&&!this.foreground())break;
       // Let pause/new-selection messages land between compilations, including
       // all-cache-hit turns which otherwise form an uninterrupted microtask loop.
       if(!this.foreground())await this.yieldTurn();
-      const index=this.jobs.findIndex(data=>data.type==='prepare');
+      if(this.blocked&&!this.foreground())break;
+      let index=this.jobs.findIndex(data=>data.type==='prepare');
+      if(index<0)index=this.jobs.findIndex(data=>data.intent);
       const[data]=this.jobs.splice(index<0?0:index,1);if(!data)continue;
       if(this.stale(data)){this.reply(data,{cancelled:true});continue;}
       try{await this.run(data);}catch(error){this.reply(data,{error:error.message,milliseconds:0});}

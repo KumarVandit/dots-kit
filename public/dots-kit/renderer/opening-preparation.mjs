@@ -75,7 +75,7 @@ export class OpeningPreparation {
         }
         // The native Ready handoff requests the normal body first, followed by
         // Ready-only and full activity packets. Reuse that already-fitted body.
-        const modes=motion?[{activities:value!=='ready-body',readyOnly:value==='ready'}]:same(state,snapshot.state)?[]:snapshot.activities?[{activities:true,readyOnly:true},{activities:true,readyOnly:false}]:[{activities:false,readyOnly:false}];
+        const modes=motion?[{activities:value!=='ready-body',readyOnly:value==='ready'}]:same(state,snapshot.state)?[]:snapshot.activities?[{activities:true,readyOnly:false}]:[{activities:false,readyOnly:false}];
         for(const mode of modes){
           if(!await this.turn(epoch))return;
           const result=await this.client.prefetch({appearance:state,quality:snapshot.quality===1?0:1,...mode,category});

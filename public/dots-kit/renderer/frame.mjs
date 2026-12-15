@@ -62,6 +62,11 @@ function send(message, lease) {
     preparation?.warm(message.snapshot);
     preparation?.resume(100);
   }
+  if(message.type==='orbit-character-editor'&&message.preview&&!message.preview.preparation?.pending&&!preparation?.opening?.snapshot){
+    // Ready can draw before its full activity kit finishes. If the first
+    // opening timer ran during that phase, start the context on completion.
+    warmCurrent(24);preparation?.resume(100);
+  }
   parent.postMessage(
     lease?.ownerId === undefined
       ? message
@@ -208,7 +213,7 @@ function receive(event) {
     return;
   }
   if(data.type==='orbit-character-editor'&&data.action==='preview-animation'){
-    preparation?.pause();preparation?.resume(350);
+    preparation?.pause();
   }
   if(data.type==='orbit-character'&&data.requestReady===true||data.type==='orbit-character-editor'&&['select','restore','preset','color','depth','quality','constrained','reset','randomize'].includes(data.action)){
     // React sends commands from outside this iframe; its pointer listeners do
@@ -220,6 +225,11 @@ function receive(event) {
   void presentations
     .get(lease.mode)
     ?.receive(event)
+    .then(()=>{
+      // receive() stops option preparation before applying a motion. Resume
+      // after that stop, so it cannot accidentally cancel our quiet-period timer.
+      if(currentLease===lease&&data.type==='orbit-character-editor'&&data.action==='preview-animation')preparation?.resume(350);
+    })
     .catch(() => {
       if (currentLease === lease) {
         fail();

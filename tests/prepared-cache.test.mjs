@@ -92,7 +92,7 @@ test('opening a character preloads every option category and both motion assembl
   assert.ok(calls.every(value=>value.quality===1));
   const count=calls.length;opening.start({state:Uint8Array.of(1,2),quality:2});assert.equal(calls.length,count);
   opening.start({state:Uint8Array.of(1,2),quality:2,activities:true});await opening.running;
-  assert.deepEqual(calls.slice(count).filter(value=>value.category===2).map(value=>[value.activities,value.readyOnly]),[[true,true],[true,false]],'the active motion renderer gets the corresponding option fits');
+  assert.deepEqual(calls.slice(count).filter(value=>value.category===2).map(value=>[value.activities,value.readyOnly]),[[true,false]],'a resident motion renderer edits full assemblies; it does not repeat its initial Ready-only handoff for every option');
   opening.dispose();
 });
 

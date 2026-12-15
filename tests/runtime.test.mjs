@@ -39,7 +39,10 @@ before(async () => {
     : originalFetch(input, ...args);
   try {
     const { default: createOrbitModule } = await import(new URL('orbit-characters.mjs', runtime).href);
-    engine = await createOrbitModule({ locateFile: file => new URL(file, runtime).href, print: () => {}, printErr: () => {} });
+    const module=await WebAssembly.compile(await readFile(new URL('orbit-characters.wasm',runtime)));
+    engine = await createOrbitModule({ locateFile: file => new URL(file, runtime).href, print: () => {}, printErr: () => {},
+      instantiateWasm(imports,receive){void WebAssembly.instantiate(module,imports).then(receive);},
+    });
   } finally {
     globalThis.fetch = originalFetch;
     if (originalWindow === undefined) delete globalThis.window; else globalThis.window = originalWindow;

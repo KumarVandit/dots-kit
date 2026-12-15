@@ -11,6 +11,7 @@ export class AssemblyCompiler {
     void this.ready.catch(()=>{});
     worker.onmessage=({data})=>{
       if(this.generation!==generation||this.disposed)return;
+      if(data.type==='compiled'){this.module=data.module;return;}
       if(data.type==='ready'){this.resolveReady();return;}
       if(data.type==='failed'){this.rejectReady(new Error(data.error));return;}
       if(data.type==='complete'&&this.active?.id===data.id){
@@ -19,7 +20,8 @@ export class AssemblyCompiler {
     };
     worker.onerror=event=>{event.preventDefault?.();if(this.generation!==generation)return;this.rejectReady(new Error('Fitting worker unavailable'));if(this.active){this.active.resolve({error:'Fitting worker unavailable'});this.active=undefined;}};
     worker.onmessageerror=()=>worker.onerror({});
-    worker.postMessage({type:'initialize',base:String(this.base)});
+    try{worker.postMessage({type:'initialize',base:String(this.base),module:this.module});}
+    catch{this.module=undefined;worker.postMessage({type:'initialize',base:String(this.base)});}
   }
   async compile(data,identity){
     if(this.disposed)return{cancelled:true};

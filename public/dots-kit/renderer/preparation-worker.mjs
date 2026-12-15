@@ -4,7 +4,7 @@ import {PreparationQueue} from './preparation-queue.mjs';
 import {AssemblyCompiler} from './assembly-compiler.mjs';
 let compiler,hits=0,compiled=0;
 const cache=new PreparedCache(),versions=new Set(),modes=[];
-const stats=()=>({hits,compiled,bytes:cache.bytes,entries:cache.entries.size,versions:[...versions],modes,packing:compactor.busy??false});
+const stats=()=>({hits,compiled,bytes:cache.bytes,entries:cache.entries.size,versions:[...versions],modes,packing:compactor.busy??false,fitWorkers:compiler?.generation??0});
 function reply(data,result,bytes,hit){postMessage({type:'complete',id:data.id,error:result.error,cancelled:result.cancelled,milliseconds:result.milliseconds,bytes,hit,stats:stats()},bytes?[bytes.buffer]:[]);}
 const queue=new PreparationQueue({run:prepare,reply});
 const compactor=new AssemblyCompactor({cache,canRun:()=>!queue.paused&&!queue.foreground()&&!compiler?.active,onBusy:value=>queue.blockSpeculation(value)});

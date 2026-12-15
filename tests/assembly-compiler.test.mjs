@@ -17,8 +17,10 @@ const job=(type='prefetch')=>({type,appearance:Uint8Array.of(1),quality:1,key:'k
 test('long unrelated speculation has a bounded wait, with only one CPU worker alive at a time',async t=>{
   const{compiler,workers}=fixture(t);workers[0].emit({type:'ready'});
   const old=compiler.compile(job(),'old-shape');await Promise.resolve();
+  const module={compiled:'shared'};workers[0].emit({type:'compiled',module});
   compiler.foreground('selected-outfit');t.mock.timers.tick(79);assert.equal(workers.length,1);
   t.mock.timers.tick(1);assert.equal(workers[0].terminated,true);assert.equal(workers.length,2);
+  assert.equal(workers[1].messages[0].module,module,'replacement reuses compiled code instead of compiling the engine again');
   assert.equal((await old).cancelled,true);
   const selected=compiler.compile(job('prepare'),'selected-outfit');workers[1].emit({type:'ready'});await Promise.resolve();
   const id=workers[1].messages.at(-1).id;

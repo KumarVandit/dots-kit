@@ -8,12 +8,13 @@ export function animateTabIcon(){
  let timer:ReturnType<typeof setInterval>|undefined,frames:Promise<string[]>|undefined;
  const allowed=()=>loaded&&!disposed&&!document.hidden&&!reduced.matches;
  const prepare=()=>frames??=(async()=>{
-  const sheet=new Image();sheet.src='/felipe-tab-motion-v1.png';await sheet.decode();
+  const sheet=new Image();sheet.src='/felipe-tab-motion-v2.png';await sheet.decode();
   const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
   const context=canvas.getContext('2d');if(!context)throw new Error('Icon canvas unavailable.');
+  context.imageSmoothingQuality='high';
   return Array.from({length:72},(_,index)=>{
    context.clearRect(0,0,32,32);
-   context.drawImage(sheet,(index%12)*32,Math.floor(index/12)*32,32,32,0,0,32,32);
+   context.drawImage(sheet,(index%12)*48,Math.floor(index/12)*48,48,48,0,0,32,32);
    return canvas.toDataURL('image/png');
   });
  })();

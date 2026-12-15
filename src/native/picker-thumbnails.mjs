@@ -50,14 +50,19 @@ export class OrbitPickerThumbnails {
     return this.#index;
   }
 
-  async #image(hash, width, height) {
+  async #image(hash, width, height, priority) {
     const cached = this.#images.get(hash);
     if (cached) {
       this.#images.delete(hash);
       this.#images.set(hash, cached);
       return cached;
     }
-    if (this.#pending.has(hash)) return this.#pending.get(hash);
+    if (this.#pending.has(hash)) {
+      // A tab can become visible while its shared artwork is still queued.
+      const waiting = this.#waiting.find(item => item.hash === hash);
+      if (waiting && priority) waiting.priority = true;
+      return this.#pending.get(hash);
+    }
     if (!/^[a-f0-9]{64}$/.test(hash)) throw new Error('Invalid picker image');
     const generation = this.#generation;
     const request = this.#decode(async () => {
@@ -78,21 +83,22 @@ export class OrbitPickerThumbnails {
         this.#bytes += bytes;
       }
       return image;
-    });
+    }, hash, priority);
     this.#pending.set(hash, request);
     try { return await request; }
     finally { this.#pending.delete(hash); }
   }
 
-  async #decode(work) {
+  async #decode(work, hash, priority) {
     // Bound transient decoded memory as well as retained cache memory.
     // A released slot goes directly to its next waiter without oversubscription.
-    if (this.#active === 4) await new Promise(resolve => this.#waiting.push(resolve));
+    if (this.#active === 4) await new Promise(resolve => this.#waiting.push({ resolve, hash, priority }));
     else this.#active++;
     try { return await work(); }
     finally {
-      const next = this.#waiting.shift();
-      if (next) next();
+      const index = this.#waiting.findIndex(item => item.priority);
+      const [next] = this.#waiting.splice(index < 0 ? 0 : index, 1);
+      if (next) next.resolve();
       else this.#active--;
     }
   }
@@ -100,7 +106,7 @@ export class OrbitPickerThumbnails {
   /** Load only requested layers. A cancelled caller never receives stale artwork.
    * Shared downloads continue for other callers. Network failures reject and may be retried.
    */
-  async load({ shape, category, option, dark = false, signal }) {
+  async load({ shape, category, option, dark = false, signal, priority = false }) {
     if (signal?.aborted || !shape || !option) return null;
     if (!/^[a-z0-9_]+$/.test(shape) || !['eyes', 'eyewear', 'accessory'].includes(category)) return null;
     const theme = dark ? 'dark' : 'light';
@@ -120,7 +126,7 @@ export class OrbitPickerThumbnails {
       if (![x, y, width, height].every(Number.isInteger) || width < 1 || height < 1 || x < 0 || y < 0 || x + width > 384 || y + height > 384) {
         throw new Error('Invalid picker bounds');
       }
-      const image = await this.#image(hash, width, height);
+      const image = await this.#image(hash, width, height, priority);
       if (image.naturalWidth !== width || image.naturalHeight !== height) throw new Error('Wrong picker image dimensions');
       return { image, x, y, width, height };
     }));

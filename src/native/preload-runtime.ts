@@ -1,5 +1,8 @@
-/** Fetch the engine on editing intent; browsing static portraits needs no WASM. */
+import {preloadPickerArtwork} from './picker-artwork.js';
+
+/** Fetch the engine and picker module on editing intent. */
 export function preloadRuntime(){
+  preloadPickerArtwork();
   const version=document.querySelector<HTMLMetaElement>('meta[name="dots-runtime"]')?.content;
   if(!version||document.querySelector('[data-dot-preload]'))return;
   const base=`/dots-kit/engine/${version}/${crossOriginIsolated&&typeof SharedArrayBuffer!=='undefined'?'':'single-thread/'}`;

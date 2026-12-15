@@ -37,6 +37,16 @@ test('an in-flight matching choice finishes once without duplicating CPU prepara
   f.main.select(3,'1');f.main.render();assert.equal(f.main.ticks,0);assert.equal(f.main.compiled,1);
   f.preparer.dispose();await finish(f.preparer);
 });
+test('all shape alternatives warm without selecting them, and subsequent shape edits reuse preparation',async()=>{
+  const f=fixture();f.preparer.request(0,['1','2']);await finish(f.preparer);
+  assert.equal(f.main.value,0);assert.equal(f.main.compiled,2);
+  await f.preparer.beforeEdit(0,'2');f.main.select(0,'2');f.main.render();f.committed=2;
+  f.preparer.resume();await finish(f.preparer);
+  assert.equal(f.main.value,2);assert.equal(f.main.compiled,2);
+  f.preparer.request(0,['1','2','3']);await finish(f.preparer);
+  assert.equal(f.main.value,2);assert.equal(f.main.compiled,3);
+  f.preparer.dispose();
+});
 test('a different foreground edit cancels speculative work and cannot be overwritten later',async()=>{
   const f=fixture();f.preparer.request(3,['1','2']);await until(()=>f.preparer.active?.value==='1');
   await f.preparer.beforeEdit(0,'9');f.main.select(0,'9');for(let i=0;i<4;i++)f.main.render();

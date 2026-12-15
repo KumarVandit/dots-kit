@@ -4,6 +4,7 @@ import {ColorPalette} from './ColorPalette.js';
 import {readCustomColor,readHistoricalBodyColor} from './custom-colors.js';
 import {useCategoryPager} from './useCategoryPager.js';
 import {PreparationScheduler} from './preparation-scheduler.js';
+import {pickerArtwork} from './picker-artwork.js';
 
 export interface NativeOption {
   id: string;
@@ -53,9 +54,9 @@ export interface NativeCustomizerProps {
 
 type NativeCategory = 0 | 2 | 3 | 4 | 5;
 type ThumbnailCategory = 'eyes' | 'eyewear' | 'accessory';
-type ThumbnailRequest = { shape: string; category: ThumbnailCategory; option: string; dark: boolean; signal?: AbortSignal };
+type ThumbnailRequest = { shape: string; category: ThumbnailCategory; option: string; dark: boolean; signal?: AbortSignal; priority?: boolean };
 type ThumbnailImage = { draw: (canvas: HTMLCanvasElement) => void };
-interface ThumbnailProvider { load: (request: ThumbnailRequest) => Promise<ThumbnailImage | null>; clearCache: () => void; }
+interface ThumbnailProvider { load: (request: ThumbnailRequest) => Promise<ThumbnailImage | null>; }
 
 const CATEGORIES: { id: NativeCategory; title: string }[] = [
   { id: 0, title: 'Shape' }, { id: 2, title: 'Eyes' },
@@ -69,38 +70,30 @@ const ANIMATIONS = [
 ] as const;
 const THUMBNAIL_CATEGORIES = { 2: 'eyes', 3: 'eyewear', 4: 'accessory' } as const;
 
-function createThumbnailProvider(): ThumbnailProvider {
-  let source: Promise<ThumbnailProvider> | undefined;
-  return {
-    load(request) {
-      source ??= import('./picker-thumbnails.mjs').then(module => new module.OrbitPickerThumbnails(new URL('/dots-kit/runtime/orbit-thumbnails/', location.origin)) as ThumbnailProvider);
-      return source.then(provider => provider.load(request));
-    },
-    clearCache() { void source?.then(provider => provider.clearCache(), () => {}); },
-  };
-}
+const thumbnails: ThumbnailProvider = { load: request => pickerArtwork().then(provider => provider.load(request)) };
 
-function NativeThumbnail({ provider, shape, category, option }: {
+function NativeThumbnail({ provider, shape, category, option, active }: {
   provider: ThumbnailProvider;
   shape: string;
   category: ThumbnailCategory;
   option: NativeOption;
+  active: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing'>('loading');
   useEffect(() => {
     const controller = new AbortController();
-    let active = true;
+    let current = true;
     // Keep the previous thumbnail visible until its replacement is decoded.
-    void provider.load({ shape, category, option: option.id || 'none', dark: true, signal: controller.signal }).then(image => {
-      if (!active || !canvas.current) return;
+    void provider.load({ shape, category, option: option.id || 'none', dark: true, signal: controller.signal, priority: active }).then(image => {
+      if (!current || !canvas.current) return;
       if (!image) { setStatus('missing'); return; }
       canvas.current.width = canvas.current.height = Math.round(94 * window.devicePixelRatio);
       image.draw(canvas.current);
       setStatus('ready');
-    }).catch(() => { if (active) setStatus('missing'); });
-    return () => { active = false; controller.abort(); };
-  }, [provider, shape, category, option.id]);
+    }).catch(() => { if (current) setStatus('missing'); });
+    return () => { current = false; controller.abort(); };
+  }, [provider, shape, category, option.id, active]);
   return <span className="native-thumbnail" aria-hidden="true">
     <canvas ref={canvas} className={status === 'ready' ? 'native-thumbnail-canvas' : 'native-thumbnail-canvas native-hidden'} />
     {status === 'loading' && <span className="native-thumbnail-loading" />}
@@ -117,10 +110,8 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
   useEffect(() => () => preparation.clear(), [preparation]);
   const categoryIndex = categories.findIndex(tab => tab.id === category);
   const pager = useCategoryPager(categoryIndex, index => setCategory(categories[index].id), categories.length, moving => preparation.interaction(moving));
-  const [thumbnails] = useState(createThumbnailProvider);
   const tabs = useRef<HTMLDivElement>(null);
   const id = useId();
-  useEffect(() => () => thumbnails.clearCache(), [thumbnails]);
   useEffect(() => {
     const row = tabs.current;
     if (!row) return;
@@ -158,7 +149,7 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
   const selectedAccessories = (catalog[4] ?? []).filter(option => option.selected);
   const disabled = busy || !preview;
   useEffect(()=>{
-    preparation.request(!disabled&&[2,3,4].includes(category)?category:-1);
+    preparation.request(!disabled&&[0,2,3,4].includes(category)?category:-1);
   },[category,disabled,preview?.state]);
 
   function changeCategory(event: KeyboardEvent<HTMLDivElement>) {
@@ -194,13 +185,13 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
           <p className="native-motion-hint">Used in Saved and Community. Click the character to replay.</p>
           <span className="native-color-sr-only" role="status">{animationStatus==='busy'?'The animation is still playing.':animationStatus==='unavailable'?'This animation is unavailable for this character.':animationStatus==='playing'?'Playing animation.':animationStatus==='idle'?'Animation stopped.':''}</span>
         </>:<div className="native-option-grid" role="group" aria-label={tab.title} aria-busy={busy}>
-          {tab.id === 4 && <button type="button" className={`native-option${!selectedAccessory ? ' is-selected' : ''}`} aria-label="None" aria-pressed={!selectedAccessory} disabled={disabled} tabIndex={active?0:-1} onClick={() => { selectedAccessories.forEach(accessory => onCommand({ action: 'select', category: 4, value: accessory.id })); }}>{<NativeThumbnail provider={thumbnails} shape={selectedShape} category="accessory" option={{ id: 'none', title: 'None', slot: '', selected: !selectedAccessory, available: true }} />}</button>}
-          {options.map(option => <button key={option.id} type="button" className={`native-option${option.selected ? ' is-selected' : ''}`} aria-label={option.title} aria-pressed={option.selected} title={option.title} disabled={disabled} tabIndex={active?0:-1} onPointerEnter={event=>{if(active&&event.pointerType==='mouse'&&tab.id!==0)preparation.prioritize(tab.id,option.id);}} onFocus={()=>{if(active&&tab.id!==0)preparation.prioritize(tab.id,option.id);}} onClick={() => onCommand({ action: 'select', category:tab.id, value: option.id })}>
+          {tab.id === 4 && <button type="button" className={`native-option${!selectedAccessory ? ' is-selected' : ''}`} aria-label="None" aria-pressed={!selectedAccessory} disabled={disabled} tabIndex={active?0:-1} onClick={() => { selectedAccessories.forEach(accessory => onCommand({ action: 'select', category: 4, value: accessory.id })); }}>{<NativeThumbnail active={active} provider={thumbnails} shape={selectedShape} category="accessory" option={{ id: 'none', title: 'None', slot: '', selected: !selectedAccessory, available: true }} />}</button>}
+          {options.map(option => <button key={option.id} type="button" className={`native-option${option.selected ? ' is-selected' : ''}`} aria-label={option.title} aria-pressed={option.selected} title={option.title} disabled={disabled} tabIndex={active?0:-1} onPointerEnter={event=>{if(active&&event.pointerType==='mouse')preparation.prioritize(tab.id,option.id);}} onFocus={()=>{if(active)preparation.prioritize(tab.id,option.id);}} onClick={() => onCommand({ action: 'select', category:tab.id, value: option.id })}>
             {tab.id === 0
               ? option.thumbnail
                 ? <span className="native-shape-mask" aria-hidden="true" style={{ maskImage: `url("${option.thumbnail}")`, WebkitMaskImage: `url("${option.thumbnail}")`, backgroundColor: bodyColor }} />
                 : <span className="native-option-fallback">{option.title}</span>
-              : tab.id!==5&&<NativeThumbnail provider={thumbnails} shape={selectedShape} category={THUMBNAIL_CATEGORIES[tab.id]} option={option} />}
+              : tab.id!==5&&<NativeThumbnail active={active} provider={thumbnails} shape={selectedShape} category={THUMBNAIL_CATEGORIES[tab.id]} option={option} />}
           </button>)}
         </div>}
         </div>

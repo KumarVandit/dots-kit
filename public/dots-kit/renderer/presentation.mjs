@@ -252,7 +252,7 @@ export function createPresentation({
   let editTiming;
   let optionPreparation;
   function prepareOptions(category,priority) {
-    if(!character||![2,3,4].includes(category)||!ready)return;
+    if(!character||![0,2,3,4].includes(category)||!ready)return;
     optionPreparation??=new OptionPreparation({
       getCharacter:()=>character,
       getState:()=>character?.state(),

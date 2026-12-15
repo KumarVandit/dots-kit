@@ -7,6 +7,7 @@ export class OrbitPickerThumbnails {
     option: string;
     dark?: boolean;
     signal?: AbortSignal;
+    priority?: boolean;
   }): Promise<{ draw(canvas: HTMLCanvasElement): void } | null>;
   clearCache(): void;
 }

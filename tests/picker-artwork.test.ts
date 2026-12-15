@@ -9,7 +9,7 @@ function fixture(t: TestContext) {
   let active = 0, peak = 0, requests = 0;
   const hashes = Array.from({length:8},(_,i)=>String(i+1).padStart(64,'0'));
   const index = {version:1,aliases:{},files:hashes.map(hash=>[hash,384,384]),
-    entries:Object.fromEntries(hashes.map((_,i)=>[`circle/eyewear/option${i}/dark`,[[i,0,0]]]))};
+    entries:Object.fromEntries(['eyes','eyewear','accessory'].flatMap(category=>hashes.map((_,i)=>[`circle/${category}/option${i}/dark`,[[i,0,0]]])))};
   t.mock.method(globalThis,'fetch',async()=>{requests++;return new Response(JSON.stringify(index));});
   Object.defineProperty(globalThis,'location',{configurable:true,value:{origin:'https://example.test'}});
   Object.defineProperty(globalThis,'Image',{configurable:true,value:class {
@@ -38,6 +38,13 @@ test('reopening the picker shares decoded artwork and in-flight downloads, inclu
   const current=reopened.load(request(0));f.images[0].finish();
   assert.equal(await cancelled,null);assert.ok(await current);assert.ok(await reopened.load(request(0)));
   assert.equal(f.images.length,1);assert.equal(f.requests,1);
+});
+
+for(const category of ['eyes','accessory'] as const)test(`${category} artwork survives leaving and reopening its tab at original resolution`,async t=>{
+  const f=fixture(t),provider=new OrbitPickerThumbnails(new URL('https://example.test/artwork/'));
+  const load=provider.load({...request(0),category});await until(()=>f.images.length===1);f.images[0].finish();
+  assert.ok(await load);assert.ok(await provider.load({...request(0),category,priority:true}));
+  assert.equal(f.requests,1);assert.equal(f.images.length,1);
 });
 
 test('a newly visible tab jumps ahead of hidden artwork without duplicate decodes or extra concurrency',async t=>{

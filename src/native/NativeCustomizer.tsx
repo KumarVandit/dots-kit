@@ -106,7 +106,9 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
   const categories = onAnimationChange ? CATEGORIES : CATEGORIES.slice(0,-1);
   const [category, setCategory] = useState<NativeCategory>(0);
   const prepareRef = useRef(onPrepare); prepareRef.current = onPrepare;
-  const [preparation] = useState(() => new PreparationScheduler((category,value) => prepareRef.current?.(category,value)));
+  // The pager already waits for its spring to finish. A short quiet period is
+  // enough here; the renderer also gates fitting on idle input and readiness.
+  const [preparation] = useState(() => new PreparationScheduler((category,value) => prepareRef.current?.(category,value),100));
   useEffect(() => () => preparation.clear(), [preparation]);
   const categoryIndex = categories.findIndex(tab => tab.id === category);
   const pager = useCategoryPager(categoryIndex, index => setCategory(categories[index].id), categories.length, moving => preparation.interaction(moving));
@@ -161,7 +163,7 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
     tabs.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus({ preventScroll: true });
   }
 
-  return <section className="native-customizer" aria-label="Customize character" aria-busy={busy&&Boolean(preview)} onKeyDown={event => { if (event.key === 'Escape'&&!saving) onClose(); }}>
+  return <section className="native-customizer" aria-label="Customize character" aria-busy={busy&&Boolean(preview)} onScrollCapture={()=>preparation.defer()} onKeyDown={event => { if (event.key === 'Escape'&&!saving) onClose(); }}>
     <div className="native-controls">
       <div className="native-controls-header">
         {<button className="native-icon-button" type="button" aria-label="Back to characters" disabled={saving} onClick={onBrowsePresets}>
@@ -186,7 +188,7 @@ export function NativeCustomizer({ preview, name, onNameChange, onCommand, onSav
           <span className="native-color-sr-only" role="status">{animationStatus==='busy'?'The animation is still playing.':animationStatus==='unavailable'?'This animation is unavailable for this character.':animationStatus==='playing'?'Playing animation.':animationStatus==='idle'?'Animation stopped.':''}</span>
         </>:<div className="native-option-grid" role="group" aria-label={tab.title} aria-busy={busy}>
           {tab.id === 4 && <button type="button" className={`native-option${!selectedAccessory ? ' is-selected' : ''}`} aria-label="None" aria-pressed={!selectedAccessory} disabled={disabled} tabIndex={active?0:-1} onClick={() => { selectedAccessories.forEach(accessory => onCommand({ action: 'select', category: 4, value: accessory.id })); }}>{<NativeThumbnail active={active} provider={thumbnails} shape={selectedShape} category="accessory" option={{ id: 'none', title: 'None', slot: '', selected: !selectedAccessory, available: true }} />}</button>}
-          {options.map(option => <button key={option.id} type="button" className={`native-option${option.selected ? ' is-selected' : ''}`} aria-label={option.title} aria-pressed={option.selected} title={option.title} disabled={disabled} tabIndex={active?0:-1} onPointerEnter={event=>{if(active&&event.pointerType==='mouse')preparation.prioritize(tab.id,option.id);}} onFocus={()=>{if(active)preparation.prioritize(tab.id,option.id);}} onClick={() => onCommand({ action: 'select', category:tab.id, value: option.id })}>
+          {options.map(option => <button key={option.id} type="button" className={`native-option${option.selected ? ' is-selected' : ''}`} aria-label={option.title} aria-pressed={option.selected} title={option.title} disabled={disabled} tabIndex={active?0:-1} onPointerEnter={event=>{if(active&&event.pointerType==='mouse')preparation.prioritize(tab.id,option.id);}} onFocus={()=>{if(active)preparation.prioritize(tab.id,option.id);}} onPointerDown={event=>{if(active&&event.isPrimary&&event.button===0)preparation.prioritize(tab.id,option.id);}} onClick={() => onCommand({ action: 'select', category:tab.id, value: option.id })}>
             {tab.id === 0
               ? option.thumbnail
                 ? <span className="native-shape-mask" aria-hidden="true" style={{ maskImage: `url("${option.thumbnail}")`, WebkitMaskImage: `url("${option.thumbnail}")`, backgroundColor: bodyColor }} />

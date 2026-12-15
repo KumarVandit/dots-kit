@@ -28,6 +28,9 @@ export class PreparationScheduler {
     if (!this.timer) { this.stopped = false; this.prepare(category, value); }
   }
 
+  /** Native vertical scrolling does not run through the horizontal pager. */
+  defer() { this.stop(); this.schedule(); }
+
   private stop() {
     clearTimeout(this.timer); this.timer = undefined;
     if (!this.stopped) this.prepare(-1);

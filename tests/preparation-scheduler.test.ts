@@ -61,3 +61,16 @@ test('cleanup cannot restart work when the pager releases, and effect replay can
   assert.deepEqual(requests,[[4,undefined]]);
   scheduler.clear();
 });
+
+test('continuous vertical scroll pauses warming until quiet without restarting during a swipe',t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const calls:unknown[]=[];const scheduler=new PreparationScheduler((...args)=>calls.push(args));
+  scheduler.request(4);t.mock.timers.tick(350);
+  for(let i=0;i<20;i++){scheduler.defer();t.mock.timers.tick(40);}
+  assert.deepEqual(calls,[[4,undefined],[-1]]);
+  t.mock.timers.tick(310);assert.deepEqual(calls.at(-1),[4,undefined]);
+  scheduler.interaction(true);scheduler.defer();t.mock.timers.tick(1000);
+  assert.deepEqual(calls.at(-1),[-1]);
+  scheduler.interaction(false);t.mock.timers.tick(350);
+  assert.deepEqual(calls.at(-1),[4,undefined]);scheduler.clear();
+});

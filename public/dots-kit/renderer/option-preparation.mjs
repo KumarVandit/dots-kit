@@ -3,8 +3,8 @@ const settled=character=>!character.preparationStats().pending&&!character.hasPe
 
 /** Warm the actual editor's instance-local cache behind an interactive 3D preview. */
 export class OptionPreparation {
-  constructor({getCharacter,createPreview,getState,getQuality,getSelected,canRun,canReveal=()=>true,onProgress=()=>{},now=()=>performance.now(),wait=()=>new Promise(resolve=>setTimeout(resolve,25))}) {
-    Object.assign(this,{getCharacter,createPreview,getState,getQuality,getSelected,canRun,canReveal,onProgress,now,wait});
+  constructor({getCharacter,createPreview,getState,getQuality,getSelected,getSelections,canRun,canReveal=()=>true,onProgress=()=>{},now=()=>performance.now(),wait=()=>new Promise(resolve=>setTimeout(resolve,25))}) {
+    Object.assign(this,{getCharacter,createPreview,getState,getQuality,getSelected,getSelections,canRun,canReveal,onProgress,now,wait});
     this.queue=[];this.done=new Set();this.known=new Set();this.generation=0;this.paused=false;this.disposed=false;this.covered=false;this.foreground=false;
   }
   get displayCharacter(){return this.covered?this.resource?.character:undefined;}
@@ -18,10 +18,13 @@ export class OptionPreparation {
     if(this.category!==category||this.quality!==quality||!sameBytes(this.state,state)){
       this.cancelJob();this.state=state.slice();this.category=category;this.quality=quality;
       this.queue=[];this.done.clear();this.known.clear();this.baseSelected=this.getSelected(category);
-      if(this.baseSelected)this.known.add(this.baseSelected);else if(category===4)this.known.add('none');
+      this.baseSelections=this.getSelections?.(category)??(this.baseSelected?[this.baseSelected]:[]);
+      // Selected accessories are toggles: removing one needs its own fitted
+      // appearance. "None" removes the entire outfit, including multiple slots.
+      if(category===4){if(!this.baseSelections.length)this.known.add('none');}
+      else if(this.baseSelected)this.known.add(this.baseSelected);
       this.readyAfter=this.now()+150;
     }
-    if(category===4&&priority===this.baseSelected)priority='none';
     for(const value of [...new Set([...(priority?[priority]:[]),...values])].reverse()){
       if(this.done.has(value)||this.known.has(value)||this.active?.value===value)continue;
       this.queue=this.queue.filter(item=>item!==value);this.queue.unshift(value);
@@ -37,17 +40,16 @@ export class OptionPreparation {
   }
   async beforeEdit(category,value,readOnly=false){
     this.lastEditCategory=category;this.lastEditReadOnly=readOnly;this.paused=true;
-    const key=category===4&&value===this.baseSelected?'none':value;
-    if(this.active&&this.category===category&&this.active.value===key)await this.active.promise;
+    if(this.active&&this.category===category&&this.active.value===value)await this.active.promise;
     this.interrupt();
   }
   resume(){
     if(this.disposed)return;
     this.reveal();this.foreground=false;this.paused=false;
-    // Choices within one category vary only that category. Preserve knowledge
-    // of those prepared alternatives rather than warming them after every click.
+    // Eyes and glasses are exclusive choices. Accessory toggles can combine
+    // across slots, so a new outfit needs alternatives fitted against that outfit.
     if(this.invalidateAfter){this.state=undefined;this.queue=[];this.invalidateAfter=false;}
-    else if(this.lastEditCategory===this.category){this.state=this.getState().slice();this.baseSelected=this.getSelected(this.category);if(this.baseSelected)this.known.add(this.baseSelected);}
+    else if(this.lastEditCategory===this.category&&this.category!==4){this.state=this.getState().slice();this.baseSelected=this.getSelected(this.category);if(this.baseSelected)this.known.add(this.baseSelected);}
     else if(!this.lastEditReadOnly){this.state=undefined;this.queue=[];}
     this.lastEditCategory=undefined;this.lastEditReadOnly=undefined;
     const next=this.nextRequest??this.lastRequest;this.nextRequest=undefined;
@@ -85,8 +87,8 @@ export class OptionPreparation {
       try{
         const character=this.getCharacter();character.setQuality(quality);
         if(character.restore(state))continue;
-        const target=category===4&&value==='none'?this.baseSelected:value;
-        if(!target||!character.select(category,target)){this.done.add(value);continue;}
+        const targets=category===4&&value==='none'?this.baseSelections:[value];
+        if(!targets.length||targets.some(target=>!target||!character.select(category,target))){this.done.add(value);continue;}
         const deadline=this.now()+6000;
         do{
           await this.wait();

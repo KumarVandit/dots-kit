@@ -258,6 +258,7 @@ export function createPresentation({
       getState:()=>character?.state(),
       getQuality:()=>quality,
       getSelected:category=>catalog[category].find(item=>(optionPreparation?.readCharacter??character).isSelected(category,item.id))?.id,
+      getSelections:category=>catalog[category].filter(item=>(optionPreparation?.readCharacter??character).isSelected(category,item.id)).map(item=>item.id),
       canRun:()=>ready&&active&&!document.hidden&&!inspection.interacting()&&!pending&&!needsFraming&&!completingEdit&&!character.preparationStats().pending,
       canReveal:()=>!inspection.interacting(),
       onProgress:progress=>postMessage({type:'orbit-character',status:'preparation-warmup',progress},location.origin),
@@ -276,8 +277,8 @@ export function createPresentation({
       },
     });
     const current=optionPreparation.readCharacter??character;
-    const available=catalog[category].filter(item=>current.isAvailable(category,item.id));
-    optionPreparation.request(category,[...available.filter(item=>!current.isSelected(category,item.id)).map(item=>item.id),...(category===4?['none']:[])],available.some(item=>item.id===priority)?priority:undefined);
+    const available=catalog[category].filter(item=>current.isAvailable(category,item.id)||(category===4&&current.isSelected(category,item.id)));
+    optionPreparation.request(category,[...available.filter(item=>category===4||!current.isSelected(category,item.id)).map(item=>item.id),...(category===4?['none']:[])],available.some(item=>item.id===priority)||(category===4&&priority==='none')?priority:undefined);
   }
   function stopOptionPreparation() {
     const foreground = optionPreparation?.foreground;
